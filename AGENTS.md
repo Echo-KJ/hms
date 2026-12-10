@@ -36,3 +36,22 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+# HMS project rules
+Stack: Next.js (App Router), TypeScript, Tailwind, Supabase (Postgres, Auth, RLS), Zod, Vitest, Playwright.
+Multi-tenant from day one: org_id on every table plus RLS. Build only the phase I name.
+
+Rules:
+- Money as integer paise. Timestamps in UTC, shown in property timezone.
+- Enforce auth in RLS/server, never only in the frontend.
+- No hardcoded GST rates, room types, or hotel data.
+- No fake data, no buttons that do nothing, no claiming success without proof.
+- Bookings and payments run in DB transactions with idempotency keys.
+- Never delete financial or booking records. Keep an audit log.
+
+Workflow:
+1. Propose plan + schema first. Wait for my OK.
+2. Implement with tests.
+3. Before saying done: run typecheck, lint, tests, build. Show the output.
+4. If anything is unclear, ask. Don't assume.
+5. End each phase with: what works, what's tested, what's unverified.
