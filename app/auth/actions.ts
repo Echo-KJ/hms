@@ -7,6 +7,7 @@ import {
   readActiveTenantCookies,
   setActiveTenantCookies,
 } from "@/lib/auth/cookies";
+import { formatAuthEmailError } from "@/lib/auth/errors";
 import { fetchResolvedTenantForUser } from "@/lib/auth/tenant-context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -75,7 +76,7 @@ export async function signUpAction(
   if (error) {
     return {
       status: "error",
-      message: error.message,
+      message: formatAuthEmailError(error),
     };
   }
 
@@ -178,7 +179,7 @@ export async function forgotPasswordAction(
   if (error) {
     return {
       status: "error",
-      message: error.message,
+      message: formatAuthEmailError(error),
     };
   }
 
@@ -226,7 +227,7 @@ export async function resetPasswordAction(
   if (error) {
     return {
       status: "error",
-      message: error.message,
+      message: formatAuthEmailError(error),
     };
   }
 
@@ -249,9 +250,61 @@ export async function resetPasswordAction(
   redirect("/dashboard");
 }
 
+export async function resendConfirmationAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = forgotPasswordSchema.safeParse({
+    email: formData.get("email"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please enter a valid email address.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const origin = await getRequestOrigin();
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
+    },
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: formatAuthEmailError(error),
+    };
+  }
+
+  return {
+    status: "success",
+    message: "Confirmation email sent. Please check your inbox.",
+  };
+}
+
 export async function signOutAction() {
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      await supabase.auth.signOut({ scope: "local" });
+    }
+  } catch {
+    // Ignore errors when session is already invalidated (e.g. signed out in another tab)
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // Proceed to clear tenant cookies and redirect
+    }
+  }
   await clearActiveTenantCookies();
   redirect("/auth/sign-in");
 }

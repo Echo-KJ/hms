@@ -9,31 +9,73 @@ export const SUPPORTED_CURRENCIES = [
   { code: "SGD", label: "SGD — Singapore Dollar" },
 ] as const;
 
-export function isValidIanaTimezone(timeZone: string): boolean {
-  if (!timeZone || !timeZone.trim()) {
-    return false;
-  }
-  try {
-    Intl.DateTimeFormat(undefined, { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const SUPPORTED_TIMEZONES = [
+  "Asia/Kolkata",
+  "UTC",
+  "Asia/Dubai",
+  "Asia/Riyadh",
+  "Asia/Qatar",
+  "Asia/Muscat",
+  "Asia/Kuwait",
+  "Asia/Bahrain",
+  "Asia/Colombo",
+  "Asia/Kathmandu",
+  "Asia/Dhaka",
+  "Asia/Karachi",
+  "Asia/Bangkok",
+  "Asia/Singapore",
+  "Asia/Kuala_Lumpur",
+  "Asia/Jakarta",
+  "Asia/Ho_Chi_Minh",
+  "Asia/Manila",
+  "Asia/Hong_Kong",
+  "Asia/Shanghai",
+  "Asia/Taipei",
+  "Asia/Tokyo",
+  "Asia/Seoul",
+  "Europe/London",
+  "Europe/Dublin",
+  "Europe/Paris",
+  "Europe/Berlin",
+  "Europe/Amsterdam",
+  "Europe/Brussels",
+  "Europe/Zurich",
+  "Europe/Madrid",
+  "Europe/Rome",
+  "Europe/Vienna",
+  "Europe/Athens",
+  "Europe/Istanbul",
+  "Europe/Stockholm",
+  "Europe/Warsaw",
+  "America/New_York",
+  "America/Chicago",
+  "America/Denver",
+  "America/Los_Angeles",
+  "America/Anchorage",
+  "America/Toronto",
+  "America/Vancouver",
+  "America/Mexico_City",
+  "America/Sao_Paulo",
+  "America/Argentina/Buenos_Aires",
+  "Africa/Cairo",
+  "Africa/Johannesburg",
+  "Africa/Nairobi",
+  "Africa/Casablanca",
+  "Africa/Lagos",
+  "Australia/Sydney",
+  "Australia/Melbourne",
+  "Australia/Brisbane",
+  "Australia/Perth",
+  "Pacific/Auckland",
+  "Pacific/Honolulu",
+  "Indian/Maldives",
+  "Indian/Mauritius",
+] as const;
 
-export function getSupportedTimezones(): string[] {
-  const base =
-    typeof Intl.supportedValuesOf === "function"
-      ? [...Intl.supportedValuesOf("timeZone")]
-      : ["Asia/Kolkata", "UTC"];
+const SUPPORTED_TIMEZONE_SET = new Set<string>(SUPPORTED_TIMEZONES);
 
-  for (const requiredZone of ["Asia/Kolkata", "UTC"]) {
-    if (!base.includes(requiredZone) && isValidIanaTimezone(requiredZone)) {
-      base.push(requiredZone);
-    }
-  }
-
-  return base.sort((a, b) => a.localeCompare(b));
+export function isSupportedTimezone(timeZone: string): boolean {
+  return SUPPORTED_TIMEZONE_SET.has(timeZone);
 }
 
 export const onboardingSchema = z.object({
@@ -69,8 +111,8 @@ export const onboardingSchema = z.object({
     .string()
     .trim()
     .min(1, { error: "Please select a timezone." })
-    .refine(isValidIanaTimezone, {
-      error: "Please select a valid IANA timezone.",
+    .refine(isSupportedTimezone, {
+      error: "Please select a supported IANA timezone.",
     }),
   currencyCode: z
     .string()

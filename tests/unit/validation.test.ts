@@ -7,9 +7,9 @@ import {
   toFieldErrors,
 } from "@/lib/validation/auth";
 import {
-  getSupportedTimezones,
-  isValidIanaTimezone,
+  isSupportedTimezone,
   onboardingSchema,
+  SUPPORTED_TIMEZONES,
 } from "@/lib/validation/onboarding";
 
 describe("Auth Zod schemas", () => {
@@ -135,11 +135,15 @@ describe("Onboarding Zod schema", () => {
     }
   });
 
-  it("checks IANA timezone helper", () => {
-    expect(isValidIanaTimezone("Asia/Kolkata")).toBe(true);
-    expect(isValidIanaTimezone("UTC")).toBe(true);
-    expect(isValidIanaTimezone("Invalid/Zone")).toBe(false);
-    expect(isValidIanaTimezone("")).toBe(false);
-    expect(getSupportedTimezones()).toContain("Asia/Kolkata");
+  it("uses a fixed, deduplicated SUPPORTED_TIMEZONES list containing Asia/Kolkata and valid IANA zones", () => {
+    expect(new Set(SUPPORTED_TIMEZONES).size).toBe(SUPPORTED_TIMEZONES.length);
+    expect(SUPPORTED_TIMEZONES).toContain("Asia/Kolkata");
+    expect(SUPPORTED_TIMEZONES).toContain("UTC");
+    expect(isSupportedTimezone("Asia/Kolkata")).toBe(true);
+    expect(isSupportedTimezone("Invalid/Zone")).toBe(false);
+    expect(isSupportedTimezone("")).toBe(false);
+    for (const tz of SUPPORTED_TIMEZONES) {
+      expect(() => Intl.DateTimeFormat(undefined, { timeZone: tz })).not.toThrow();
+    }
   });
 });

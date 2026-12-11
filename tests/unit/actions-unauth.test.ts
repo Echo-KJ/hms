@@ -1,0 +1,211 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+class RedirectSignal extends Error {
+  constructor(public readonly url: string) {
+    super(`NEXT_REDIRECT:${url}`);
+  }
+}
+
+const mockGetUser = vi.fn();
+const mockUpdateUser = vi.fn();
+const mockSignOut = vi.fn();
+const mockSignUp = vi.fn();
+const mockSignInWithPassword = vi.fn();
+const mockResetPasswordForEmail = vi.fn();
+const mockResend = vi.fn();
+const mockExchangeCodeForSession = vi.fn();
+const mockVerifyOtp = vi.fn();
+const mockRpc = vi.fn();
+const mockFrom = vi.fn();
+
+const mockSetCookies = vi.fn();
+const mockClearCookies = vi.fn();
+const mockReadCookies = vi.fn();
+const mockFetchTenant = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => {
+    throw new RedirectSignal(url);
+  }),
+}));
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers({ host: "localhost:3000" })),
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  io: vi.fn(async () => undefined),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: vi.fn(async () => ({
+    auth: {
+      getUser: mockGetUser,
+      updateUser: mockUpdateUser,
+      signOut: mockSignOut,
+      signUp: mockSignUp,
+      signInWithPassword: mockSignInWithPassword,
+      resetPasswordForEmail: mockResetPasswordForEmail,
+      resend: mockResend,
+      exchangeCodeForSession: mockExchangeCodeForSession,
+      verifyOtp: mockVerifyOtp,
+    },
+    rpc: mockRpc,
+    from: mockFrom,
+  })),
+}));
+
+vi.mock("@/lib/auth/cookies", () => ({
+  setActiveTenantCookies: mockSetCookies,
+  clearActiveTenantCookies: mockClearCookies,
+  readActiveTenantCookies: mockReadCookies,
+}));
+
+vi.mock("@/lib/auth/tenant-context", () => ({
+  fetchResolvedTenantForUser: mockFetchTenant,
+}));
+
+describe("Server Actions & Route Handlers without a session", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+    mockReadCookies.mockResolvedValue({ orgId: null, propertyId: null });
+    mockSignOut.mockResolvedValue({ error: null });
+  });
+
+  it("createOrganizationAction rejects anonymous caller before calling RPC or setting cookies", async () => {
+    const { createOrganizationAction } = await import("@/app/onboarding/actions");
+    const fd = new FormData();
+    fd.set("orgName", "Test Hotel");
+    fd.set("orgSlug", "test-hotel");
+    fd.set("propertyName", "Test Prop");
+    fd.set("propertyCode", "TP1");
+    fd.set("timezone", "Asia/Kolkata");
+    fd.set("currencyCode", "INR");
+
+    await expect(
+      createOrganizationAction({ status: "idle" }, fd)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    expect(mockGetUser).toHaveBeenCalledTimes(1);
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockSetCookies).not.toHaveBeenCalled();
+  });
+
+  it("switchTenantAction rejects anonymous caller before reading memberships or setting cookies", async () => {
+    const { switchTenantAction } = await import("@/app/dashboard/actions");
+    const fd = new FormData();
+    fd.set("orgId", "00000000-0000-4000-8000-000000000001");
+    fd.set("propertyId", "00000000-0000-4000-8000-000000000002");
+
+    await expect(switchTenantAction(fd)).rejects.toThrow(
+      "NEXT_REDIRECT:/auth/sign-in"
+    );
+
+    expect(mockGetUser).toHaveBeenCalledTimes(1);
+    expect(mockFetchTenant).not.toHaveBeenCalled();
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(mockSetCookies).not.toHaveBeenCalled();
+  });
+
+  it("resetPasswordAction rejects anonymous caller without calling updateUser", async () => {
+    const { resetPasswordAction } = await import("@/app/auth/actions");
+    const fd = new FormData();
+    fd.set("password", "NewPassword1");
+    fd.set("confirmPassword", "NewPassword1");
+
+    const result = await resetPasswordAction({ status: "idle" }, fd);
+
+    expect(mockGetUser).toHaveBeenCalledTimes(1);
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    expect(mockSetCookies).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      status: "error",
+      message:
+        "Your reset session is missing or expired. Please request a new password reset link.",
+    });
+  });
+
+  it("signOutAction clears cookies and redirects cleanly when already signed out", async () => {
+    const { signOutAction } = await import("@/app/auth/actions");
+    mockSignOut.mockResolvedValueOnce({
+      error: { message: "Auth session missing!" },
+    });
+
+    await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    expect(mockSignOut).toHaveBeenCalled();
+    expect(mockClearCookies).toHaveBeenCalledTimes(1);
+  });
+
+  it("signInAction rejects invalid credentials and returns no tenant data", async () => {
+    const { signInAction } = await import("@/app/auth/actions");
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: { user: null, session: null },
+      error: { message: "Invalid login credentials" },
+    });
+
+    const fd = new FormData();
+    fd.set("email", "anon@example.com");
+    fd.set("password", "WrongPassword1");
+
+    const result = await signInAction({ status: "idle" }, fd);
+
+    expect(result).toEqual({
+      status: "error",
+      message: "Invalid login credentials",
+    });
+    expect(mockFetchTenant).not.toHaveBeenCalled();
+    expect(mockSetCookies).not.toHaveBeenCalled();
+  });
+
+  it("signUpAction, forgotPasswordAction, and resendConfirmationAction refuse invalid payloads via Zod without touching Supabase", async () => {
+    const { signUpAction, forgotPasswordAction, resendConfirmationAction } =
+      await import("@/app/auth/actions");
+
+    const badFd = new FormData();
+    badFd.set("fullName", "A");
+    badFd.set("email", "not-an-email");
+    badFd.set("password", "123");
+
+    const r1 = await signUpAction({ status: "idle" }, badFd);
+    expect(r1.status).toBe("error");
+    expect(mockSignUp).not.toHaveBeenCalled();
+
+    const r2 = await forgotPasswordAction({ status: "idle" }, badFd);
+    expect(r2.status).toBe("error");
+    expect(mockResetPasswordForEmail).not.toHaveBeenCalled();
+
+    const r3 = await resendConfirmationAction({ status: "idle" }, badFd);
+    expect(r3.status).toBe("error");
+    expect(mockResend).not.toHaveBeenCalled();
+  });
+
+  it("GET /auth/callback refuses anonymous request without token and returns no tenant data", async () => {
+    const { GET } = await import("@/app/auth/callback/route");
+
+    const resNoToken = await GET(
+      new NextRequest("http://localhost:3000/auth/callback")
+    );
+    expect(resNoToken.status).toBe(307);
+    expect(resNoToken.headers.get("location")).toBe(
+      "http://localhost:3000/auth/sign-in?error=Missing+confirmation+token."
+    );
+    expect(mockFetchTenant).not.toHaveBeenCalled();
+    expect(mockSetCookies).not.toHaveBeenCalled();
+
+    // Even if code exchange yields no user, redirects to sign-in with no data
+    mockExchangeCodeForSession.mockResolvedValueOnce({ error: null });
+    mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
+    const resNoUser = await GET(
+      new NextRequest("http://localhost:3000/auth/callback?code=stale-code")
+    );
+    expect(resNoUser.status).toBe(307);
+    expect(resNoUser.headers.get("location")).toBe(
+      "http://localhost:3000/auth/sign-in"
+    );
+    expect(mockFetchTenant).not.toHaveBeenCalled();
+  });
+});

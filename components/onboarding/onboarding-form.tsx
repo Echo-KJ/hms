@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useState } from "react";
 import {
   createOrganizationAction,
   type OnboardingActionState,
 } from "@/app/onboarding/actions";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation/auth";
 import {
-  getSupportedTimezones,
   onboardingSchema,
   SUPPORTED_CURRENCIES,
+  SUPPORTED_TIMEZONES,
 } from "@/lib/validation/onboarding";
 
 const initialState: OnboardingActionState = { status: "idle" };
@@ -32,8 +32,6 @@ export function OnboardingForm({ emailConfirmed }: { emailConfirmed: boolean }) 
   const [orgName, setOrgName] = useState("");
   const [orgSlug, setOrgSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
-
-  const timezones = useMemo(() => getSupportedTimezones(), []);
 
   const fieldErrors =
     Object.keys(clientErrors).length > 0 ? clientErrors : state.fieldErrors ?? {};
@@ -179,7 +177,7 @@ export function OnboardingForm({ emailConfirmed }: { emailConfirmed: boolean }) 
             <option value="" disabled>
               Select timezone...
             </option>
-            {timezones.map((tz) => (
+            {SUPPORTED_TIMEZONES.map((tz) => (
               <option key={tz} value={tz}>
                 {tz}
               </option>

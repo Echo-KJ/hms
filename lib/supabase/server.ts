@@ -1,8 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { getSupabaseEnv } from "./env";
 
 export async function createSupabaseServerClient() {
+  // Prevent Next.js 16 Cache Components / Partial Prefetching runtime prerender
+  // from running @supabase/auth-js Date.now() calls after cookies() resolves.
+  await io();
   const { url, anonKey } = getSupabaseEnv();
   const cookieStore = await cookies();
 

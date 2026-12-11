@@ -37,15 +37,26 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  // Never 307-redirect POST requests (Server Actions via Next-Action header or
+  // progressive-enhancement form POSTs); actions authenticate on the server.
+  const isGetOrHead = request.method === "GET" || request.method === "HEAD";
 
-  if (!user && PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  if (
+    isGetOrHead &&
+    !user &&
+    PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  ) {
     const signInUrl = request.nextUrl.clone();
     signInUrl.pathname = "/auth/sign-in";
     signInUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(signInUrl);
   }
 
-  if (user && AUTH_ENTRY_PATHS.some((path) => pathname === path)) {
+  if (
+    isGetOrHead &&
+    user &&
+    AUTH_ENTRY_PATHS.some((path) => pathname === path)
+  ) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/dashboard";
     dashboardUrl.search = "";
