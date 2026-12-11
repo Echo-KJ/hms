@@ -1737,4 +1737,387 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
       createdInviteIds.push(propInv3!.id);
     });
   });
+
+  describe("7. Granular Property-Manager, Invite Visibility & Deactivation Isolation", () => {
+    it("prevents A1 property_manager from selecting owner/org_admin memberships, A2 memberships, or A2 invitations", async () => {
+      const uFd2 = await createAuthedUser(admin, "a-fd2-read");
+      const rawTokA2 = `fd2-read-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
+      const { data: fd2Inv, error: fd2InvErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA2Id,
+          email: uFd2.email,
+          role: "front_desk",
+          token_hash: hashToken(rawTokA2),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(fd2InvErr).toBeNull();
+      createdInviteIds.push(fd2Inv!.id);
+
+      const { error: accFd2Err } = await uFd2.client!.rpc("accept_invitation", {
+        _token: rawTokA2,
+      });
+      expect(accFd2Err).toBeNull();
+
+      const { data: pendA2Inv, error: pendA2Err } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA2Id,
+          email: `a2-pending-${RUN_ID}@example.com`,
+          role: "housekeeping",
+          token_hash: hashToken(`a2-pend-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(pendA2Err).toBeNull();
+      createdInviteIds.push(pendA2Inv!.id);
+
+      const { data: pendOrgInv, error: pendOrgErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: null,
+          email: `org-pending-${RUN_ID}@example.com`,
+          role: "org_admin",
+          token_hash: hashToken(`org-pend-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(pendOrgErr).toBeNull();
+      createdInviteIds.push(pendOrgInv!.id);
+
+      // PM of A1 cannot SELECT owner or org_admin memberships
+      const { data: pmMembers, error: pmMemErr } = await aPm1.client
+        .from("staff_memberships")
+        .select("id, role, property_id, user_id")
+        .eq("org_id", orgAId);
+      expect(pmMemErr).toBeNull();
+      expect(pmMembers!.length).toBeGreaterThan(0);
+      expect(
+        pmMembers!.every(
+          (m) =>
+            m.property_id === propA1Id &&
+            m.role !== "owner" &&
+            m.role !== "org_admin"
+        )
+      ).toBe(true);
+
+      const { data: pmAdminLookup } = await aPm1.client
+        .from("staff_memberships")
+        .select("id")
+        .eq("org_id", orgAId)
+        .in("role", ["owner", "org_admin"]);
+      expect(pmAdminLookup).toEqual([]);
+
+      // PM of A1 cannot SELECT A2 memberships
+      const { data: pmA2MemLookup } = await aPm1.client
+        .from("staff_memberships")
+        .select("id")
+        .eq("org_id", orgAId)
+        .eq("property_id", propA2Id);
+      expect(pmA2MemLookup).toEqual([]);
+
+      // PM of A1 cannot SELECT A2 invitations or org-wide invitations
+      const { data: pmA2InvLookup, error: pmInvErr } = await aPm1.client
+        .from("staff_invitations")
+        .select("id, property_id, role")
+        .eq("org_id", orgAId)
+        .eq("property_id", propA2Id);
+      expect(pmInvErr).toBeNull();
+      expect(pmA2InvLookup).toEqual([]);
+
+      const { data: pmOrgInvLookup } = await aPm1.client
+        .from("staff_invitations")
+        .select("id")
+        .eq("org_id", orgAId)
+        .is("property_id", null);
+      expect(pmOrgInvLookup).toEqual([]);
+    });
+
+    it("lets A1 property_manager change A1 front_desk to housekeeping, but blocks promoting to A2 property_manager or modifying A2 rows", async () => {
+      const uFd2 = await createAuthedUser(admin, "a-fd2-upd");
+      const rawTokA2 = `fd2-upd-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
+      const { data: fd2Inv, error: fd2InvErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA2Id,
+          email: uFd2.email,
+          role: "front_desk",
+          token_hash: hashToken(rawTokA2),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(fd2InvErr).toBeNull();
+      createdInviteIds.push(fd2Inv!.id);
+
+      const { error: accFd2Err } = await uFd2.client!.rpc("accept_invitation", {
+        _token: rawTokA2,
+      });
+      expect(accFd2Err).toBeNull();
+
+      const { data: a1FdMem } = await admin
+        .from("staff_memberships")
+        .select("id, role")
+        .eq("org_id", orgAId)
+        .eq("user_id", aFd1.id)
+        .single();
+      expect(a1FdMem?.role).toBe("front_desk");
+
+      // A1 PM CAN change A1 front_desk to housekeeping
+      const { error: pmChangeErr } = await aPm1.client
+        .from("staff_memberships")
+        .update({ role: "housekeeping" })
+        .eq("id", a1FdMem!.id);
+      expect(pmChangeErr).toBeNull();
+
+      const { data: a1AfterChange } = await admin
+        .from("staff_memberships")
+        .select("role")
+        .eq("id", a1FdMem!.id)
+        .single();
+      expect(a1AfterChange?.role).toBe("housekeeping");
+
+      // Restore A1 front_desk cleanly
+      const { error: pmRestoreErr } = await aPm1.client
+        .from("staff_memberships")
+        .update({ role: "front_desk" })
+        .eq("id", a1FdMem!.id);
+      expect(pmRestoreErr).toBeNull();
+
+      // Cannot move A1 member to A2 property_manager (blocked by column grant 42501)
+      const { error: moveA2Err } = await aPm1.client
+        .from("staff_memberships")
+        .update({ role: "property_manager", property_id: propA2Id })
+        .eq("id", a1FdMem!.id);
+      expect(moveA2Err?.code).toBe("42501");
+
+      // Cannot promote or deactivate an existing A2 member row
+      const { data: a2MemBefore } = await admin
+        .from("staff_memberships")
+        .select("id, role, is_active, property_id")
+        .eq("org_id", orgAId)
+        .eq("user_id", uFd2.id)
+        .single();
+
+      const { data: pmUpdA2Mem, error: pmUpdA2MemErr } = await aPm1.client
+        .from("staff_memberships")
+        .update({ role: "property_manager" })
+        .eq("id", a2MemBefore!.id)
+        .select("id");
+      expect(pmUpdA2MemErr).toBeNull();
+      expect(pmUpdA2Mem).toEqual([]);
+
+      const { data: a2MemAfter } = await admin
+        .from("staff_memberships")
+        .select("id, role, is_active, property_id")
+        .eq("id", a2MemBefore!.id)
+        .single();
+      expect(a2MemAfter).toEqual(a2MemBefore);
+
+      // Cannot update A2 property row or delete an A2 invitation
+      const { data: a2PropBefore } = await admin
+        .from("properties")
+        .select("name, city")
+        .eq("id", propA2Id)
+        .single();
+
+      const { data: pmUpdA2Prop, error: pmUpdA2PropErr } = await aPm1.client
+        .from("properties")
+        .update({ city: "Chennai" })
+        .eq("id", propA2Id)
+        .select("id");
+      expect(pmUpdA2PropErr).toBeNull();
+      expect(pmUpdA2Prop).toEqual([]);
+
+      const { data: a2PropAfter } = await admin
+        .from("properties")
+        .select("name, city")
+        .eq("id", propA2Id)
+        .single();
+      expect(a2PropAfter).toEqual(a2PropBefore);
+
+      const { data: a2PendInv } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA2Id,
+          email: `a2-nodel-${RUN_ID}@example.com`,
+          role: "front_desk",
+          token_hash: hashToken(`a2-nodel-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      createdInviteIds.push(a2PendInv!.id);
+
+      const { data: pmDelA2Inv, error: pmDelA2InvErr } = await aPm1.client
+        .from("staff_invitations")
+        .delete()
+        .eq("id", a2PendInv!.id)
+        .select("id");
+      expect(pmDelA2InvErr).toBeNull();
+      expect(pmDelA2Inv).toEqual([]);
+    });
+
+    it("blocks front_desk, housekeeping, and accounting from selecting any staff_invitations rows", async () => {
+      const { data: a1PendInv, error: insErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: `a1-hidden-${RUN_ID}@example.com`,
+          role: "front_desk",
+          token_hash: hashToken(`a1-hidden-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(insErr).toBeNull();
+      createdInviteIds.push(a1PendInv!.id);
+
+      for (const opClient of [aFd1.client, aHk1.client, aAcc1.client]) {
+        const { data: allRows, error: allErr } = await opClient
+          .from("staff_invitations")
+          .select("id");
+        expect(allErr).toBeNull();
+        expect(allRows).toEqual([]);
+
+        const { data: orgRows, error: orgErr } = await opClient
+          .from("staff_invitations")
+          .select("id")
+          .eq("org_id", orgAId);
+        expect(orgErr).toBeNull();
+        expect(orgRows).toEqual([]);
+
+        const { data: propRows, error: propErr } = await opClient
+          .from("staff_invitations")
+          .select("id")
+          .eq("property_id", propA1Id);
+        expect(propErr).toBeNull();
+        expect(propRows).toEqual([]);
+      }
+    });
+
+    it("revokes all org/property/peer reads immediately once a member is deactivated", async () => {
+      const uTarget = await createAuthedUser(admin, "a-deact-read");
+      const rawTok = `deact-read-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
+      const { data: inv, error: invErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: uTarget.email,
+          role: "front_desk",
+          token_hash: hashToken(rawTok),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(invErr).toBeNull();
+      createdInviteIds.push(inv!.id);
+
+      const { error: accErr } = await uTarget.client!.rpc("accept_invitation", {
+        _token: rawTok,
+      });
+      expect(accErr).toBeNull();
+
+      // Before deactivation: active member CAN read org, assigned property, settings, and peer profiles
+      const { data: orgBefore } = await uTarget.client!
+        .from("organizations")
+        .select("id")
+        .eq("id", orgAId);
+      expect(orgBefore).toHaveLength(1);
+
+      const { data: propBefore } = await uTarget.client!
+        .from("properties")
+        .select("id")
+        .eq("id", propA1Id);
+      expect(propBefore).toHaveLength(1);
+
+      const { data: setBefore } = await uTarget.client!
+        .from("hotel_settings")
+        .select("property_id")
+        .eq("property_id", propA1Id);
+      expect(setBefore).toHaveLength(1);
+
+      const { data: peerProfBefore } = await uTarget.client!
+        .from("profiles")
+        .select("id")
+        .neq("id", uTarget.id);
+      expect(peerProfBefore!.length).toBeGreaterThan(0);
+
+      // Deactivate membership
+      const { data: deactMem, error: deactErr } = await aOwner.client
+        .from("staff_memberships")
+        .update({ is_active: false })
+        .eq("org_id", orgAId)
+        .eq("user_id", uTarget.id)
+        .select("id, is_active")
+        .single();
+      expect(deactErr).toBeNull();
+      expect(deactMem?.is_active).toBe(false);
+
+      // After deactivation: cannot read org, properties, hotel_settings, invites, audit logs, peer profiles, or other memberships
+      const { data: orgAfter } = await uTarget.client!
+        .from("organizations")
+        .select("id");
+      expect(orgAfter).toEqual([]);
+
+      const { data: propAfter } = await uTarget.client!
+        .from("properties")
+        .select("id");
+      expect(propAfter).toEqual([]);
+
+      const { data: setAfter } = await uTarget.client!
+        .from("hotel_settings")
+        .select("property_id");
+      expect(setAfter).toEqual([]);
+
+      const { data: invAfter } = await uTarget.client!
+        .from("staff_invitations")
+        .select("id");
+      expect(invAfter).toEqual([]);
+
+      const { data: logAfter } = await uTarget.client!
+        .from("audit_logs")
+        .select("id");
+      expect(logAfter).toEqual([]);
+
+      const { data: peerProfAfter } = await uTarget.client!
+        .from("profiles")
+        .select("id")
+        .neq("id", uTarget.id);
+      expect(peerProfAfter).toEqual([]);
+
+      const { data: otherMemAfter } = await uTarget.client!
+        .from("staff_memberships")
+        .select("id")
+        .neq("user_id", uTarget.id);
+      expect(otherMemAfter).toEqual([]);
+
+      const { error: auditWriteErr } = await uTarget.client!.rpc("write_audit_log", {
+        _org_id: orgAId,
+        _property_id: propA1Id,
+        _action: "deactivated.attempt",
+        _entity_type: "properties",
+      });
+      expect(auditWriteErr?.code).toBe("P0001");
+      expect(auditWriteErr?.message).toMatch(/Not an active member/i);
+    });
+  });
 });
