@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   clearActiveTenantCookies,
@@ -8,6 +7,8 @@ import {
   setActiveTenantCookies,
 } from "@/lib/auth/cookies";
 import { formatAuthEmailError } from "@/lib/auth/errors";
+import { sanitizeNextPath } from "@/lib/auth/next-path";
+import { getRequestOrigin } from "@/lib/auth/origin";
 import { fetchResolvedTenantForUser } from "@/lib/auth/tenant-context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -23,22 +24,6 @@ export interface AuthActionState {
   status: "idle" | "error" | "success";
   message?: string;
   fieldErrors?: FieldErrors;
-}
-
-async function getRequestOrigin(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  }
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host.startsWith("localhost") || host.startsWith("127.0.0.1")
-      ? "http"
-      : "https");
-  return `${proto}://${host}`;
 }
 
 export async function signUpAction(
@@ -61,6 +46,8 @@ export async function signUpAction(
 
   const supabase = await createSupabaseServerClient();
   const origin = await getRequestOrigin();
+  const nextPath = sanitizeNextPath(formData.get("next")?.toString());
+  const callbackNext = nextPath ?? "/onboarding";
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -69,7 +56,7 @@ export async function signUpAction(
       data: {
         full_name: parsed.data.fullName,
       },
-      emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(callbackNext)}`,
     },
   });
 
@@ -82,13 +69,16 @@ export async function signUpAction(
 
   // If Supabase auto-confirmed (not expected when Confirm email is ON), route appropriately
   if (data.session && data.user?.email_confirmed_at) {
+    if (nextPath && nextPath.startsWith("/invite/")) {
+      redirect(nextPath);
+    }
     const tenant = await fetchResolvedTenantForUser(data.user.id);
     if (tenant) {
       await setActiveTenantCookies(
         tenant.activeOrg.id,
         tenant.activeProperty?.id ?? null
       );
-      redirect("/dashboard");
+      redirect(nextPath === "/staff" ? "/staff" : "/dashboard");
     }
     await clearActiveTenantCookies();
     redirect("/onboarding");
@@ -131,6 +121,11 @@ export async function signInAction(
     };
   }
 
+  const nextPath = sanitizeNextPath(formData.get("next")?.toString());
+  if (nextPath && nextPath.startsWith("/invite/")) {
+    redirect(nextPath);
+  }
+
   const cookiesState = await readActiveTenantCookies();
   const tenant = await fetchResolvedTenantForUser(
     data.user.id,
@@ -147,7 +142,7 @@ export async function signInAction(
     tenant.activeOrg.id,
     tenant.activeProperty?.id ?? null
   );
-  redirect("/dashboard");
+  redirect(nextPath === "/staff" ? "/staff" : "/dashboard");
 }
 
 export async function forgotPasswordAction(
@@ -268,12 +263,14 @@ export async function resendConfirmationAction(
 
   const supabase = await createSupabaseServerClient();
   const origin = await getRequestOrigin();
+  const nextPath = sanitizeNextPath(formData.get("next")?.toString());
+  const callbackNext = nextPath ?? "/onboarding";
 
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: parsed.data.email,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(callbackNext)}`,
     },
   });
 
@@ -290,7 +287,7 @@ export async function resendConfirmationAction(
   };
 }
 
-export async function signOutAction() {
+export async function signOutAction(formData?: FormData) {
   const supabase = await createSupabaseServerClient();
   try {
     const { error } = await supabase.auth.signOut();
@@ -306,5 +303,13 @@ export async function signOutAction() {
     }
   }
   await clearActiveTenantCookies();
+  const nextRaw =
+    formData && typeof formData.get === "function"
+      ? formData.get("next")?.toString()
+      : null;
+  const safeNext = sanitizeNextPath(nextRaw);
+  if (safeNext && safeNext.startsWith("/invite/")) {
+    redirect(`/auth/sign-in?next=${encodeURIComponent(safeNext)}`);
+  }
   redirect("/auth/sign-in");
 }

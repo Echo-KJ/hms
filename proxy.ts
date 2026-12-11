@@ -1,9 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sanitizeNextPath } from "@/lib/auth/next-path";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding"];
+const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/staff"];
 const AUTH_ENTRY_PATHS = ["/auth/sign-in", "/auth/sign-up", "/auth/forgot-password"];
+
+function applyInviteSecurityHeaders(response: NextResponse) {
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("X-Robots-Tag", "noindex");
+}
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
@@ -57,10 +64,20 @@ export async function proxy(request: NextRequest) {
     user &&
     AUTH_ENTRY_PATHS.some((path) => pathname === path)
   ) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
-    dashboardUrl.search = "";
-    return NextResponse.redirect(dashboardUrl);
+    const safeNext = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname =
+      safeNext && safeNext.startsWith("/invite/") ? safeNext : "/dashboard";
+    targetUrl.search = "";
+    const redirectResponse = NextResponse.redirect(targetUrl);
+    if (targetUrl.pathname.startsWith("/invite/")) {
+      applyInviteSecurityHeaders(redirectResponse);
+    }
+    return redirectResponse;
+  }
+
+  if (pathname.startsWith("/invite/")) {
+    applyInviteSecurityHeaders(response);
   }
 
   return response;

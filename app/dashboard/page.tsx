@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { signOutAction } from "@/app/auth/actions";
 import { switchTenantAction } from "@/app/dashboard/actions";
 import { getTenantContext } from "@/lib/auth/tenant-context";
+import { canViewStaffPage } from "@/lib/staff/permissions";
 
 async function DashboardContent() {
   const ctx = await getTenantContext();
@@ -37,7 +38,15 @@ async function DashboardContent() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {canViewStaffPage(activeRole) ? (
+            <Link
+              href="/staff"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Staff &amp; invitations
+            </Link>
+          ) : null}
           <Link
             href="/onboarding"
             className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"

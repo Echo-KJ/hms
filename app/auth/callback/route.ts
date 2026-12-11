@@ -6,16 +6,9 @@ import {
   setActiveTenantCookies,
 } from "@/lib/auth/cookies";
 import { classifyCallbackError } from "@/lib/auth/errors";
+import { sanitizeNextPath } from "@/lib/auth/next-path";
 import { fetchResolvedTenantForUser } from "@/lib/auth/tenant-context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-function sanitizeNextPath(nextParam: string | null): string | null {
-  if (!nextParam) return null;
-  if (!nextParam.startsWith("/") || nextParam.startsWith("//")) {
-    return null;
-  }
-  return nextParam;
-}
 
 function redirectWithCallbackError(
   origin: string,
@@ -91,6 +84,10 @@ export async function GET(request: NextRequest) {
 
   if (nextPath === "/auth/reset-password" || type === "recovery") {
     return NextResponse.redirect(new URL("/auth/reset-password", origin));
+  }
+
+  if (nextPath && nextPath.startsWith("/invite/")) {
+    return NextResponse.redirect(new URL(nextPath, origin));
   }
 
   const cookiesState = await readActiveTenantCookies();

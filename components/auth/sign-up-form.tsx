@@ -7,7 +7,7 @@ import { signUpSchema, toFieldErrors, type FieldErrors } from "@/lib/validation/
 
 const initialState: AuthActionState = { status: "idle" };
 
-export function SignUpForm() {
+export function SignUpForm({ nextPath }: { nextPath?: string | null }) {
   const [state, formAction, isPending] = useActionState(signUpAction, initialState);
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
 
@@ -31,6 +31,7 @@ export function SignUpForm() {
 
   return (
     <form action={formAction} onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
       {state.status === "error" && state.message ? (
         <div
           role="alert"
@@ -113,7 +114,14 @@ export function SignUpForm() {
 
       <p className="text-center text-sm text-slate-600">
         Already have an account?{" "}
-        <Link href="/auth/sign-in" className="font-medium text-slate-900 underline">
+        <Link
+          href={
+            nextPath
+              ? `/auth/sign-in?next=${encodeURIComponent(nextPath)}`
+              : "/auth/sign-in"
+          }
+          className="font-medium text-slate-900 underline"
+        >
           Sign in
         </Link>
       </p>

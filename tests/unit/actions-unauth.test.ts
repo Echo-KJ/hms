@@ -208,4 +208,59 @@ describe("Server Actions & Route Handlers without a session", () => {
     );
     expect(mockFetchTenant).not.toHaveBeenCalled();
   });
+
+  it("all /staff and /invite Server Actions refuse anonymous callers before touching DB or cookies", async () => {
+    const {
+      createInvitationAction,
+      updateMemberRoleAction,
+      toggleMemberActiveAction,
+      revokeInvitationAction,
+    } = await import("@/app/staff/actions");
+    const { acceptInvitationAction } = await import(
+      "@/app/invite/[token]/actions"
+    );
+
+    const fdCreate = new FormData();
+    fdCreate.set("email", "staff@hotel.in");
+    fdCreate.set("role", "front_desk");
+    fdCreate.set("propertyId", "00000000-0000-4000-8000-000000000002");
+    await expect(
+      createInvitationAction({ status: "idle" }, fdCreate)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    const fdRole = new FormData();
+    fdRole.set("membershipId", "00000000-0000-4000-8000-000000000003");
+    fdRole.set("role", "housekeeping");
+    await expect(
+      updateMemberRoleAction({ status: "idle" }, fdRole)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    const fdToggle = new FormData();
+    fdToggle.set("membershipId", "00000000-0000-4000-8000-000000000003");
+    fdToggle.set("nextIsActive", "false");
+    await expect(
+      toggleMemberActiveAction({ status: "idle" }, fdToggle)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    const fdRevoke = new FormData();
+    fdRevoke.set("invitationId", "00000000-0000-4000-8000-000000000004");
+    await expect(
+      revokeInvitationAction({ status: "idle" }, fdRevoke)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    const validToken = "AbCdEf0123456789_-AbCdEf0123456789_-AbCdEf0";
+    const fdAccept = new FormData();
+    fdAccept.set("token", validToken);
+    await expect(
+      acceptInvitationAction({ status: "idle" }, fdAccept)
+    ).rejects.toThrow(
+      `NEXT_REDIRECT:/auth/sign-in?next=${encodeURIComponent(`/invite/${validToken}`)}`
+    );
+
+    expect(mockGetUser).toHaveBeenCalledTimes(5);
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockFetchTenant).not.toHaveBeenCalled();
+    expect(mockSetCookies).not.toHaveBeenCalled();
+  });
 });

@@ -942,7 +942,7 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
 
     it("rejects an expired invitation (P0001)", async () => {
       const expTok = `exp-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
-      const { data: expInv, error: expInvErr } = await aOwner.client
+      const { data: expInv, error: expInvErr } = await admin
         .from("staff_invitations")
         .insert({
           org_id: orgAId,
@@ -987,15 +987,15 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         });
       expect(invErr).toBeNull();
 
-      // org_admin cannot update or delete the owner invitation
+      // staff_invitations cannot be updated by authenticated callers (0002)
       const { data: adminUpdInv, error: adminUpdInvErr } = await aAdmin.client
         .from("staff_invitations")
         .update({ role: "org_admin" })
         .eq("org_id", orgAId)
         .eq("email", secondOwnerUser.email)
         .select("id");
-      expect(adminUpdInvErr).toBeNull();
-      expect(adminUpdInv).toEqual([]);
+      expect(adminUpdInvErr?.code).toBe("42501");
+      expect(adminUpdInv).toBeNull();
 
       const { data: adminDelInv, error: adminDelInvErr } = await aAdmin.client
         .from("staff_invitations")
@@ -1382,6 +1382,359 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
       );
       expect(invUpdated).toBeDefined();
       expect(JSON.stringify(allInvLogs)).not.toContain("token_hash");
+    });
+  });
+
+  describe("6. Migration 0002 Staff & Invitation Hardening", () => {
+    it("blocks authenticated from updating user_id, org_id, property_id, or created_at on staff_memberships (42501)", async () => {
+      const { data: targetBefore } = await admin
+        .from("staff_memberships")
+        .select("id, user_id, org_id, property_id, role, is_active, created_at")
+        .eq("org_id", orgAId)
+        .eq("user_id", aFd1.id)
+        .single();
+      expect(targetBefore).not.toBeNull();
+
+      const forbiddenPatches: Array<Record<string, unknown>> = [
+        { user_id: outsider.id },
+        { org_id: orgBId },
+        { property_id: propA2Id },
+        { created_at: "2020-01-01T00:00:00.000Z" },
+      ];
+
+      for (const patch of forbiddenPatches) {
+        const { error } = await aOwner.client
+          .from("staff_memberships")
+          .update(patch)
+          .eq("id", targetBefore!.id);
+        expect(error?.code).toBe("42501");
+      }
+
+      const { data: targetAfter } = await admin
+        .from("staff_memberships")
+        .select("id, user_id, org_id, property_id, role, is_active, created_at")
+        .eq("id", targetBefore!.id)
+        .single();
+      expect(targetAfter).toEqual(targetBefore);
+    });
+
+    it("blocks authenticated callers (including owner) from updating staff_invitations at all (42501)", async () => {
+      const tok = `no-upd-${RUN_ID}-${crypto.randomBytes(8).toString("hex")}`;
+      const { data: inv, error: insErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: `no-upd-${RUN_ID}@example.com`,
+          role: "front_desk",
+          token_hash: hashToken(tok),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id, role, accepted_at, email")
+        .single();
+      expect(insErr).toBeNull();
+      createdInviteIds.push(inv!.id);
+
+      const { error: ownerUpdErr } = await aOwner.client
+        .from("staff_invitations")
+        .update({ role: "housekeeping" })
+        .eq("id", inv!.id);
+      expect(ownerUpdErr?.code).toBe("42501");
+
+      const { error: acceptTamperErr } = await aOwner.client
+        .from("staff_invitations")
+        .update({ accepted_at: new Date().toISOString() })
+        .eq("id", inv!.id);
+      expect(acceptTamperErr?.code).toBe("42501");
+
+      const { data: invAfter } = await admin
+        .from("staff_invitations")
+        .select("id, role, accepted_at, email")
+        .eq("id", inv!.id)
+        .single();
+      expect(invAfter).toEqual(inv);
+    });
+
+    it("blocks org_admin from deleting an owner invitation while owner can delete it, and lets org_admin delete non-owner invites", async () => {
+      const ownerTok = `del-owner-${RUN_ID}-${crypto.randomBytes(8).toString("hex")}`;
+      const { data: ownerInv, error: ownerInsErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: null,
+          email: `del-owner-${RUN_ID}@example.com`,
+          role: "owner",
+          token_hash: hashToken(ownerTok),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(ownerInsErr).toBeNull();
+      createdInviteIds.push(ownerInv!.id);
+
+      const { data: adminDelRows, error: adminDelErr } = await aAdmin.client
+        .from("staff_invitations")
+        .delete()
+        .eq("id", ownerInv!.id)
+        .select("id");
+      expect(adminDelErr).toBeNull();
+      expect(adminDelRows).toEqual([]);
+
+      const { data: stillPresent } = await admin
+        .from("staff_invitations")
+        .select("id")
+        .eq("id", ownerInv!.id)
+        .maybeSingle();
+      expect(stillPresent?.id).toBe(ownerInv!.id);
+
+      const { data: ownerDelRows, error: ownerDelErr } = await aOwner.client
+        .from("staff_invitations")
+        .delete()
+        .eq("id", ownerInv!.id)
+        .select("id");
+      expect(ownerDelErr).toBeNull();
+      expect(ownerDelRows).toEqual([{ id: ownerInv!.id }]);
+
+      const adminTok = `del-admin-${RUN_ID}-${crypto.randomBytes(8).toString("hex")}`;
+      const { data: fdInv, error: fdInsErr } = await aAdmin.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: `del-fd-${RUN_ID}@example.com`,
+          role: "front_desk",
+          token_hash: hashToken(adminTok),
+          invited_by: aAdmin.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(fdInsErr).toBeNull();
+
+      const { data: adminDelFdRows, error: adminDelFdErr } = await aAdmin.client
+        .from("staff_invitations")
+        .delete()
+        .eq("id", fdInv!.id)
+        .select("id");
+      expect(adminDelFdErr).toBeNull();
+      expect(adminDelFdRows).toEqual([{ id: fdInv!.id }]);
+    });
+
+    it("rejects staff_invitations inserts with mismatched invited_by, out-of-range expiry, accepted_at set, or invalid token_hash (42501)", async () => {
+      const validHash = hashToken(`valid-${RUN_ID}`);
+      const invalidCases: Array<{
+        label: string;
+        payload: {
+          org_id: string;
+          property_id: string;
+          email: string;
+          role: string;
+          token_hash: string;
+          invited_by: string;
+          expires_at: string;
+          accepted_at?: string;
+        };
+      }> = [
+        {
+          label: "wrong invited_by",
+          payload: {
+            org_id: orgAId,
+            property_id: propA1Id,
+            email: `bad-inviter-${RUN_ID}@example.com`,
+            role: "front_desk",
+            token_hash: validHash,
+            invited_by: aAdmin.id,
+            expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          },
+        },
+        {
+          label: "expiry in the past",
+          payload: {
+            org_id: orgAId,
+            property_id: propA1Id,
+            email: `bad-past-${RUN_ID}@example.com`,
+            role: "front_desk",
+            token_hash: validHash,
+            invited_by: aOwner.id,
+            expires_at: new Date(Date.now() - 60_000).toISOString(),
+          },
+        },
+        {
+          label: "expiry over 30 days",
+          payload: {
+            org_id: orgAId,
+            property_id: propA1Id,
+            email: `bad-31d-${RUN_ID}@example.com`,
+            role: "front_desk",
+            token_hash: validHash,
+            invited_by: aOwner.id,
+            expires_at: new Date(Date.now() + 31 * 86_400_000).toISOString(),
+          },
+        },
+        {
+          label: "accepted_at pre-populated",
+          payload: {
+            org_id: orgAId,
+            property_id: propA1Id,
+            email: `bad-acc-${RUN_ID}@example.com`,
+            role: "front_desk",
+            token_hash: validHash,
+            invited_by: aOwner.id,
+            expires_at: new Date(Date.now() + 3600_000).toISOString(),
+            accepted_at: new Date().toISOString(),
+          },
+        },
+        {
+          label: "token_hash uppercase hex",
+          payload: {
+            org_id: orgAId,
+            property_id: propA1Id,
+            email: `bad-upper-${RUN_ID}@example.com`,
+            role: "front_desk",
+            token_hash: validHash.toUpperCase(),
+            invited_by: aOwner.id,
+            expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          },
+        },
+        {
+          label: "token_hash too short",
+          payload: {
+            org_id: orgAId,
+            property_id: propA1Id,
+            email: `bad-short-${RUN_ID}@example.com`,
+            role: "front_desk",
+            token_hash: validHash.slice(0, 63),
+            invited_by: aOwner.id,
+            expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          },
+        },
+      ];
+
+      for (const c of invalidCases) {
+        const { error } = await aOwner.client
+          .from("staff_invitations")
+          .insert(c.payload);
+        expect(error?.code, c.label).toBe("42501");
+
+        const { data: check } = await admin
+          .from("staff_invitations")
+          .select("id")
+          .eq("org_id", orgAId)
+          .eq("email", c.payload.email);
+        expect(check, c.label).toEqual([]);
+      }
+    });
+
+    it("blocks duplicate pending invites per (org, property, lower(email)) with 23505 and allows reinvite after delete", async () => {
+      // 1. Org-wide (property_id IS NULL)
+      const orgEmailUpper = `DupOrg-${RUN_ID}@Example.com`;
+      const orgEmailLower = orgEmailUpper.toLowerCase();
+      const { data: orgInv1, error: orgErr1 } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: null,
+          email: orgEmailUpper,
+          role: "org_admin",
+          token_hash: hashToken(`dup-org-1-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(orgErr1).toBeNull();
+      createdInviteIds.push(orgInv1!.id);
+
+      const { error: orgErr2 } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: null,
+          email: orgEmailLower,
+          role: "org_admin",
+          token_hash: hashToken(`dup-org-2-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        });
+      expect(orgErr2?.code).toBe("23505");
+
+      const { error: orgDelErr } = await aOwner.client
+        .from("staff_invitations")
+        .delete()
+        .eq("id", orgInv1!.id);
+      expect(orgDelErr).toBeNull();
+
+      const { data: orgInv3, error: orgErr3 } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: null,
+          email: orgEmailLower,
+          role: "org_admin",
+          token_hash: hashToken(`dup-org-3-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(orgErr3).toBeNull();
+      createdInviteIds.push(orgInv3!.id);
+
+      // 2. Property-scoped (property_id IS NOT NULL)
+      const propEmailUpper = `DupProp-${RUN_ID}@Example.com`;
+      const propEmailLower = propEmailUpper.toLowerCase();
+      const { data: propInv1, error: propErr1 } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: propEmailUpper,
+          role: "front_desk",
+          token_hash: hashToken(`dup-prop-1-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(propErr1).toBeNull();
+      createdInviteIds.push(propInv1!.id);
+
+      const { error: propErr2 } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: propEmailLower,
+          role: "housekeeping",
+          token_hash: hashToken(`dup-prop-2-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        });
+      expect(propErr2?.code).toBe("23505");
+
+      const { error: propDelErr } = await aOwner.client
+        .from("staff_invitations")
+        .delete()
+        .eq("id", propInv1!.id);
+      expect(propDelErr).toBeNull();
+
+      const { data: propInv3, error: propErr3 } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: propEmailLower,
+          role: "housekeeping",
+          token_hash: hashToken(`dup-prop-3-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(propErr3).toBeNull();
+      createdInviteIds.push(propInv3!.id);
     });
   });
 });

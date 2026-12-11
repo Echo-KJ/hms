@@ -20,9 +20,11 @@ const initialState: AuthActionState = { status: "idle" };
 export function SignInForm({
   initialError,
   initialErrorKind,
+  nextPath,
 }: {
   initialError?: string;
   initialErrorKind?: CallbackErrorKind;
+  nextPath?: string | null;
 }) {
   const [state, formAction, isPending] = useActionState(signInAction, initialState);
   const [resendState, resendFormAction, isResending] = useActionState(
@@ -87,6 +89,7 @@ export function SignInForm({
             className="space-y-2.5"
             noValidate
           >
+            {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
             <div>
               <label
                 htmlFor="resend-email"
@@ -132,6 +135,7 @@ export function SignInForm({
       ) : null}
 
       <form action={formAction} onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
         {loginError ? (
           <div
             role="alert"
@@ -195,7 +199,14 @@ export function SignInForm({
 
         <p className="text-center text-sm text-slate-600">
           Need an account?{" "}
-          <Link href="/auth/sign-up" className="font-medium text-slate-900 underline">
+          <Link
+            href={
+              nextPath
+                ? `/auth/sign-up?next=${encodeURIComponent(nextPath)}`
+                : "/auth/sign-up"
+            }
+            className="font-medium text-slate-900 underline"
+          >
             Sign up
           </Link>
         </p>

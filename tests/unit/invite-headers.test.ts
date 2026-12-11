@@ -1,0 +1,72 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockGetUser = vi.fn();
+
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: vi.fn(() => ({
+    auth: {
+      getUser: mockGetUser,
+    },
+  })),
+}));
+
+describe("/invite/* security headers & /staff proxy protection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+  });
+
+  it("next.config headers() configures Referrer-Policy, Cache-Control, and X-Robots-Tag for /invite/:path*", async () => {
+    const mod = await import("@/next.config");
+    const headerRules = await mod.default.headers?.();
+    expect(headerRules).toEqual([
+      {
+        source: "/invite/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
+      },
+    ]);
+  });
+
+  it("proxy sends Referrer-Policy: no-referrer, Cache-Control: no-store, and X-Robots-Tag: noindex on /invite/* and protects /staff", async () => {
+    const { proxy } = await import("@/proxy");
+    const validToken = "AbCdEf0123456789_-AbCdEf0123456789_-AbCdEf0";
+
+    const inviteRes = await proxy(
+      new NextRequest(`http://localhost:3000/invite/${validToken}`)
+    );
+    expect(inviteRes.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(inviteRes.headers.get("Cache-Control")).toBe("no-store");
+    expect(inviteRes.headers.get("X-Robots-Tag")).toBe("noindex");
+
+    const staffRes = await proxy(new NextRequest("http://localhost:3000/staff"));
+    expect(staffRes.status).toBe(307);
+    expect(staffRes.headers.get("location")).toBe(
+      "http://localhost:3000/auth/sign-in?next=%2Fstaff"
+    );
+
+    // Authenticated user with valid /invite next preserves invite redirect
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: "u1", email: "user@hotel.in" } },
+      error: null,
+    });
+    const signedInInviteNextRes = await proxy(
+      new NextRequest(
+        `http://localhost:3000/auth/sign-in?next=${encodeURIComponent(
+          `/invite/${validToken}`
+        )}`
+      )
+    );
+    expect(signedInInviteNextRes.status).toBe(307);
+    expect(signedInInviteNextRes.headers.get("location")).toBe(
+      `http://localhost:3000/invite/${validToken}`
+    );
+    expect(signedInInviteNextRes.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(signedInInviteNextRes.headers.get("Cache-Control")).toBe("no-store");
+    expect(signedInInviteNextRes.headers.get("X-Robots-Tag")).toBe("noindex");
+  });
+});
