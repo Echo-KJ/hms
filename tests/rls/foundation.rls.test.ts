@@ -1,10 +1,12 @@
 import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { Client as PgClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_DB_URL = process.env.SUPABASE_DB_URL;
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
   throw new Error(
@@ -64,10 +66,12 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
   const anon = makeAnonClient();
 
   let orgAId: string;
+  let orgANameInitial: string;
   let propA1Id: string;
   let propA2Id: string;
 
   let orgBId: string;
+  let orgBNameInitial: string;
   let propB1Id: string;
 
   let aOwner: { id: string; email: string; client: SupabaseClient };
@@ -109,11 +113,11 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
     unconfirmed = uUnconfirmed;
     secondOwnerUser = { ...uSecondOwner, client: uSecondOwner.client! };
 
-    // Create Org A + Property A1 via RPC
+    orgANameInitial = `Org A ${RUN_ID}`;
     const { data: orgAData, error: orgAErr } = await aOwner.client.rpc(
       "create_org_with_owner",
       {
-        _org_name: `Org A ${RUN_ID}`,
+        _org_name: orgANameInitial,
         _org_slug: `org-a-${RUN_ID}`.toLowerCase(),
         _property_name: "Property A1",
         _property_code: "A1",
@@ -146,11 +150,11 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
       .insert({ property_id: propA2Id, org_id: orgAId });
     expect(settingsA2Err).toBeNull();
 
-    // Create Org B + Property B1 via RPC
+    orgBNameInitial = `Org B ${RUN_ID}`;
     const { data: orgBData, error: orgBErr } = await bOwner.client.rpc(
       "create_org_with_owner",
       {
-        _org_name: `Org B ${RUN_ID}`,
+        _org_name: orgBNameInitial,
         _org_slug: `org-b-${RUN_ID}`.toLowerCase(),
         _property_name: "Property B1",
         _property_code: "B1",
@@ -162,7 +166,6 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
     orgBId = orgBData[0].out_org_id;
     propB1Id = orgBData[0].out_property_id;
 
-    // Invite & accept Org A staff via official invitation flow
     const inviteAndAccept = async (
       inviterClient: SupabaseClient,
       invitee: { email: string; client: SupabaseClient },
@@ -212,27 +215,41 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
   });
 
   describe("1. Anonymous & Direct Access Restrictions", () => {
-    it("blocks anon from reading or writing all 7 tables", async () => {
-      const tables = [
-        "organizations",
-        "profiles",
-        "properties",
-        "staff_memberships",
-        "staff_invitations",
-        "hotel_settings",
-        "audit_logs",
+    it("blocks anon from reading, inserting, updating, or deleting all 7 tables (42501)", async () => {
+      const targets = [
+        { table: "organizations", col: "id", val: orgAId, upd: { name: "Hack" } },
+        { table: "profiles", col: "id", val: aOwner.id, upd: { full_name: "Hack" } },
+        { table: "properties", col: "org_id", val: orgAId, upd: { name: "Hack" } },
+        { table: "staff_memberships", col: "org_id", val: orgAId, upd: { is_active: false } },
+        { table: "staff_invitations", col: "org_id", val: orgAId, upd: { email: "x@y.z" } },
+        { table: "hotel_settings", col: "property_id", val: propA1Id, upd: { legal_name: "Hack" } },
+        { table: "audit_logs", col: "org_id", val: orgAId, upd: { action: "Hack" } },
       ] as const;
 
-      for (const table of tables) {
+      for (const { table, col, val, upd } of targets) {
         const { error: selErr } = await anon.from(table).select("*").limit(1);
-        expect(selErr, `anon SELECT on ${table} should fail`).not.toBeNull();
+        expect(selErr?.code, `anon SELECT on ${table}`).toBe("42501");
 
         const { error: insErr } = await anon.from(table).insert({});
-        expect(insErr, `anon INSERT on ${table} should fail`).not.toBeNull();
+        expect(insErr?.code, `anon INSERT on ${table}`).toBe("42501");
+
+        const { error: updErr } = await anon.from(table).update(upd).eq(col, val);
+        expect(updErr?.code, `anon UPDATE on ${table}`).toBe("42501");
+
+        const { error: delErr } = await anon.from(table).delete().eq(col, val);
+        expect(delErr?.code, `anon DELETE on ${table}`).toBe("42501");
       }
+
+      // Verify target rows stayed untouched
+      const { data: propCheck } = await admin
+        .from("properties")
+        .select("name")
+        .eq("id", propA1Id)
+        .single();
+      expect(propCheck?.name).toBe("Property A1");
     });
 
-    it("blocks anon from executing RPCs and RLS helper functions", async () => {
+    it("blocks anon from executing all RPCs and all 6 RLS helper functions (42501)", async () => {
       const { error: rpc1 } = await anon.rpc("create_org_with_owner", {
         _org_name: "Hack",
         _org_slug: "hack",
@@ -240,12 +257,14 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         _property_code: "H1",
         _timezone: "UTC",
       });
-      expect(rpc1).not.toBeNull();
+      expect(rpc1?.code).toBe("42501");
+      expect(rpc1?.message).toMatch(/permission denied/i);
 
       const { error: rpc2 } = await anon.rpc("accept_invitation", {
         _token: "anything",
       });
-      expect(rpc2).not.toBeNull();
+      expect(rpc2?.code).toBe("42501");
+      expect(rpc2?.message).toMatch(/permission denied/i);
 
       const { error: rpc3 } = await anon.rpc("write_audit_log", {
         _org_id: orgAId,
@@ -253,15 +272,28 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         _action: "hack",
         _entity_type: "hack",
       });
-      expect(rpc3).not.toBeNull();
+      expect(rpc3?.code).toBe("42501");
+      expect(rpc3?.message).toMatch(/permission denied/i);
 
-      const { error: helperErr } = await anon.rpc("is_org_member", {
-        _org_id: orgAId,
-      });
-      expect(helperErr).not.toBeNull();
+      const helpers: Array<[string, Record<string, unknown>]> = [
+        ["is_org_member", { _org_id: orgAId }],
+        ["is_org_owner", { _org_id: orgAId }],
+        ["is_org_admin", { _org_id: orgAId }],
+        ["has_property_access", { _org_id: orgAId, _property_id: propA1Id }],
+        ["is_property_manager", { _org_id: orgAId, _property_id: propA1Id }],
+        ["shares_org_with", { _target_user_id: aOwner.id }],
+      ];
+
+      for (const [fn, params] of helpers) {
+        const { error: helperErr } = await anon.rpc(fn, params);
+        expect(helperErr?.code, `anon EXECUTE on ${fn}`).toBe("42501");
+        expect(helperErr?.message, `anon EXECUTE msg on ${fn}`).toMatch(
+          /permission denied/i
+        );
+      }
     });
 
-    it("blocks direct INSERT on staff_memberships even for org owner", async () => {
+    it("blocks direct INSERT on staff_memberships even for org owner (42501)", async () => {
       const { error } = await aOwner.client.from("staff_memberships").insert({
         org_id: orgAId,
         property_id: propA1Id,
@@ -269,7 +301,31 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         role: "front_desk",
         is_active: true,
       });
-      expect(error).not.toBeNull();
+      expect(error?.code).toBe("42501");
+      expect(error?.message).toMatch(/permission denied/i);
+    });
+
+    it("returns out_org_id and out_property_id from create_org_with_owner without column ambiguity", async () => {
+      const uMulti = await createAuthedUser(admin, "multi-org-owner");
+      const { data, error } = await uMulti.client!.rpc("create_org_with_owner", {
+        _org_name: `Org Multi ${RUN_ID}`,
+        _org_slug: `org-multi-${RUN_ID}`.toLowerCase(),
+        _property_name: "Multi Prop 1",
+        _property_code: "M1",
+        _timezone: "Asia/Kolkata",
+        _currency_code: "INR",
+      });
+      expect(error).toBeNull();
+      expect(data).toHaveLength(1);
+      expect(data[0].out_org_id).toMatch(/^[0-9a-f-]{36}$/i);
+      expect(data[0].out_property_id).toMatch(/^[0-9a-f-]{36}$/i);
+
+      const { data: prof } = await uMulti.client!
+        .from("profiles")
+        .select("org_id")
+        .eq("id", uMulti.id)
+        .single();
+      expect(prof?.org_id).toBe(data[0].out_org_id);
     });
   });
 
@@ -285,10 +341,11 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
       ];
 
       for (const client of orgAClients) {
-        const { data: orgs } = await client
+        const { data: orgs, error: orgsErr } = await client
           .from("organizations")
           .select("id")
           .eq("id", orgBId);
+        expect(orgsErr).toBeNull();
         expect(orgs).toEqual([]);
 
         const { data: props } = await client
@@ -332,8 +389,17 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
           name: "Rogue",
           code: "R1",
           timezone: "UTC",
+          currency_code: "INR",
         });
-        expect(writePropErr).not.toBeNull();
+        expect(writePropErr?.code).toBe("42501");
+
+        const { data: updOrgB, error: updOrgBErr } = await client
+          .from("organizations")
+          .update({ name: "Hijacked Org B" })
+          .eq("id", orgBId)
+          .select("id");
+        expect(updOrgBErr).toBeNull();
+        expect(updOrgB).toEqual([]);
 
         const { error: auditErr } = await client.rpc("write_audit_log", {
           _org_id: orgBId,
@@ -341,8 +407,16 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
           _action: "rogue.event",
           _entity_type: "property",
         });
-        expect(auditErr).not.toBeNull();
+        expect(auditErr?.code).toBe("P0001");
+        expect(auditErr?.message).toMatch(/Not an active member/i);
       }
+
+      const { data: orgBCheck } = await admin
+        .from("organizations")
+        .select("name")
+        .eq("id", orgBId)
+        .single();
+      expect(orgBCheck?.name).toBe(orgBNameInitial);
     });
 
     it("prevents Property A1 staff (including property_manager) from accessing Property A2", async () => {
@@ -366,28 +440,39 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
           .eq("property_id", propA2Id);
         expect(l2).toEqual([]);
 
-        const { error: updSettingsErr } = await client
+        const { data: updSet, error: updSettingsErr } = await client
           .from("hotel_settings")
           .update({ legal_name: "Hijacked" })
-          .eq("property_id", propA2Id);
-        // Either error or 0 rows updated
-        if (!updSettingsErr) {
-          const { data: check } = await admin
-            .from("hotel_settings")
-            .select("legal_name")
-            .eq("property_id", propA2Id)
-            .single();
-          expect(check?.legal_name).not.toBe("Hijacked");
-        }
+          .eq("property_id", propA2Id)
+          .select("property_id");
+        expect(updSettingsErr).toBeNull();
+        expect(updSet).toEqual([]);
+
+        const { error: auditA2Err } = await client.rpc("write_audit_log", {
+          _org_id: orgAId,
+          _property_id: propA2Id,
+          _action: "a2.attempt",
+          _entity_type: "properties",
+        });
+        expect(auditA2Err?.code).toBe("P0001");
+        expect(auditA2Err?.message).toMatch(/No access to property/i);
       }
+
+      const { data: a2SettingsCheck } = await admin
+        .from("hotel_settings")
+        .select("legal_name")
+        .eq("property_id", propA2Id)
+        .single();
+      expect(a2SettingsCheck?.legal_name).toBeNull();
     });
 
     it("blocks inactive member and outsider from accessing Org A", async () => {
       for (const client of [aInactive.client, outsider.client]) {
-        const { data: props } = await client
+        const { data: props, error: propsErr } = await client
           .from("properties")
           .select("id")
           .eq("org_id", orgAId);
+        expect(propsErr).toBeNull();
         expect(props).toEqual([]);
 
         const { error: auditErr } = await client.rpc("write_audit_log", {
@@ -396,58 +481,186 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
           _action: "inactive.attempt",
           _entity_type: "organizations",
         });
-        expect(auditErr).not.toBeNull();
+        expect(auditErr?.code).toBe("P0001");
+        expect(auditErr?.message).toMatch(/Not an active member/i);
       }
     });
 
     it("does not grant Org B access even if profiles.org_id points to Org B", async () => {
-      // Force profiles.org_id via service_role to simulate spoofed/stale hint
-      await admin
+      const { error: adminUpdErr } = await admin
         .from("profiles")
         .update({ org_id: orgBId })
         .eq("id", aFd1.id);
+      expect(adminUpdErr).toBeNull();
 
-      const { data: props } = await aFd1.client
+      const { data: spoofedProf } = await admin
+        .from("profiles")
+        .select("org_id")
+        .eq("id", aFd1.id)
+        .single();
+      expect(spoofedProf?.org_id).toBe(orgBId);
+
+      const { data: props, error: propsErr } = await aFd1.client
         .from("properties")
         .select("id")
         .eq("org_id", orgBId);
+      expect(propsErr).toBeNull();
       expect(props).toEqual([]);
 
-      const { data: orgs } = await aFd1.client
+      const { data: orgs, error: orgsErr } = await aFd1.client
         .from("organizations")
         .select("id")
         .eq("id", orgBId);
+      expect(orgsErr).toBeNull();
       expect(orgs).toEqual([]);
+    });
+
+    it("rejects composite FK mismatch (orgA, propertyB) across tables (23503)", async () => {
+      // Create propB2 in Org B with NO hotel_settings row so hotel_settings tests FK (23503), not PK (23505)
+      const { data: propB2, error: propB2Err } = await admin
+        .from("properties")
+        .insert({
+          org_id: orgBId,
+          name: "Property B2",
+          code: "B2",
+          timezone: "Asia/Kolkata",
+          currency_code: "INR",
+        })
+        .select("id")
+        .single();
+      expect(propB2Err).toBeNull();
+      const propB2Id = propB2!.id;
+
+      const { error: setFkErr } = await admin
+        .from("hotel_settings")
+        .insert({
+          org_id: orgAId,
+          property_id: propB2Id,
+        });
+      expect(setFkErr?.code).toBe("23503");
+
+      const { error: memFkErr } = await admin
+        .from("staff_memberships")
+        .insert({
+          org_id: orgAId,
+          property_id: propB1Id,
+          user_id: outsider.id,
+          role: "front_desk",
+          is_active: true,
+        });
+      expect(memFkErr?.code).toBe("23503");
+
+      const { error: invFkErr } = await admin
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propB1Id,
+          email: `fk-mismatch-${RUN_ID}@example.test`,
+          role: "front_desk",
+          token_hash: hashToken(`fk-mismatch-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        });
+      expect(invFkErr?.code).toBe("23503");
+
+      const { error: auditFkErr } = await admin
+        .from("audit_logs")
+        .insert({
+          org_id: orgAId,
+          property_id: propB1Id,
+          actor_user_id: aOwner.id,
+          action: "fk.mismatch",
+          entity_type: "properties",
+        });
+      expect(auditFkErr?.code).toBe("23503");
     });
   });
 
   describe("3. Column Grants, Immutability Triggers & Role Matrix", () => {
-    it("allows profile updates only on full_name and avatar_url", async () => {
+    it("allows profile updates only on full_name and avatar_url, blocking id, created_at, updated_at, email, and org_id (42501)", async () => {
+      const { data: beforeProf } = await admin
+        .from("profiles")
+        .select("id, email, org_id, created_at, updated_at")
+        .eq("id", aFd1.id)
+        .single();
+
       const { error: okErr } = await aFd1.client
         .from("profiles")
-        .update({ full_name: "Updated Front Desk", avatar_url: "https://example.test/a.png" })
+        .update({
+          full_name: "Updated Front Desk",
+          avatar_url: "https://example.test/a.png",
+        })
         .eq("id", aFd1.id);
       expect(okErr).toBeNull();
 
-      const { error: orgErr } = await aFd1.client
-        .from("profiles")
-        .update({ org_id: orgBId })
-        .eq("id", aFd1.id);
-      expect(orgErr).not.toBeNull();
+      const blockedUpdates: Array<[string, Record<string, unknown>]> = [
+        ["id", { id: crypto.randomUUID() }],
+        ["created_at", { created_at: "2000-01-01T00:00:00Z" }],
+        ["updated_at", { updated_at: "2000-01-01T00:00:00Z" }],
+        ["email", { email: "spoof@example.test" }],
+        ["org_id", { org_id: orgBId }],
+      ];
 
-      const { error: emailErr } = await aFd1.client
+      for (const [colName, payload] of blockedUpdates) {
+        const { error } = await aFd1.client
+          .from("profiles")
+          .update(payload)
+          .eq("id", aFd1.id);
+        expect(error?.code, `profiles UPDATE ${colName}`).toBe("42501");
+        expect(error?.message, `profiles UPDATE msg ${colName}`).toMatch(
+          /permission denied/i
+        );
+      }
+
+      const { data: afterProf } = await admin
         .from("profiles")
-        .update({ email: "spoof@example.test" })
-        .eq("id", aFd1.id);
-      expect(emailErr).not.toBeNull();
+        .select("id, email, org_id, created_at")
+        .eq("id", aFd1.id)
+        .single();
+      expect(afterProf).toEqual({
+        id: beforeProf!.id,
+        email: beforeProf!.email,
+        org_id: beforeProf!.org_id,
+        created_at: beforeProf!.created_at,
+      });
+
+      // Cannot update another user's allowed columns; verify unchanged via admin
+      const { data: ownerProfBefore } = await admin
+        .from("profiles")
+        .select("full_name")
+        .eq("id", aOwner.id)
+        .single();
+
+      const { data: otherUpd, error: otherErr } = await aFd1.client
+        .from("profiles")
+        .update({ full_name: "Hijacked Owner" })
+        .eq("id", aOwner.id)
+        .select("id");
+      expect(otherErr).toBeNull();
+      expect(otherUpd).toEqual([]);
+
+      const { data: ownerProfAfter } = await admin
+        .from("profiles")
+        .select("full_name")
+        .eq("id", aOwner.id)
+        .single();
+      expect(ownerProfAfter?.full_name).toBe(ownerProfBefore?.full_name);
     });
 
-    it("enforces org_id immutability on properties and staff_memberships", async () => {
+    it("enforces org_id immutability on properties and staff_memberships (P0001)", async () => {
       const { error: propErr } = await admin
         .from("properties")
         .update({ org_id: orgBId })
         .eq("id", propA1Id);
-      expect(propErr?.message).toMatch(/immutable/i);
+      expect(propErr?.code).toBe("P0001");
+      expect(propErr?.message).toMatch(/org_id is immutable on properties/i);
+
+      const { data: propCheck } = await admin
+        .from("properties")
+        .select("org_id")
+        .eq("id", propA1Id)
+        .single();
+      expect(propCheck?.org_id).toBe(orgAId);
 
       const { data: mem } = await admin
         .from("staff_memberships")
@@ -459,25 +672,41 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         .from("staff_memberships")
         .update({ org_id: orgBId })
         .eq("id", mem!.id);
-      expect(memErr?.message).toMatch(/immutable/i);
+      expect(memErr?.code).toBe("P0001");
+      expect(memErr?.message).toMatch(/org_id is immutable on staff_memberships/i);
+
+      const { data: memCheck } = await admin
+        .from("staff_memberships")
+        .select("org_id")
+        .eq("id", mem!.id)
+        .single();
+      expect(memCheck?.org_id).toBe(orgAId);
     });
 
     it("enforces role permissions across organizations, properties, hotel_settings, and audit_logs", async () => {
-      // organizations: aAdmin can update, aPm1 cannot
+      const updatedOrgName = `Org A Updated ${RUN_ID}`;
       const { error: adminOrgUpd } = await aAdmin.client
         .from("organizations")
-        .update({ name: `Org A Updated ${RUN_ID}` })
+        .update({ name: updatedOrgName })
         .eq("id", orgAId);
       expect(adminOrgUpd).toBeNull();
 
-      const { data: pmOrgUpd } = await aPm1.client
+      const { data: pmOrgUpd, error: pmOrgErr } = await aPm1.client
         .from("organizations")
         .update({ name: "PM Rename" })
         .eq("id", orgAId)
         .select("id");
+      expect(pmOrgErr).toBeNull();
       expect(pmOrgUpd).toEqual([]);
 
-      // properties: aPm1 can update A1, cannot insert new property; aFd1 cannot update A1
+      const { data: orgCheck } = await admin
+        .from("organizations")
+        .select("name")
+        .eq("id", orgAId)
+        .single();
+      expect(orgCheck?.name).toBe(updatedOrgName);
+
+      // properties: aPm1 can update A1, cannot insert; aFd1 cannot update A1
       const { error: pmPropUpd } = await aPm1.client
         .from("properties")
         .update({ city: "Mumbai" })
@@ -489,15 +718,24 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         name: "Unauthorized Prop",
         code: "U1",
         timezone: "Asia/Kolkata",
+        currency_code: "INR",
       });
-      expect(pmPropIns).not.toBeNull();
+      expect(pmPropIns?.code).toBe("42501");
 
-      const { data: fdPropUpd } = await aFd1.client
+      const { data: fdPropUpd, error: fdPropErr } = await aFd1.client
         .from("properties")
         .update({ city: "Delhi" })
         .eq("id", propA1Id)
         .select("id");
+      expect(fdPropErr).toBeNull();
       expect(fdPropUpd).toEqual([]);
+
+      const { data: propCityCheck } = await admin
+        .from("properties")
+        .select("city")
+        .eq("id", propA1Id)
+        .single();
+      expect(propCityCheck?.city).toBe("Mumbai");
 
       // hotel_settings: aPm1 can update A1; aFd1/aHk1/aAcc1 can read A1 but not update
       const { error: pmSetUpd } = await aPm1.client
@@ -514,27 +752,37 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         expect(readErr).toBeNull();
         expect(readSet?.length).toBe(1);
 
-        const { data: updSet } = await opClient
+        const { data: updSet, error: updSetErr } = await opClient
           .from("hotel_settings")
           .update({ legal_name: "Staff Hack" })
           .eq("property_id", propA1Id)
           .select("property_id");
+        expect(updSetErr).toBeNull();
         expect(updSet).toEqual([]);
       }
 
+      const { data: setCheck } = await admin
+        .from("hotel_settings")
+        .select("legal_name, check_in_time")
+        .eq("property_id", propA1Id)
+        .single();
+      expect(setCheck).toEqual({ legal_name: null, check_in_time: "14:00:00" });
+
       // audit_logs SELECT visibility: aPm1 sees A1 only; operational staff see 0 rows
-      const { data: pmLogs } = await aPm1.client
+      const { data: pmLogs, error: pmLogsErr } = await aPm1.client
         .from("audit_logs")
         .select("property_id")
         .eq("org_id", orgAId);
+      expect(pmLogsErr).toBeNull();
       expect(pmLogs!.length).toBeGreaterThan(0);
       expect(pmLogs!.every((r) => r.property_id === propA1Id)).toBe(true);
 
       for (const opClient of [aFd1.client, aHk1.client, aAcc1.client]) {
-        const { data: opLogs } = await opClient
+        const { data: opLogs, error: opLogsErr } = await opClient
           .from("audit_logs")
           .select("id")
           .eq("org_id", orgAId);
+        expect(opLogsErr).toBeNull();
         expect(opLogs).toEqual([]);
       }
     });
@@ -542,7 +790,6 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
 
   describe("4. Owner Protection, Invitations, Unconfirmed Emails & Last Owner Guard", () => {
     it("blocks org_admin from inviting, editing, deactivating, or promoting to owner", async () => {
-      // Cannot invite owner
       const { error: invOwnerErr } = await aAdmin.client
         .from("staff_invitations")
         .insert({
@@ -554,26 +801,40 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
           invited_by: aAdmin.id,
           expires_at: new Date(Date.now() + 3600_000).toISOString(),
         });
-      expect(invOwnerErr).not.toBeNull();
+      expect(invOwnerErr?.code).toBe("42501");
 
-      // Cannot deactivate owner
-      const { data: deactOwnerData } = await aAdmin.client
+      const { data: deactOwnerData, error: deactOwnerErr } = await aAdmin.client
         .from("staff_memberships")
         .update({ is_active: false })
         .eq("org_id", orgAId)
         .eq("user_id", aOwner.id)
         .select("id");
+      expect(deactOwnerErr).toBeNull();
       expect(deactOwnerData).toEqual([]);
 
-      // Cannot promote self to owner
+      const { data: ownerMemCheck } = await admin
+        .from("staff_memberships")
+        .select("is_active, role")
+        .eq("org_id", orgAId)
+        .eq("user_id", aOwner.id)
+        .single();
+      expect(ownerMemCheck).toEqual({ is_active: true, role: "owner" });
+
       const { error: promoteErr } = await aAdmin.client
         .from("staff_memberships")
         .update({ role: "owner" })
         .eq("org_id", orgAId)
         .eq("user_id", aAdmin.id);
-      expect(promoteErr).not.toBeNull();
+      expect(promoteErr?.code).toBe("42501");
 
-      // property_manager cannot invite org_admin or promote to org_admin
+      const { data: adminMemCheck } = await admin
+        .from("staff_memberships")
+        .select("role")
+        .eq("org_id", orgAId)
+        .eq("user_id", aAdmin.id)
+        .single();
+      expect(adminMemCheck?.role).toBe("org_admin");
+
       const { error: pmInvErr } = await aPm1.client
         .from("staff_invitations")
         .insert({
@@ -585,10 +846,11 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
           invited_by: aPm1.id,
           expires_at: new Date(Date.now() + 3600_000).toISOString(),
         });
-      expect(pmInvErr).not.toBeNull();
+      expect(pmInvErr?.code).toBe("42501");
     });
 
-    it("blocks unconfirmed email from accepting an invitation", async () => {
+    it("blocks unconfirmed email at Auth AND at DB-level in create_org_with_owner and accept_invitation", async () => {
+      // 1. Auth-level gate when Confirm email is enabled
       const rawToken = `unconf-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
       const { data: inv, error: invErr } = await aOwner.client
         .from("staff_invitations")
@@ -606,24 +868,111 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
       expect(invErr).toBeNull();
       createdInviteIds.push(inv!.id);
 
-      if (unconfirmed.client === null) {
-        // Supabase Auth "Confirm email" prevented signing in altogether
-        const { error: signInErr } = await anon.auth.signInWithPassword({
-          email: unconfirmed.email,
-          password: PASSWORD,
-        });
-        expect(signInErr?.message).toMatch(/confirm/i);
-      } else {
-        // If project allowed unconfirmed login, DB RPC still rejects unconfirmed email
-        const { error: rpcErr } = await unconfirmed.client.rpc("accept_invitation", {
-          _token: rawToken,
-        });
-        expect(rpcErr?.message).toMatch(/confirmed/i);
+      expect(unconfirmed.client).toBeNull();
+      const { error: signInErr } = await anon.auth.signInWithPassword({
+        email: unconfirmed.email,
+        password: PASSWORD,
+      });
+      expect(signInErr?.message).toMatch(/confirm/i);
+
+      // 2. DB-level guard: sign in as a confirmed user, then set email_confirmed_at = NULL in DB
+      if (!SUPABASE_DB_URL) {
+        throw new Error("SUPABASE_DB_URL is required for DB-level unconfirmed email test");
       }
+
+      const dbUnconfUser = await createAuthedUser(admin, "db-unconfirmed", true);
+      const rawDbToken = `db-unconf-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
+      const { data: dbInv, error: dbInvErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: dbUnconfUser.email,
+          role: "front_desk",
+          token_hash: hashToken(rawDbToken),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(dbInvErr).toBeNull();
+      createdInviteIds.push(dbInv!.id);
+
+      const pg = new PgClient({
+        connectionString: SUPABASE_DB_URL,
+        ssl: { rejectUnauthorized: false },
+      });
+      await pg.connect();
+      try {
+        const res = await pg.query(
+          "UPDATE auth.users SET email_confirmed_at = NULL WHERE id = $1 RETURNING email_confirmed_at",
+          [dbUnconfUser.id]
+        );
+        expect(res.rowCount).toBe(1);
+        expect(res.rows[0].email_confirmed_at).toBeNull();
+      } finally {
+        await pg.end();
+      }
+
+      const { error: dbOrgErr } = await dbUnconfUser.client!.rpc(
+        "create_org_with_owner",
+        {
+          _org_name: `DB Unconf Org ${RUN_ID}`,
+          _org_slug: `db-unconf-org-${RUN_ID}`.toLowerCase(),
+          _property_name: "DB Unconf Prop",
+          _property_code: "DU1",
+          _timezone: "Asia/Kolkata",
+          _currency_code: "INR",
+        }
+      );
+      expect(dbOrgErr?.code).toBe("P0001");
+      expect(dbOrgErr?.message).toMatch(
+        /Email must be confirmed before creating an organization/i
+      );
+
+      const { error: dbAccErr } = await dbUnconfUser.client!.rpc(
+        "accept_invitation",
+        { _token: rawDbToken }
+      );
+      expect(dbAccErr?.code).toBe("P0001");
+      expect(dbAccErr?.message).toMatch(
+        /Email must be confirmed before accepting an invitation/i
+      );
+    });
+
+    it("rejects an expired invitation (P0001)", async () => {
+      const expTok = `exp-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
+      const { data: expInv, error: expInvErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: outsider.email,
+          role: "front_desk",
+          token_hash: hashToken(expTok),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() - 60_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(expInvErr).toBeNull();
+      createdInviteIds.push(expInv!.id);
+
+      const { error: expAccErr } = await outsider.client.rpc("accept_invitation", {
+        _token: expTok,
+      });
+      expect(expAccErr?.code).toBe("P0001");
+      expect(expAccErr?.message).toMatch(/Invitation has expired/i);
+
+      const { data: memCheck } = await admin
+        .from("staff_memberships")
+        .select("id")
+        .eq("org_id", orgAId)
+        .eq("user_id", outsider.id);
+      expect(memCheck).toEqual([]);
     });
 
     it("allows owner to invite a second owner, guards last active owner, and does NOT restore a deactivated owner", async () => {
-      // 1. Owner invites secondOwnerUser as owner
       const rawOwnerTok = `owner2-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
       const { error: invErr } = await aOwner.client
         .from("staff_invitations")
@@ -638,20 +987,39 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         });
       expect(invErr).toBeNull();
 
-      // org_admin cannot delete or update the owner invitation
-      const { data: adminDelInv } = await aAdmin.client
+      // org_admin cannot update or delete the owner invitation
+      const { data: adminUpdInv, error: adminUpdInvErr } = await aAdmin.client
+        .from("staff_invitations")
+        .update({ role: "org_admin" })
+        .eq("org_id", orgAId)
+        .eq("email", secondOwnerUser.email)
+        .select("id");
+      expect(adminUpdInvErr).toBeNull();
+      expect(adminUpdInv).toEqual([]);
+
+      const { data: adminDelInv, error: adminDelInvErr } = await aAdmin.client
         .from("staff_invitations")
         .delete()
         .eq("org_id", orgAId)
         .eq("email", secondOwnerUser.email)
         .select("id");
+      expect(adminDelInvErr).toBeNull();
       expect(adminDelInv).toEqual([]);
+
+      const { data: ownerInvStillThere } = await admin
+        .from("staff_invitations")
+        .select("role, accepted_at")
+        .eq("org_id", orgAId)
+        .eq("email", secondOwnerUser.email)
+        .single();
+      expect(ownerInvStillThere).toEqual({ role: "owner", accepted_at: null });
 
       // Wrong email cannot accept
       const { error: wrongUserErr } = await outsider.client.rpc("accept_invitation", {
         _token: rawOwnerTok,
       });
-      expect(wrongUserErr?.message).toMatch(/match/i);
+      expect(wrongUserErr?.code).toBe("P0001");
+      expect(wrongUserErr?.message).toMatch(/does not match/i);
 
       // Intended user accepts -> becomes active owner
       const { data: accData, error: accErr } = await secondOwnerUser.client.rpc(
@@ -659,15 +1027,42 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         { _token: rawOwnerTok }
       );
       expect(accErr).toBeNull();
-      expect(accData[0].out_role).toBe("owner");
+      expect(accData[0]).toEqual({
+        out_org_id: orgAId,
+        out_property_id: null,
+        out_role: "owner",
+      });
+
+      // Active owner invited as org_admin keeps 'owner'
+      const rawNoDowngradeTok = `nodown-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
+      const { error: noDownInvErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: null,
+          email: secondOwnerUser.email,
+          role: "org_admin",
+          token_hash: hashToken(rawNoDowngradeTok),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        });
+      expect(noDownInvErr).toBeNull();
+
+      const { data: noDownData, error: noDownErr } =
+        await secondOwnerUser.client.rpc("accept_invitation", {
+          _token: rawNoDowngradeTok,
+        });
+      expect(noDownErr).toBeNull();
+      expect(noDownData[0].out_role).toBe("owner");
 
       // Token reuse fails
       const { error: reuseErr } = await secondOwnerUser.client.rpc("accept_invitation", {
         _token: rawOwnerTok,
       });
+      expect(reuseErr?.code).toBe("P0001");
       expect(reuseErr?.message).toMatch(/already been accepted/i);
 
-      // 2. Deactivate secondOwnerUser (allowed because aOwner is still active)
+      // Deactivate secondOwnerUser (allowed because aOwner is still active)
       const { error: deactSecondErr } = await aOwner.client
         .from("staff_memberships")
         .update({ is_active: false })
@@ -675,12 +1070,13 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         .eq("user_id", secondOwnerUser.id);
       expect(deactSecondErr).toBeNull();
 
-      // 3. Guard blocks deactivating or demoting the last active owner (aOwner)
+      // Guard blocks deactivating, demoting, or deleting the last active owner (aOwner)
       const { error: lastDeactErr } = await aOwner.client
         .from("staff_memberships")
         .update({ is_active: false })
         .eq("org_id", orgAId)
         .eq("user_id", aOwner.id);
+      expect(lastDeactErr?.code).toBe("P0001");
       expect(lastDeactErr?.message).toMatch(/last active owner/i);
 
       const { error: lastDemoteErr } = await aOwner.client
@@ -688,9 +1084,26 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         .update({ role: "org_admin" })
         .eq("org_id", orgAId)
         .eq("user_id", aOwner.id);
+      expect(lastDemoteErr?.code).toBe("P0001");
       expect(lastDemoteErr?.message).toMatch(/last active owner/i);
 
-      // 4. Deactivated owner invited as org_admin must NOT be restored to owner
+      const { error: lastDeleteErr } = await admin
+        .from("staff_memberships")
+        .delete()
+        .eq("org_id", orgAId)
+        .eq("user_id", aOwner.id);
+      expect(lastDeleteErr?.code).toBe("P0001");
+      expect(lastDeleteErr?.message).toMatch(/last active owner/i);
+
+      const { data: aOwnerStillActive } = await admin
+        .from("staff_memberships")
+        .select("role, is_active")
+        .eq("org_id", orgAId)
+        .eq("user_id", aOwner.id)
+        .single();
+      expect(aOwnerStillActive).toEqual({ role: "owner", is_active: true });
+
+      // Deactivated owner invited as org_admin must NOT be restored to owner
       const rawReinviteTok = `reinv-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
       const { error: reinvErr } = await aOwner.client
         .from("staff_invitations")
@@ -721,9 +1134,79 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         .single();
       expect(memCheck).toEqual({ role: "org_admin", is_active: true });
     });
+
+    it("serializes concurrent deactivation of two active owners so exactly one succeeds", async () => {
+      const c1 = await createAuthedUser(admin, "conc-owner-1");
+      const c2 = await createAuthedUser(admin, "conc-owner-2");
+
+      const { data: concOrgData, error: concOrgErr } = await c1.client!.rpc(
+        "create_org_with_owner",
+        {
+          _org_name: `Org Conc ${RUN_ID}`,
+          _org_slug: `org-conc-${RUN_ID}`.toLowerCase(),
+          _property_name: "Conc Prop",
+          _property_code: "C1",
+          _timezone: "Asia/Kolkata",
+          _currency_code: "INR",
+        }
+      );
+      expect(concOrgErr).toBeNull();
+      const concOrgId = concOrgData[0].out_org_id as string;
+
+      const concTok = `conc-${RUN_ID}-${crypto.randomBytes(6).toString("hex")}`;
+      const { error: concInvErr } = await c1.client!
+        .from("staff_invitations")
+        .insert({
+          org_id: concOrgId,
+          property_id: null,
+          email: c2.email,
+          role: "owner",
+          token_hash: hashToken(concTok),
+          invited_by: c1.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        });
+      expect(concInvErr).toBeNull();
+
+      const { error: concAccErr } = await c2.client!.rpc("accept_invitation", {
+        _token: concTok,
+      });
+      expect(concAccErr).toBeNull();
+
+      // Deactivate both owners concurrently
+      const [r1, r2] = await Promise.all([
+        c1.client!
+          .from("staff_memberships")
+          .update({ is_active: false })
+          .eq("org_id", concOrgId)
+          .eq("user_id", c1.id)
+          .select("id"),
+        c2.client!
+          .from("staff_memberships")
+          .update({ is_active: false })
+          .eq("org_id", concOrgId)
+          .eq("user_id", c2.id)
+          .select("id"),
+      ]);
+
+      const successes = [r1, r2].filter((r) => r.error === null && r.data?.length === 1);
+      const failures = [r1, r2].filter((r) => r.error !== null);
+
+      expect(successes).toHaveLength(1);
+      expect(failures).toHaveLength(1);
+      expect(failures[0].error?.code).toBe("P0001");
+      expect(failures[0].error?.message).toMatch(/last active owner/i);
+
+      const { data: activeOwners } = await admin
+        .from("staff_memberships")
+        .select("id, user_id")
+        .eq("org_id", concOrgId)
+        .eq("role", "owner")
+        .eq("is_active", true);
+      expect(activeOwners).toHaveLength(1);
+    });
   });
 
-  describe("5. Audit Log Immutability & Trigger Generation", () => {
+  describe("5. Audit Log Immutability, App RPC & Trigger Generation", () => {
     it("blocks direct INSERT, UPDATE, and DELETE on audit_logs", async () => {
       const { error: directInsErr } = await aOwner.client.from("audit_logs").insert({
         org_id: orgAId,
@@ -731,11 +1214,11 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         action: "forged",
         entity_type: "organizations",
       });
-      expect(directInsErr).not.toBeNull();
+      expect(directInsErr?.code).toBe("42501");
 
       const { data: oneLog } = await admin
         .from("audit_logs")
-        .select("id")
+        .select("id, action")
         .eq("org_id", orgAId)
         .limit(1)
         .single();
@@ -745,55 +1228,160 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
         .from("audit_logs")
         .update({ action: "tampered" })
         .eq("id", oneLog!.id);
+      expect(updErr?.code).toBe("P0001");
       expect(updErr?.message).toMatch(/immutable/i);
 
       const { error: delErr } = await admin
         .from("audit_logs")
         .delete()
         .eq("id", oneLog!.id);
+      expect(delErr?.code).toBe("P0001");
       expect(delErr?.message).toMatch(/immutable/i);
+
+      const { data: logCheck } = await admin
+        .from("audit_logs")
+        .select("id, action")
+        .eq("id", oneLog!.id)
+        .single();
+      expect(logCheck).toEqual(oneLog);
     });
 
-    it("writes audit_logs automatically via DB triggers for properties, staff_memberships, hotel_settings, and staff_invitations", async () => {
-      // Trigger: properties.created & properties.updated
+    it("writes app-level events via write_audit_log RPC with server-enforced actor_user_id", async () => {
+      const eventAction = `app.test_event.${RUN_ID}`;
+      const { data: logId, error: rpcErr } = await aPm1.client.rpc(
+        "write_audit_log",
+        {
+          _org_id: orgAId,
+          _property_id: propA1Id,
+          _action: eventAction,
+          _entity_type: "properties",
+          _entity_id: propA1Id,
+          _metadata: { source: "vitest" },
+        }
+      );
+      expect(rpcErr).toBeNull();
+      expect(logId).toMatch(/^[0-9a-f-]{36}$/i);
+
+      const { data: row } = await admin
+        .from("audit_logs")
+        .select("org_id, property_id, actor_user_id, action, metadata")
+        .eq("id", logId)
+        .single();
+      expect(row).toEqual({
+        org_id: orgAId,
+        property_id: propA1Id,
+        actor_user_id: aPm1.id,
+        action: eventAction,
+        metadata: { source: "vitest" },
+      });
+    });
+
+    it("writes audit_logs automatically via DB triggers with actor_user_id and before/after payloads", async () => {
+      const delTok = `del-${RUN_ID}-${crypto.randomBytes(4).toString("hex")}`;
+      const delEmail = `temp-del-${RUN_ID}@example.test`;
+      const { data: tempInv, error: tempInvErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: delEmail,
+          role: "front_desk",
+          token_hash: hashToken(delTok),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      expect(tempInvErr).toBeNull();
+
+      const { error: delInvErr } = await aOwner.client
+        .from("staff_invitations")
+        .delete()
+        .eq("id", tempInv!.id);
+      expect(delInvErr).toBeNull();
+
+      // properties: created & updated
       const { data: propLogs } = await admin
         .from("audit_logs")
-        .select("action")
+        .select("action, entity_id, actor_user_id, metadata")
         .eq("org_id", orgAId)
-        .eq("entity_type", "properties");
-      const propActions = new Set(propLogs?.map((l) => l.action));
-      expect(propActions.has("properties.created")).toBe(true);
-      expect(propActions.has("properties.updated")).toBe(true);
+        .eq("entity_type", "properties")
+        .eq("entity_id", propA1Id);
+      const propCreated = propLogs?.find((l) => l.action === "properties.created");
+      const propUpdated = propLogs?.find((l) => l.action === "properties.updated");
+      expect(propCreated?.actor_user_id).toBe(aOwner.id);
+      expect(propCreated?.metadata?.after?.code).toBe("A1");
+      expect(propUpdated?.actor_user_id).toBe(aPm1.id);
+      expect(propUpdated?.metadata?.before?.city).toBeNull();
+      expect(propUpdated?.metadata?.after?.city).toBe("Mumbai");
 
-      // Trigger: staff_memberships.created & staff_memberships.updated
+      // staff_memberships: created & updated (aInactive deactivation)
+      const { data: inactiveMem } = await admin
+        .from("staff_memberships")
+        .select("id")
+        .eq("org_id", orgAId)
+        .eq("user_id", aInactive.id)
+        .single();
       const { data: staffLogs } = await admin
         .from("audit_logs")
-        .select("action")
+        .select("action, actor_user_id, metadata")
         .eq("org_id", orgAId)
-        .eq("entity_type", "staff_memberships");
-      const staffActions = new Set(staffLogs?.map((l) => l.action));
-      expect(staffActions.has("staff_memberships.created")).toBe(true);
-      expect(staffActions.has("staff_memberships.updated")).toBe(true);
+        .eq("entity_type", "staff_memberships")
+        .eq("entity_id", inactiveMem!.id);
+      const staffCreated = staffLogs?.find((l) => l.action === "staff_memberships.created");
+      const staffUpdated = staffLogs?.find((l) => l.action === "staff_memberships.updated");
+      expect(staffCreated?.actor_user_id).toBe(aInactive.id);
+      expect(staffCreated?.metadata?.after?.is_active).toBe(true);
+      expect(staffUpdated?.actor_user_id).toBe(aOwner.id);
+      expect(staffUpdated?.metadata?.before?.is_active).toBe(true);
+      expect(staffUpdated?.metadata?.after?.is_active).toBe(false);
 
-      // Trigger: hotel_settings.created & hotel_settings.updated
+      // hotel_settings: created & updated
       const { data: setLogs } = await admin
         .from("audit_logs")
-        .select("action")
+        .select("action, actor_user_id, metadata")
         .eq("org_id", orgAId)
-        .eq("entity_type", "hotel_settings");
-      const setActions = new Set(setLogs?.map((l) => l.action));
-      expect(setActions.has("hotel_settings.created")).toBe(true);
-      expect(setActions.has("hotel_settings.updated")).toBe(true);
+        .eq("entity_type", "hotel_settings")
+        .eq("entity_id", propA1Id);
+      const setCreated = setLogs?.find((l) => l.action === "hotel_settings.created");
+      const setUpdated = setLogs?.find((l) => l.action === "hotel_settings.updated");
+      expect(setCreated?.actor_user_id).toBe(aOwner.id);
+      expect(setCreated?.metadata?.after?.property_id).toBe(propA1Id);
+      expect(setUpdated?.actor_user_id).toBe(aPm1.id);
+      expect(setUpdated?.metadata?.before?.check_in_time).toBeNull();
+      expect(setUpdated?.metadata?.after?.check_in_time).toBe("14:00:00");
 
-      // Trigger: staff_invitations.created & staff_invitations.updated
-      const { data: invLogs } = await admin
+      // staff_invitations: created, updated (accepted), deleted
+      const { data: tempInvLogs } = await admin
         .from("audit_logs")
-        .select("action")
+        .select("action, actor_user_id, metadata")
+        .eq("org_id", orgAId)
+        .eq("entity_type", "staff_invitations")
+        .eq("entity_id", tempInv!.id);
+      const tempInvCreated = tempInvLogs?.find(
+        (l) => l.action === "staff_invitations.created"
+      );
+      const tempInvDeleted = tempInvLogs?.find(
+        (l) => l.action === "staff_invitations.deleted"
+      );
+      expect(tempInvCreated?.actor_user_id).toBe(aOwner.id);
+      expect(tempInvCreated?.metadata?.after?.email).toBe(delEmail);
+      expect(tempInvDeleted?.actor_user_id).toBe(aOwner.id);
+      expect(tempInvDeleted?.metadata?.before?.email).toBe(delEmail);
+
+      const { data: allInvLogs } = await admin
+        .from("audit_logs")
+        .select("action, metadata")
         .eq("org_id", orgAId)
         .eq("entity_type", "staff_invitations");
-      const invActions = new Set(invLogs?.map((l) => l.action));
-      expect(invActions.has("staff_invitations.created")).toBe(true);
-      expect(invActions.has("staff_invitations.updated")).toBe(true);
+      const invUpdated = allInvLogs?.find(
+        (l) =>
+          l.action === "staff_invitations.updated" &&
+          l.metadata?.before?.accepted_at === null &&
+          l.metadata?.after?.accepted_at !== null
+      );
+      expect(invUpdated).toBeDefined();
+      expect(JSON.stringify(allInvLogs)).not.toContain("token_hash");
     });
   });
 });

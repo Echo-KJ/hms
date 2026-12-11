@@ -1,0 +1,257 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  clearActiveTenantCookies,
+  readActiveTenantCookies,
+  setActiveTenantCookies,
+} from "@/lib/auth/cookies";
+import { fetchResolvedTenantForUser } from "@/lib/auth/tenant-context";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+  toFieldErrors,
+  type FieldErrors,
+} from "@/lib/validation/auth";
+
+export interface AuthActionState {
+  status: "idle" | "error" | "success";
+  message?: string;
+  fieldErrors?: FieldErrors;
+}
+
+async function getRequestOrigin(): Promise<string> {
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  }
+  const h = await headers();
+  const origin = h.get("origin");
+  if (origin) return origin;
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto =
+    h.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1")
+      ? "http"
+      : "https");
+  return `${proto}://${host}`;
+}
+
+export async function signUpAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = signUpSchema.safeParse({
+    fullName: formData.get("fullName"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please fix the highlighted fields.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const origin = await getRequestOrigin();
+
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      data: {
+        full_name: parsed.data.fullName,
+      },
+      emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
+    },
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: error.message,
+    };
+  }
+
+  // If Supabase auto-confirmed (not expected when Confirm email is ON), route appropriately
+  if (data.session && data.user?.email_confirmed_at) {
+    const tenant = await fetchResolvedTenantForUser(data.user.id);
+    if (tenant) {
+      await setActiveTenantCookies(
+        tenant.activeOrg.id,
+        tenant.activeProperty?.id ?? null
+      );
+      redirect("/dashboard");
+    }
+    await clearActiveTenantCookies();
+    redirect("/onboarding");
+  }
+
+  return {
+    status: "success",
+    message:
+      "Account created. Please check your inbox and confirm your email address before signing in.",
+  };
+}
+
+export async function signInAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = signInSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please fix the highlighted fields.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
+
+  if (error || !data.user) {
+    return {
+      status: "error",
+      message: error?.message ?? "Invalid email or password.",
+    };
+  }
+
+  const cookiesState = await readActiveTenantCookies();
+  const tenant = await fetchResolvedTenantForUser(
+    data.user.id,
+    cookiesState.orgId,
+    cookiesState.propertyId
+  );
+
+  if (!tenant) {
+    await clearActiveTenantCookies();
+    redirect("/onboarding");
+  }
+
+  await setActiveTenantCookies(
+    tenant.activeOrg.id,
+    tenant.activeProperty?.id ?? null
+  );
+  redirect("/dashboard");
+}
+
+export async function forgotPasswordAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = forgotPasswordSchema.safeParse({
+    email: formData.get("email"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please enter a valid email address.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const origin = await getRequestOrigin();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    parsed.data.email,
+    {
+      redirectTo: `${origin}/auth/callback?next=/auth/reset-password`,
+    }
+  );
+
+  if (error) {
+    return {
+      status: "error",
+      message: error.message,
+    };
+  }
+
+  return {
+    status: "success",
+    message:
+      "If an account exists for that email, a password reset link has been sent.",
+  };
+}
+
+export async function resetPasswordAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const parsed = resetPasswordSchema.safeParse({
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Please fix the highlighted fields.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      status: "error",
+      message:
+        "Your reset session is missing or expired. Please request a new password reset link.",
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: error.message,
+    };
+  }
+
+  const cookiesState = await readActiveTenantCookies();
+  const tenant = await fetchResolvedTenantForUser(
+    user.id,
+    cookiesState.orgId,
+    cookiesState.propertyId
+  );
+
+  if (!tenant) {
+    await clearActiveTenantCookies();
+    redirect("/onboarding");
+  }
+
+  await setActiveTenantCookies(
+    tenant.activeOrg.id,
+    tenant.activeProperty?.id ?? null
+  );
+  redirect("/dashboard");
+}
+
+export async function signOutAction() {
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut();
+  await clearActiveTenantCookies();
+  redirect("/auth/sign-in");
+}
