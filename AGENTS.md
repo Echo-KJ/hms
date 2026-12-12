@@ -55,3 +55,14 @@ Workflow:
 3. Before saying done: run typecheck, lint, tests, build. Show the output.
 4. If anything is unclear, ask. Don't assume.
 5. End each phase with: what works, what's tested, what's unverified.
+
+
+Database rules (learned in Phase 1):
+- Every tenant table has org_id (and property_id where relevant) with composite FKs, RLS enabled, ON DELETE RESTRICT, and no DELETE grants (use is_active or status).
+- Column-level UPDATE grants only, never table-wide. Immutable keys via triggers. Server-set fields (updated_by, created_at) via triggers.
+- CHECK constraints for every format, length and enum. Zod alone is not enough.
+- Audit triggers on every tenant table. No client writes to audit_logs.
+- Every new rule gets a test that was shown to FAIL when the rule is broken (mutation check, hms-test only).
+- The agent never touches hms-dev. KJ applies migrations to hms-dev by hand. Never edit an applied migration; add a new file.
+- Empty form fields become NULL. Dates stored in UTC, shown in property timezone. Money in integer paise.
+- Booking status and physical room status are separate things.

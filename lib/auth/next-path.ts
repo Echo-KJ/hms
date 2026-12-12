@@ -5,6 +5,8 @@ const SAFE_STATIC_NEXT_PATHS = new Set<string>([
   "/staff",
   "/settings",
   "/audit-logs",
+  "/rooms",
+  "/rooms/types",
 ]);
 
 export const INVITE_NEXT_PATH_REGEX = /^\/invite\/[A-Za-z0-9_-]{43}$/;

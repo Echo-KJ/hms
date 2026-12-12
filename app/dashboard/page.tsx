@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { signOutAction } from "@/app/auth/actions";
 import { switchTenantAction } from "@/app/dashboard/actions";
 import { getTenantContext } from "@/lib/auth/tenant-context";
+import { canViewRoomTypesPage } from "@/lib/rooms/permissions";
 import {
   canViewAuditLogsPage,
   canViewSettingsPage,
@@ -43,6 +44,20 @@ async function DashboardContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/rooms"
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Rooms
+          </Link>
+          {canViewRoomTypesPage(activeRole) ? (
+            <Link
+              href="/rooms/types"
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Room types
+            </Link>
+          ) : null}
           {canViewStaffPage(activeRole) ? (
             <Link
               href="/staff"
