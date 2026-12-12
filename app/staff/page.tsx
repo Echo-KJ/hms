@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/auth/actions";
+import { RestrictedNoticeCard } from "@/components/auth/restricted-notice-card";
 import {
   StaffManagement,
   type PendingInviteRowView,
@@ -194,34 +195,22 @@ async function StaffContent() {
 
   if (!canViewStaffPage(activeRole)) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16">
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-8 shadow-xs">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-            Hotel HMS
-          </p>
-          <h1 className="text-xl font-semibold text-slate-900">Access restricted</h1>
-          <p className="text-sm text-slate-600">
-            Your current role ({STAFF_ROLE_LABELS[activeRole]}) does not have
-            permission to view or manage staff and invitations.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link
-              href="/dashboard"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-            >
-              Back to dashboard
-            </Link>
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
+      <RestrictedNoticeCard
+        eyebrow="Hotel HMS"
+        title="Access restricted"
+        description={`Your current role (${STAFF_ROLE_LABELS[activeRole]}) does not have permission to view or manage staff and invitations.`}
+      />
+    );
+  }
+
+  if (activeRole === "property_manager" && !activeProperty) {
+    return (
+      <RestrictedNoticeCard
+        eyebrow={activeOrg.name}
+        title="Assigned property is inactive"
+        description="No active property is available for your membership in this organization. Contact an organization owner or org admin to reactivate your property."
+        tone="amber"
+      />
     );
   }
 

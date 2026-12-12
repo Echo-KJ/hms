@@ -3,7 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { sanitizeNextPath } from "@/lib/auth/next-path";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/staff"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/onboarding",
+  "/staff",
+  "/settings",
+  "/audit-logs",
+];
 const AUTH_ENTRY_PATHS = ["/auth/sign-in", "/auth/sign-up", "/auth/forgot-password"];
 
 function applyInviteSecurityHeaders(response: NextResponse) {

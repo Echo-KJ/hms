@@ -43,6 +43,18 @@ export function canViewStaffPage(role: StaffRole): boolean {
   return role === "owner" || role === "org_admin" || role === "property_manager";
 }
 
+export function canViewSettingsPage(role: StaffRole): boolean {
+  return role === "owner" || role === "org_admin" || role === "property_manager";
+}
+
+export function canTogglePropertyActive(role: StaffRole): boolean {
+  return role === "owner" || role === "org_admin";
+}
+
+export function canViewAuditLogsPage(role: StaffRole): boolean {
+  return role === "owner" || role === "org_admin" || role === "property_manager";
+}
+
 export function getInvitableRoles(actorRole: StaffRole): StaffRole[] {
   if (actorRole === "owner") {
     return [...ALL_STAFF_ROLES];

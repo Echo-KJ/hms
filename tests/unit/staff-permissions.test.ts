@@ -27,6 +27,8 @@ describe("sanitizeNextPath", () => {
     expect(sanitizeNextPath("/onboarding")).toBe("/onboarding");
     expect(sanitizeNextPath("/auth/reset-password")).toBe("/auth/reset-password");
     expect(sanitizeNextPath("/staff")).toBe("/staff");
+    expect(sanitizeNextPath("/settings")).toBe("/settings");
+    expect(sanitizeNextPath("/audit-logs")).toBe("/audit-logs");
     expect(sanitizeNextPath(`/invite/${validToken}`)).toBe(`/invite/${validToken}`);
   });
 

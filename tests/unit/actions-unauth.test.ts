@@ -263,4 +263,50 @@ describe("Server Actions & Route Handlers without a session", () => {
     expect(mockFetchTenant).not.toHaveBeenCalled();
     expect(mockSetCookies).not.toHaveBeenCalled();
   });
+
+  it("all /settings Server Actions refuse anonymous callers before touching DB or cookies", async () => {
+    const {
+      updateHotelSettingsAction,
+      updatePropertyProfileAction,
+      togglePropertyActiveAction,
+    } = await import("@/app/settings/actions");
+
+    const fdSettings = new FormData();
+    fdSettings.set("legalName", "Sunrise Ltd");
+    fdSettings.set("gstin", "");
+    fdSettings.set("checkInTime", "14:00");
+    fdSettings.set("checkOutTime", "11:00");
+    fdSettings.set("cancellationCutoffHours", "24");
+    fdSettings.set("invoicePrefix", "INV");
+    fdSettings.set("receiptPrefix", "RCP");
+    fdSettings.set("dateFormat", "DD/MM/YYYY");
+    fdSettings.set("expectedUpdatedAt", "2026-12-11T10:00:00Z");
+
+    await expect(
+      updateHotelSettingsAction({ status: "idle" }, fdSettings)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    const fdProp = new FormData();
+    fdProp.set("name", "Sunrise Goa");
+    fdProp.set("expectedUpdatedAt", "2026-12-11T10:00:00Z");
+
+    await expect(
+      updatePropertyProfileAction({ status: "idle" }, fdProp)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    const fdToggle = new FormData();
+    fdToggle.set("propertyId", "00000000-0000-4000-8000-000000000002");
+    fdToggle.set("nextIsActive", "false");
+    fdToggle.set("expectedUpdatedAt", "2026-12-11T10:00:00Z");
+
+    await expect(
+      togglePropertyActiveAction({ status: "idle" }, fdToggle)
+    ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+    expect(mockGetUser).toHaveBeenCalledTimes(3);
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockFetchTenant).not.toHaveBeenCalled();
+    expect(mockSetCookies).not.toHaveBeenCalled();
+  });
 });

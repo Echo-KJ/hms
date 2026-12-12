@@ -49,6 +49,18 @@ describe("/invite/* security headers & /staff proxy protection", () => {
       "http://localhost:3000/auth/sign-in?next=%2Fstaff"
     );
 
+    const settingsRes = await proxy(new NextRequest("http://localhost:3000/settings"));
+    expect(settingsRes.status).toBe(307);
+    expect(settingsRes.headers.get("location")).toBe(
+      "http://localhost:3000/auth/sign-in?next=%2Fsettings"
+    );
+
+    const auditRes = await proxy(new NextRequest("http://localhost:3000/audit-logs"));
+    expect(auditRes.status).toBe(307);
+    expect(auditRes.headers.get("location")).toBe(
+      "http://localhost:3000/auth/sign-in?next=%2Faudit-logs"
+    );
+
     // Authenticated user with valid /invite next preserves invite redirect
     mockGetUser.mockResolvedValueOnce({
       data: { user: { id: "u1", email: "user@hotel.in" } },

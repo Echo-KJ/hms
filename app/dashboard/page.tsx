@@ -4,7 +4,11 @@ import { Suspense } from "react";
 import { signOutAction } from "@/app/auth/actions";
 import { switchTenantAction } from "@/app/dashboard/actions";
 import { getTenantContext } from "@/lib/auth/tenant-context";
-import { canViewStaffPage } from "@/lib/staff/permissions";
+import {
+  canViewAuditLogsPage,
+  canViewSettingsPage,
+  canViewStaffPage,
+} from "@/lib/staff/permissions";
 
 async function DashboardContent() {
   const ctx = await getTenantContext();
@@ -45,6 +49,22 @@ async function DashboardContent() {
               className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Staff &amp; invitations
+            </Link>
+          ) : null}
+          {canViewSettingsPage(activeRole) ? (
+            <Link
+              href="/settings"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Settings
+            </Link>
+          ) : null}
+          {canViewAuditLogsPage(activeRole) ? (
+            <Link
+              href="/audit-logs"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Audit logs
             </Link>
           ) : null}
           <Link
@@ -88,7 +108,10 @@ async function DashboardContent() {
               </p>
             </>
           ) : (
-            <p className="mt-2 text-sm text-slate-600">No active property assigned.</p>
+            <p className="mt-2 text-sm text-amber-800">
+              No active property assigned, or your assigned property is currently
+              deactivated. Contact an organization administrator.
+            </p>
           )}
         </div>
 

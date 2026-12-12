@@ -192,4 +192,52 @@ describe("resolveActiveMembership", () => {
     expect(switched!.activeProperty).toEqual(propA1);
     expect(switched!.activeRole).toBe("front_desk");
   });
+
+  it("handles a user whose only property is deactivated without crashing or falling through to another tenant", () => {
+    const soloMemberships: MembershipRecord[] = [
+      {
+        id: "m1",
+        org_id: "org-a",
+        property_id: "prop-a3", // only property is propAInactive (is_active: false)
+        role: "front_desk",
+        is_active: true,
+        organization: orgA,
+      },
+    ];
+
+    const soloResolved = resolveActiveMembership(
+      soloMemberships,
+      [propAInactive],
+      "org-a",
+      "prop-a3"
+    );
+    expect(soloResolved).not.toBeNull();
+    expect(soloResolved!.activeOrg).toEqual(orgA);
+    expect(soloResolved!.activeProperty).toBeNull();
+    expect(soloResolved!.accessibleProperties).toEqual([]);
+    expect(soloResolved!.activeRole).toBe("front_desk");
+
+    // Even if user also belongs to org-b, requesting org-a with deactivated prop does NOT fall through to org-b
+    const multiMemberships: MembershipRecord[] = [
+      ...soloMemberships,
+      {
+        id: "m2",
+        org_id: "org-b",
+        property_id: "prop-b1",
+        role: "property_manager",
+        is_active: true,
+        organization: orgB,
+      },
+    ];
+    const orgAResolved = resolveActiveMembership(
+      multiMemberships,
+      [propAInactive, propB1],
+      "org-a",
+      "prop-a3"
+    );
+    expect(orgAResolved).not.toBeNull();
+    expect(orgAResolved!.activeOrg).toEqual(orgA);
+    expect(orgAResolved!.activeProperty).toBeNull();
+    expect(orgAResolved!.accessibleProperties).toEqual([]);
+  });
 });

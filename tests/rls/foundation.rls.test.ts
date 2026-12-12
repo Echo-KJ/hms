@@ -2120,4 +2120,411 @@ describe("Phase 1 RLS, RBAC, Triggers & RPCs", () => {
       expect(auditWriteErr?.message).toMatch(/Not an active member/i);
     });
   });
+
+  describe("8. Migration 0003 Settings, Properties & Audit Hardening", () => {
+    it("sets hotel_settings.updated_by from auth.uid() on update and insert", async () => {
+      const { error: pmUpdErr } = await aPm1.client
+        .from("hotel_settings")
+        .update({ legal_name: `Prop A1 PM Legal ${RUN_ID}` })
+        .eq("property_id", propA1Id);
+      expect(pmUpdErr).toBeNull();
+
+      const { data: afterPm } = await admin
+        .from("hotel_settings")
+        .select("updated_by")
+        .eq("property_id", propA1Id)
+        .single();
+      expect(afterPm?.updated_by).toBe(aPm1.id);
+
+      const { error: ownerUpdErr } = await aOwner.client
+        .from("hotel_settings")
+        .update({ legal_name: `Prop A1 Owner Legal ${RUN_ID}` })
+        .eq("property_id", propA1Id);
+      expect(ownerUpdErr).toBeNull();
+
+      const { data: afterOwner } = await admin
+        .from("hotel_settings")
+        .select("updated_by")
+        .eq("property_id", propA1Id)
+        .single();
+      expect(afterOwner?.updated_by).toBe(aOwner.id);
+
+      // Forged updated_by on INSERT is overwritten with auth.uid()
+      const { data: tempProp } = await aOwner.client
+        .from("properties")
+        .insert({
+          org_id: orgAId,
+          name: "Temp Prop",
+          code: `TMP_${RUN_ID.slice(-4)}`,
+          timezone: "Asia/Kolkata",
+          currency_code: "INR",
+        })
+        .select("id")
+        .single();
+
+      const { error: forgedInsErr } = await aOwner.client
+        .from("hotel_settings")
+        .insert({
+          property_id: tempProp!.id,
+          org_id: orgAId,
+          updated_by: outsider.id,
+        });
+      expect(forgedInsErr).toBeNull();
+
+      const { data: insCheck } = await admin
+        .from("hotel_settings")
+        .select("updated_by")
+        .eq("property_id", tempProp!.id)
+        .single();
+      expect(insCheck?.updated_by).toBe(aOwner.id);
+    });
+
+    it("rejects a forged updated_by from an authenticated user on hotel_settings (42501)", async () => {
+      const { error: forgedUpdErr } = await aOwner.client
+        .from("hotel_settings")
+        .update({ updated_by: aPm1.id })
+        .eq("property_id", propA1Id);
+      expect(forgedUpdErr?.code).toBe("42501");
+    });
+
+    it("restricts properties is_active to owner/org_admin and locks code, timezone, and currency_code for everyone", async () => {
+      // PM cannot change is_active (P0001) or code/timezone/currency_code (42501)
+      const { error: pmDeactErr } = await aPm1.client
+        .from("properties")
+        .update({ is_active: false })
+        .eq("id", propA1Id);
+      expect(pmDeactErr?.code).toBe("P0001");
+      expect(pmDeactErr?.message).toMatch(/Only an organization owner or org_admin/i);
+
+      for (const patch of [
+        { code: "HACK" },
+        { timezone: "UTC" },
+        { currency_code: "USD" },
+      ] as Array<Record<string, unknown>>) {
+        const { error } = await aPm1.client
+          .from("properties")
+          .update(patch)
+          .eq("id", propA1Id);
+        expect(error?.code).toBe("42501");
+      }
+
+      // Even service_role/admin cannot mutate code, timezone, or currency_code (P0001)
+      for (const [col, patch] of [
+        ["code", { code: "ADM1" }],
+        ["timezone", { timezone: "UTC" }],
+        ["currency_code", { currency_code: "USD" }],
+      ] as Array<[string, Record<string, unknown>]>) {
+        const { error } = await admin
+          .from("properties")
+          .update(patch)
+          .eq("id", propA1Id);
+        expect(error?.code, `admin immutable ${col}`).toBe("P0001");
+        expect(error?.message, `admin msg ${col}`).toMatch(
+          new RegExp(`${col} is immutable on properties`, "i")
+        );
+      }
+
+      // org_admin CAN deactivate A2 while A1 remains active, then reactivate it
+      const { error: deactA2Err } = await aAdmin.client
+        .from("properties")
+        .update({ is_active: false })
+        .eq("id", propA2Id);
+      expect(deactA2Err).toBeNull();
+
+      const { error: reactA2Err } = await aAdmin.client
+        .from("properties")
+        .update({ is_active: true })
+        .eq("id", propA2Id);
+      expect(reactA2Err).toBeNull();
+    });
+
+    it("blocks deactivating the last active property of an org, including concurrent deactivations", async () => {
+      const uSolo = await createAuthedUser(admin, "prop-solo");
+      const { data: soloOrgData, error: soloErr } = await uSolo.client!.rpc(
+        "create_org_with_owner",
+        {
+          _org_name: `Solo Org ${RUN_ID}`,
+          _org_slug: `solo-org-${RUN_ID}`.toLowerCase(),
+          _property_name: "Solo Property",
+          _property_code: "SOLO",
+          _timezone: "Asia/Kolkata",
+          _currency_code: "INR",
+        }
+      );
+      expect(soloErr).toBeNull();
+      const soloPropId = soloOrgData[0].out_property_id;
+
+      const { error: lastPropErr } = await uSolo.client!
+        .from("properties")
+        .update({ is_active: false })
+        .eq("id", soloPropId);
+      expect(lastPropErr?.code).toBe("P0001");
+      expect(lastPropErr?.message).toMatch(/last active property/i);
+
+      const { data: soloCheck } = await admin
+        .from("properties")
+        .select("is_active")
+        .eq("id", soloPropId)
+        .single();
+      expect(soloCheck?.is_active).toBe(true);
+
+      // Concurrent deactivation of two active properties: exactly one must succeed
+      const uConc = await createAuthedUser(admin, "prop-conc");
+      const { data: concOrgData, error: concOrgErr } = await uConc.client!.rpc(
+        "create_org_with_owner",
+        {
+          _org_name: `Conc Prop Org ${RUN_ID}`,
+          _org_slug: `conc-prop-${RUN_ID}`.toLowerCase(),
+          _property_name: "Conc P1",
+          _property_code: "CP1",
+          _timezone: "Asia/Kolkata",
+          _currency_code: "INR",
+        }
+      );
+      expect(concOrgErr).toBeNull();
+      const concOrgId = concOrgData[0].out_org_id;
+      const concP1Id = concOrgData[0].out_property_id;
+
+      const { data: concP2, error: concP2Err } = await uConc.client!
+        .from("properties")
+        .insert({
+          org_id: concOrgId,
+          name: "Conc P2",
+          code: "CP2",
+          timezone: "Asia/Kolkata",
+          currency_code: "INR",
+        })
+        .select("id")
+        .single();
+      expect(concP2Err).toBeNull();
+
+      const [r1, r2] = await Promise.all([
+        uConc.client!
+          .from("properties")
+          .update({ is_active: false })
+          .eq("id", concP1Id),
+        uConc.client!
+          .from("properties")
+          .update({ is_active: false })
+          .eq("id", concP2!.id),
+      ]);
+
+      const successes = [r1, r2].filter((r) => !r.error);
+      const failures = [r1, r2].filter((r) => r.error);
+      expect(successes).toHaveLength(1);
+      expect(failures).toHaveLength(1);
+      expect(failures[0].error?.code).toBe("P0001");
+      expect(failures[0].error?.message).toMatch(/last active property/i);
+
+      const { data: remainingActive } = await admin
+        .from("properties")
+        .select("id")
+        .eq("org_id", concOrgId)
+        .eq("is_active", true);
+      expect(remainingActive).toHaveLength(1);
+    });
+
+    it("enforces org_id and property_id immutability on hotel_settings", async () => {
+      // authenticated rejected by column grants (42501)
+      const { error: authOrgErr } = await aOwner.client
+        .from("hotel_settings")
+        .update({ org_id: orgBId })
+        .eq("property_id", propA1Id);
+      expect(authOrgErr?.code).toBe("42501");
+
+      const { error: authPropErr } = await aOwner.client
+        .from("hotel_settings")
+        .update({ property_id: propA2Id })
+        .eq("property_id", propA1Id);
+      expect(authPropErr?.code).toBe("42501");
+
+      // service_role/admin trigger enforces immutability (P0001)
+      const { error: orgImmErr } = await admin
+        .from("hotel_settings")
+        .update({ org_id: orgBId })
+        .eq("property_id", propA1Id);
+      expect(orgImmErr?.code).toBe("P0001");
+      expect(orgImmErr?.message).toMatch(/org_id is immutable on hotel_settings/i);
+
+      const { error: propImmErr } = await admin
+        .from("hotel_settings")
+        .update({ property_id: crypto.randomUUID() })
+        .eq("property_id", propA1Id);
+      expect(propImmErr?.code).toBe("P0001");
+      expect(propImmErr?.message).toMatch(/property_id is immutable on hotel_settings/i);
+    });
+
+    it("writes exactly one hotel_settings.prefix_changed audit row with before/after on prefix edit, and none on non-prefix edits", async () => {
+      const { data: beforeNonPrefixLogs } = await admin
+        .from("audit_logs")
+        .select("id")
+        .eq("org_id", orgAId)
+        .eq("entity_id", propA2Id)
+        .eq("action", "hotel_settings.prefix_changed");
+      const initialCount = beforeNonPrefixLogs?.length ?? 0;
+
+      // Non-prefix edit writes NO prefix_changed row
+      const { error: nonPrefixErr } = await aOwner.client
+        .from("hotel_settings")
+        .update({ check_in_time: "15:00:00", legal_name: `NonPrefix ${RUN_ID}` })
+        .eq("property_id", propA2Id);
+      expect(nonPrefixErr).toBeNull();
+
+      const { data: afterNonPrefixLogs } = await admin
+        .from("audit_logs")
+        .select("id")
+        .eq("org_id", orgAId)
+        .eq("entity_id", propA2Id)
+        .eq("action", "hotel_settings.prefix_changed");
+      expect(afterNonPrefixLogs).toHaveLength(initialCount);
+
+      // Prefix edit writes EXACTLY ONE prefix_changed row with before/after
+      const { error: prefixErr } = await aOwner.client
+        .from("hotel_settings")
+        .update({ invoice_prefix: "A2-INV", receipt_prefix: "A2-RCP" })
+        .eq("property_id", propA2Id);
+      expect(prefixErr).toBeNull();
+
+      const { data: afterPrefixLogs } = await admin
+        .from("audit_logs")
+        .select("id, actor_user_id, property_id, metadata")
+        .eq("org_id", orgAId)
+        .eq("entity_id", propA2Id)
+        .eq("action", "hotel_settings.prefix_changed")
+        .order("created_at", { ascending: false });
+
+      expect(afterPrefixLogs).toHaveLength(initialCount + 1);
+      const latest = afterPrefixLogs![0];
+      expect(latest.actor_user_id).toBe(aOwner.id);
+      expect(latest.property_id).toBe(propA2Id);
+      expect(latest.metadata).toEqual({
+        before: { invoice_prefix: null, receipt_prefix: null },
+        after: { invoice_prefix: "A2-INV", receipt_prefix: "A2-RCP" },
+      });
+    });
+
+    it("restricts organizations UPDATE to name only, blocking slug, created_at, and id (42501)", async () => {
+      const { data: orgBefore } = await admin
+        .from("organizations")
+        .select("id, name, slug, created_at")
+        .eq("id", orgAId)
+        .single();
+
+      for (const patch of [
+        { slug: `hijack-${RUN_ID}` },
+        { created_at: "2020-01-01T00:00:00.000Z" },
+        { id: crypto.randomUUID() },
+      ] as Array<Record<string, unknown>>) {
+        const { error } = await aOwner.client
+          .from("organizations")
+          .update(patch)
+          .eq("id", orgAId);
+        expect(error?.code).toBe("42501");
+      }
+
+      const newOrgName = `Org A Renamed ${RUN_ID}`;
+      const { error: okNameErr } = await aOwner.client
+        .from("organizations")
+        .update({ name: newOrgName })
+        .eq("id", orgAId);
+      expect(okNameErr).toBeNull();
+
+      const { data: orgAfter } = await admin
+        .from("organizations")
+        .select("id, name, slug, created_at")
+        .eq("id", orgAId)
+        .single();
+      expect(orgAfter).toEqual({
+        id: orgBefore!.id,
+        name: newOrgName,
+        slug: orgBefore!.slug,
+        created_at: orgBefore!.created_at,
+      });
+    });
+
+    it("pins staff_invitations.created_at to now() on insert so callers cannot backdate it", async () => {
+      const backdated = "2020-01-01T00:00:00.000Z";
+      const { data: inv, error: insErr } = await aOwner.client
+        .from("staff_invitations")
+        .insert({
+          org_id: orgAId,
+          property_id: propA1Id,
+          email: `pin-ts-${RUN_ID}@example.com`,
+          role: "front_desk",
+          token_hash: hashToken(`pin-ts-${RUN_ID}`),
+          invited_by: aOwner.id,
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          created_at: backdated,
+        })
+        .select("id, created_at")
+        .single();
+
+      expect(insErr).toBeNull();
+      createdInviteIds.push(inv!.id);
+      expect(new Date(inv!.created_at).getTime()).toBeGreaterThan(
+        Date.now() - 60_000
+      );
+      expect(inv!.created_at.slice(0, 4)).not.toBe("2020");
+    });
+
+    it("enforces all 0003 CHECK constraints (23514) across organizations, hotel_settings, and properties", async () => {
+      const { error: orgLenErr } = await aOwner.client
+        .from("organizations")
+        .update({ name: "O".repeat(121) })
+        .eq("id", orgAId);
+      expect(orgLenErr?.code).toBe("23514");
+
+      const invalidSettingsCases: Array<[string, Record<string, unknown>]> = [
+        ["bad gstin", { gstin: "INVALID-GSTIN" }],
+        ["lowercase gstin", { gstin: "27aabcu9603r1zm" }],
+        ["lowercase invoice_prefix", { invoice_prefix: "inv-01" }],
+        ["overlong invoice_prefix", { invoice_prefix: "INV01234567890123" }],
+        ["lowercase receipt_prefix", { receipt_prefix: "rcp-01" }],
+        ["bad date_format", { date_format: "YYYY/MM/DD" }],
+        ["overlong legal_name", { legal_name: "L".repeat(151) }],
+      ];
+
+      for (const [label, patch] of invalidSettingsCases) {
+        const { error } = await aOwner.client
+          .from("hotel_settings")
+          .update(patch)
+          .eq("property_id", propA2Id);
+        expect(error?.code, label).toBe("23514");
+      }
+
+      // Valid GSTIN & clearing GSTIN to NULL succeed
+      const { error: validGstinErr } = await aOwner.client
+        .from("hotel_settings")
+        .update({ gstin: "27AABCU9603R1ZM" })
+        .eq("property_id", propA2Id);
+      expect(validGstinErr).toBeNull();
+
+      // 3-letter country code rejected by char(2) type constraint (22001); bad 2-letter hits CHECK (23514)
+      const { error: cc3Err } = await aOwner.client
+        .from("properties")
+        .update({ country_code: "IND" })
+        .eq("id", propA2Id);
+      expect(cc3Err?.code).toBe("22001");
+
+      const invalidPropCases: Array<[string, Record<string, unknown>]> = [
+        ["lowercase country_code", { country_code: "in" }],
+        ["bad email", { email: "not-an-email" }],
+        ["overlong email", { email: `${"a".repeat(250)}@b.in` }],
+        ["overlong name", { name: "N".repeat(121) }],
+        ["overlong address_line1", { address_line1: "A".repeat(201) }],
+        ["overlong city", { city: "C".repeat(101) }],
+        ["overlong state", { state: "S".repeat(101) }],
+        ["overlong postal_code", { postal_code: "P".repeat(21) }],
+        ["overlong phone", { phone: "1".repeat(31) }],
+      ];
+
+      for (const [label, patch] of invalidPropCases) {
+        const { error } = await aOwner.client
+          .from("properties")
+          .update(patch)
+          .eq("id", propA2Id);
+        expect(error?.code, label).toBe("23514");
+      }
+    });
+  });
 });
