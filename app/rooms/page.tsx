@@ -8,6 +8,10 @@ import {
   type RoomTypeOption,
 } from "@/components/rooms/rooms-board";
 import { getTenantContext } from "@/lib/auth/tenant-context";
+import {
+  extractActiveRoomBlocks,
+  type RawAllocationForBlocks,
+} from "@/lib/rooms/blocks";
 import { utcIsoToLocalDateAndTime } from "@/lib/rooms/format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { RoomStatus } from "@/lib/validation/rooms";
@@ -33,16 +37,6 @@ interface RawRoomRow {
     | { code: string; name: string; base_rate_paise: number }
     | Array<{ code: string; name: string; base_rate_paise: number }>
     | null;
-}
-
-interface RawBlockRow {
-  id: string;
-  room_id: string;
-  block_type: string | null;
-  starts_at: string;
-  ends_at: string;
-  reason: string | null;
-  status: string;
 }
 
 function unwrapSingle<T>(value: T | T[] | null | undefined): T | null {
@@ -97,7 +91,7 @@ async function RoomsContent() {
       .order("room_number", { ascending: true }),
     supabase
       .from("room_allocations")
-      .select("id, room_id, block_type, starts_at, ends_at, reason, status")
+      .select("id, room_id, kind, block_type, starts_at, ends_at, reason, status")
       .eq("org_id", activeOrg.id)
       .eq("property_id", activeProperty.id)
       .eq("kind", "block")
@@ -145,22 +139,9 @@ async function RoomsContent() {
       a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true })
     );
 
-  const activeBlocks: RoomBlockView[] = (
-    (blocksRes.data ?? []) as unknown as RawBlockRow[]
-  )
-    .filter(
-      (b): b is RawBlockRow & { block_type: "out_of_service" | "out_of_order" } =>
-        b.block_type === "out_of_service" || b.block_type === "out_of_order"
-    )
-    .map((b) => ({
-      id: b.id,
-      roomId: b.room_id,
-      blockType: b.block_type,
-      startsAt: b.starts_at,
-      endsAt: b.ends_at,
-      reason: b.reason ?? "",
-      status: b.status,
-    }));
+  const activeBlocks: RoomBlockView[] = extractActiveRoomBlocks(
+    (blocksRes.data ?? []) as unknown as RawAllocationForBlocks[]
+  );
 
   const startLocal = utcIsoToLocalDateAndTime(
     serverNowIso,

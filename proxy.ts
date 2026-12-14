@@ -10,6 +10,7 @@ const PROTECTED_PREFIXES = [
   "/settings",
   "/audit-logs",
   "/rooms",
+  "/reservations",
 ];
 const AUTH_ENTRY_PATHS = ["/auth/sign-in", "/auth/sign-up", "/auth/forgot-password"];
 

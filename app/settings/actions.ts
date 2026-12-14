@@ -128,6 +128,8 @@ export async function updateHotelSettingsAction(
     invoicePrefix: formData.get("invoicePrefix"),
     receiptPrefix: formData.get("receiptPrefix"),
     dateFormat: formData.get("dateFormat"),
+    stayPolicy: formData.get("stayPolicy"),
+    turnaroundMinutes: formData.get("turnaroundMinutes"),
     expectedUpdatedAt: formData.get("expectedUpdatedAt"),
   });
 
@@ -150,6 +152,8 @@ export async function updateHotelSettingsAction(
     invoice_prefix: d.invoicePrefix,
     receipt_prefix: d.receiptPrefix,
     date_format: d.dateFormat,
+    stay_policy: d.stayPolicy,
+    turnaround_minutes: d.turnaroundMinutes,
   };
 
   if (d.expectedUpdatedAt) {

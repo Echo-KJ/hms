@@ -1340,6 +1340,30 @@ describe("Phase 2b-1 Reservations, Guests, Availability & Privacy RLS Suite", ()
         _reason: "Cleanup race",
       });
     });
+
+    it("rejects parties larger than the room type capacity (max_adults, max_children, max_occupancy) with 23514", async () => {
+      // rtA1DeluxeId: max_adults=3, max_children=2, max_occupancy=4
+      const capArr = futureIso(550);
+      const cases = [
+        { label: "too-many-adults", adults: 4, children: 0 },
+        { label: "too-many-children", adults: 1, children: 3 },
+        { label: "exceeds-total-max-occ", adults: 3, children: 2 },
+      ];
+
+      for (const c of cases) {
+        const res = await aFd1.client.rpc("create_reservation", {
+          _property_id: propA1Id,
+          _guest_id: guestA1Id,
+          _booking_source: "phone",
+          _arrival_at: capArr,
+          _days: 1,
+          _rooms: [{ room_id: roomA104Id, adults: c.adults, children: c.children }],
+          _idempotency_key: `cap-${c.label}-${RUN_ID}`,
+        });
+        expect(res.error?.code).toBe("23514");
+        expect(res.error?.message).toMatch(/exceeds capacity/i);
+      }
+    });
   });
 
   describe("5. Audit Logs & Guest Identity Privacy", () => {
@@ -1418,6 +1442,7 @@ describe("Phase 2b-1 Reservations, Guests, Availability & Privacy RLS Suite", ()
         (a) => a.entity_type === "guests" && a.entity_id === privGuestId
       );
       expect(guestAudit).toBeDefined();
+      expect(guestAudit!.org_id).toBe(orgAId);
       expect(guestAudit!.property_id).toBe(propA1Id);
       expect(guestAudit!.actor_user_id).toBe(aFd1.id);
 
@@ -1428,7 +1453,9 @@ describe("Phase 2b-1 Reservations, Guests, Availability & Privacy RLS Suite", ()
           a.action === "reservations.created"
       );
       expect(resCreateAudit).toBeDefined();
+      expect(resCreateAudit!.org_id).toBe(orgAId);
       expect(resCreateAudit!.property_id).toBe(propA1Id);
+      expect(resCreateAudit!.actor_user_id).toBe(aFd1.id);
 
       const resUpdateAudit = audits!.find(
         (a) =>
@@ -1437,6 +1464,8 @@ describe("Phase 2b-1 Reservations, Guests, Availability & Privacy RLS Suite", ()
           a.action === "reservations.updated"
       );
       expect(resUpdateAudit).toBeDefined();
+      expect(resUpdateAudit!.org_id).toBe(orgAId);
+      expect(resUpdateAudit!.property_id).toBe(propA1Id);
       expect(resUpdateAudit!.metadata.after.internal_notes).toBe(
         "Audit note check"
       );
@@ -1446,7 +1475,9 @@ describe("Phase 2b-1 Reservations, Guests, Availability & Privacy RLS Suite", ()
           a.entity_type === "reservation_rooms" && a.entity_id === rrRow!.id
       );
       expect(rrAudit).toBeDefined();
+      expect(rrAudit!.org_id).toBe(orgAId);
       expect(rrAudit!.property_id).toBe(propA1Id);
+      expect(rrAudit!.actor_user_id).toBe(aFd1.id);
 
       const idAudits = audits!.filter(
         (a) =>

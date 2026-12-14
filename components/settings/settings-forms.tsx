@@ -44,6 +44,8 @@ export interface HotelSettingsFormView {
   invoicePrefix: string;
   receiptPrefix: string;
   dateFormat: AllowedDateFormat;
+  stayPolicy: "rolling_24h" | "fixed_checkout";
+  turnaroundMinutes: string;
   updatedAt: string | null;
   lastUpdatedLabel: string | null;
 }
@@ -100,6 +102,8 @@ function HotelSettingsFormCard({
       invoicePrefix: fd.get("invoicePrefix"),
       receiptPrefix: fd.get("receiptPrefix"),
       dateFormat: fd.get("dateFormat"),
+      stayPolicy: fd.get("stayPolicy"),
+      turnaroundMinutes: fd.get("turnaroundMinutes"),
       expectedUpdatedAt: fd.get("expectedUpdatedAt"),
     });
 
@@ -323,6 +327,62 @@ function HotelSettingsFormCard({
           />
           {fieldErrors.receiptPrefix?.[0] ? (
             <p className="mt-1 text-xs text-red-600">{fieldErrors.receiptPrefix[0]}</p>
+          ) : null}
+        </div>
+
+        <div>
+          <label
+            htmlFor="stayPolicy"
+            className="block text-xs font-medium text-slate-700"
+          >
+            Stay timing policy
+          </label>
+          <select
+            id="stayPolicy"
+            name="stayPolicy"
+            defaultValue={hotelSettings.stayPolicy}
+            className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-slate-900 focus:outline-none"
+          >
+            <option value="rolling_24h">
+              Rolling 24-hour stay (check-out matches check-in hour)
+            </option>
+            <option value="fixed_checkout" disabled>
+              Fixed checkout time (planned)
+            </option>
+          </select>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Applies only to new bookings; existing bookings keep their original policy snapshot.
+          </p>
+          {fieldErrors.stayPolicy?.[0] ? (
+            <p className="mt-1 text-xs text-red-600">{fieldErrors.stayPolicy[0]}</p>
+          ) : null}
+        </div>
+
+        <div>
+          <label
+            htmlFor="turnaroundMinutes"
+            className="block text-xs font-medium text-slate-700"
+          >
+            Room turnaround buffer (minutes)
+          </label>
+          <input
+            id="turnaroundMinutes"
+            name="turnaroundMinutes"
+            type="number"
+            min={0}
+            max={240}
+            step={5}
+            defaultValue={hotelSettings.turnaroundMinutes}
+            placeholder="0"
+            className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-slate-900 focus:outline-none"
+          />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Hold buffer after departure (0–240 min). Only affects new bookings.
+          </p>
+          {fieldErrors.turnaroundMinutes?.[0] ? (
+            <p className="mt-1 text-xs text-red-600">
+              {fieldErrors.turnaroundMinutes[0]}
+            </p>
           ) : null}
         </div>
 

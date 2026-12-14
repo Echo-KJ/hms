@@ -103,6 +103,32 @@ export const hotelSettingsSchema = z.object({
   dateFormat: z.enum(ALLOWED_DATE_FORMATS, {
     error: "Please select a supported date format.",
   }),
+  stayPolicy: z.preprocess(
+    (val) => {
+      if (val === null || val === undefined) return "rolling_24h";
+      if (typeof val === "string" && val.trim().length === 0) return "rolling_24h";
+      return typeof val === "string" ? val.trim() : val;
+    },
+    z.literal("rolling_24h", {
+      error: "Only rolling 24-hour stay policy is currently selectable.",
+    })
+  ),
+  turnaroundMinutes: z.preprocess(
+    (val) => {
+      if (val === null || val === undefined) return "0";
+      if (typeof val === "string" && val.trim().length === 0) return "0";
+      return typeof val === "string" ? val.trim() : String(val);
+    },
+    z
+      .string()
+      .regex(/^\d+$/, {
+        error: "Turnaround buffer must be a non-negative whole number of minutes.",
+      })
+      .transform((v) => Number.parseInt(v, 10))
+      .refine((n) => n >= 0 && n <= 240, {
+        error: "Turnaround buffer must be between 0 and 240 minutes.",
+      })
+  ),
   expectedUpdatedAt: z.preprocess(
     emptyToNull,
     z

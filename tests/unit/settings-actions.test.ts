@@ -120,6 +120,8 @@ describe("Settings Server Actions", () => {
     fd.set("invoicePrefix", " goa-inv ");
     fd.set("receiptPrefix", "");
     fd.set("dateFormat", "DD/MM/YYYY");
+    fd.set("stayPolicy", "rolling_24h");
+    fd.set("turnaroundMinutes", "30");
     fd.set("expectedUpdatedAt", ts);
 
     const okRes = await updateHotelSettingsAction({ status: "idle" }, fd);
@@ -133,6 +135,8 @@ describe("Settings Server Actions", () => {
       invoice_prefix: "GOA-INV",
       receipt_prefix: null,
       date_format: "DD/MM/YYYY",
+      stay_policy: "rolling_24h",
+      turnaround_minutes: 30,
     });
     expect(eqCalls).toContainEqual(["updated_at", ts]);
     expect(mockRpc).not.toHaveBeenCalled();
@@ -199,6 +203,8 @@ describe("Settings Server Actions", () => {
       invoice_prefix: "INV",
       receipt_prefix: "RCP",
       date_format: "DD/MM/YYYY",
+      stay_policy: "rolling_24h",
+      turnaround_minutes: 0,
     });
   });
 

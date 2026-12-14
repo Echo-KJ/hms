@@ -37,6 +37,8 @@ describe("Day 7 Settings & Property Zod schemas", () => {
         invoicePrefix: null,
         receiptPrefix: null,
         dateFormat: "DD/MM/YYYY",
+        stayPolicy: "rolling_24h",
+        turnaroundMinutes: 0,
         expectedUpdatedAt: "2026-12-11T10:00:00.123456+00:00",
       });
     }
@@ -70,6 +72,8 @@ describe("Day 7 Settings & Property Zod schemas", () => {
       invoicePrefix: "-BAD",
       receiptPrefix: "TOOLONG1234567890",
       dateFormat: "YYYY/MM/DD",
+      stayPolicy: "fixed_checkout",
+      turnaroundMinutes: "241",
       expectedUpdatedAt: "not-a-timestamp",
     });
     expect(bad.success).toBe(false);
@@ -82,6 +86,8 @@ describe("Day 7 Settings & Property Zod schemas", () => {
       expect(errs.invoicePrefix?.[0]).toBeDefined();
       expect(errs.receiptPrefix?.[0]).toBeDefined();
       expect(errs.dateFormat?.[0]).toBeDefined();
+      expect(errs.stayPolicy?.[0]).toMatch(/rolling 24-hour/i);
+      expect(errs.turnaroundMinutes?.[0]).toMatch(/0 and 240/i);
       expect(errs.expectedUpdatedAt?.[0]).toBeDefined();
     }
   });

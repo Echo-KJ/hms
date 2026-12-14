@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/unit",
-    "test:rls": "vitest run tests/rls"
+    "test:rls": "vitest run tests/rls --config vitest.rls.config.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
