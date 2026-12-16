@@ -9,6 +9,21 @@ export function mapReservationDbError(
   const msg = error.message ?? "";
 
   if (error.code === "23P01") {
+    const overdueMatch = /occupied by overdue reservation ([A-Z0-9]+)/i.exec(msg);
+    if (overdueMatch) {
+      return `Room is still occupied by overdue reservation ${overdueMatch[1]} (not yet checked out).`;
+    }
+    const occupiedMatch = /occupied by checked-in reservation ([A-Z0-9]+)/i.exec(msg);
+    if (occupiedMatch) {
+      return `Room is still occupied by checked-in reservation ${occupiedMatch[1]}. Check out that stay first.`;
+    }
+    const collideMatch = /collides with booking ([A-Z0-9]+)/i.exec(msg);
+    if (collideMatch) {
+      return `Stay window collides with reservation ${collideMatch[1]}. Choose another room or keep the planned check-out time (manager override).`;
+    }
+    if (/active maintenance block/i.test(msg)) {
+      return "Room has an active maintenance block covering this check-in window.";
+    }
     return "That room was just booked by someone else. Pick another.";
   }
 
@@ -37,6 +52,50 @@ export function mapReservationDbError(
 
   if (/cancellation reason is required/i.test(msg)) {
     return "A cancellation reason is required.";
+  }
+
+  if (/only reserved bookings can be checked in/i.test(msg)) {
+    return "Only reserved bookings can be checked in. Please reload.";
+  }
+
+  if (/only checked-in stays can be checked out/i.test(msg)) {
+    return "Only checked-in stays can be checked out. Please reload.";
+  }
+
+  if (/stay guests can only be updated while reservation is checked_in/i.test(msg)) {
+    return "Stay guests are frozen once checked out and can only be edited while checked in.";
+  }
+
+  if (/not ready for check-in/i.test(msg)) {
+    return "Room is not physically ready (must be available) unless a manager overrides with a reason.";
+  }
+
+  if (/starting 12 hours before expected arrival/i.test(msg)) {
+    return "Check-in opens 12 hours before expected arrival unless a manager overrides with a reason.";
+  }
+
+  if (/primary guest id type and last 4/i.test(msg)) {
+    return "Primary guest ID type and last 4 characters are required before check-in (or manager override).";
+  }
+
+  if (/different room type/i.test(msg)) {
+    return "Room swap at check-in must be to another room of the same room type.";
+  }
+
+  if (/at least one named adult/i.test(msg)) {
+    return "At least one named adult is required for each room.";
+  }
+
+  if (/at least one active adult/i.test(msg)) {
+    return "Each room must keep at least one active adult guest.";
+  }
+
+  if (/primary stay guest must remain active/i.test(msg)) {
+    return "The primary guest must remain active in the stay register.";
+  }
+
+  if (/override reason is required|reason is required to keep planned/i.test(msg)) {
+    return "An override reason is required for this option.";
   }
 
   if (/only reserved bookings/i.test(msg)) {

@@ -154,6 +154,18 @@ export const markNoShowSchema = z.object({
   reason: nullableTrimmedString(300, "No-show reason"),
 });
 
+export const STAY_GUEST_KINDS = ["adult", "child"] as const;
+export type StayGuestKind = (typeof STAY_GUEST_KINDS)[number];
+
+export const ROOM_OCCUPANCY_STATES = [
+  "vacant",
+  "reserved_today",
+  "occupied",
+  "due_out_today",
+  "overdue",
+] as const;
+export type RoomOccupancyState = (typeof ROOM_OCCUPANCY_STATES)[number];
+
 export const staySettingsSchema = z.object({
   stayPolicy: z.literal("rolling_24h", {
     error: "Only rolling 24-hour stay policy is currently supported.",
@@ -163,4 +175,162 @@ export const staySettingsSchema = z.object({
     .int({ error: "Turnaround minutes must be a whole number." })
     .min(0, { error: "Turnaround buffer cannot be negative." })
     .max(240, { error: "Turnaround buffer cannot exceed 240 minutes." }),
+  releaseRoomOnEarlyCheckout: z.boolean().default(false),
+});
+
+function optionalIdTypeSchema() {
+  return z.preprocess(
+    (v) => (v === undefined ? undefined : emptyToNull(v)),
+    z
+      .enum(GUEST_ID_TYPES, {
+        error: "Select a valid government ID type.",
+      })
+      .nullable()
+      .optional()
+  );
+}
+
+function optionalIdLast4Schema() {
+  return z.preprocess(
+    (v) => {
+      if (v === undefined) return undefined;
+      const clean = emptyToNull(v);
+      return clean === null ? null : clean.toUpperCase();
+    },
+    z
+      .string()
+      .regex(GUEST_ID_LAST4_REGEX, {
+        error: "Enter only the last 4 alphanumeric characters of the ID.",
+      })
+      .nullable()
+      .optional()
+  );
+}
+
+export const stayGuestInputSchema = z
+  .object({
+    id: z.string().uuid({ error: "Invalid stay guest id." }).optional(),
+    fullName: z
+      .string()
+      .trim()
+      .min(1, { error: "Guest full name is required." })
+      .max(120, { error: "Guest name must be at most 120 characters." }),
+    guestKind: z.enum(STAY_GUEST_KINDS, {
+      error: "Guest must be adult or child.",
+    }),
+    isPrimary: z.boolean().default(false),
+    isActive: z.boolean().default(true),
+    idType: optionalIdTypeSchema(),
+    idLast4: optionalIdLast4Schema(),
+  })
+  .refine(
+    (g) => !(g.isPrimary && g.guestKind !== "adult"),
+    { error: "Primary stay guest must be an adult." }
+  )
+  .refine(
+    (g) => {
+      const hasType = g.idType != null;
+      const hasLast4 = g.idLast4 != null;
+      return hasType === hasLast4;
+    },
+    { error: "Both ID type and last 4 characters are required together." }
+  );
+
+export const checkInRoomAssignmentSchema = z
+  .object({
+    reservationRoomId: z
+      .string()
+      .uuid({ error: "Invalid reservation room id." }),
+    roomId: z.string().uuid({ error: "Select a valid room." }).optional(),
+    adults: z.coerce
+      .number()
+      .int({ error: "Adults must be a whole number." })
+      .min(1, { error: "At least 1 adult is required per room." })
+      .max(20, { error: "Adults per room cannot exceed 20." }),
+    children: z.coerce
+      .number()
+      .int({ error: "Children must be a whole number." })
+      .min(0, { error: "Children cannot be negative." })
+      .max(20, { error: "Children per room cannot exceed 20." }),
+    stayGuests: z
+      .array(stayGuestInputSchema)
+      .min(1, { error: "At least one named adult is required per room." }),
+  })
+  .refine(
+    (r) =>
+      r.stayGuests.filter((g) => g.isActive && g.guestKind === "adult")
+        .length >= 1,
+    { error: "At least one named active adult is required per room." }
+  )
+  .refine(
+    (r) =>
+      r.stayGuests.filter((g) => g.isActive && g.guestKind === "adult")
+        .length <= r.adults &&
+      r.stayGuests.filter((g) => g.isActive && g.guestKind === "child")
+        .length <= r.children,
+    { error: "Stay guest list exceeds confirmed adults or children count." }
+  );
+
+export const checkInReservationSchema = z
+  .object({
+    reservationId: z.string().uuid({ error: "Invalid reservation id." }),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(MIN_IDEMPOTENCY_KEY_LEN, {
+        error: "Invalid check-in submission key.",
+      })
+      .max(MAX_IDEMPOTENCY_KEY_LEN, {
+        error: "Invalid check-in submission key.",
+      }),
+    primaryIdType: optionalIdTypeSchema(),
+    primaryIdLast4: optionalIdLast4Schema(),
+    allowDirtyOverride: z.boolean().default(false),
+    allowMissingIdOverride: z.boolean().default(false),
+    allowEarlyCheckinOverride: z.boolean().default(false),
+    keepPlannedDueOut: z.boolean().default(false),
+    overrideReason: nullableTrimmedString(300, "Override reason"),
+    roomAssignments: z.array(checkInRoomAssignmentSchema).default([]),
+  })
+  .refine(
+    (v) => (v.primaryIdType != null) === (v.primaryIdLast4 != null),
+    { error: "Provide both ID type and last 4 characters for the primary guest." }
+  )
+  .refine(
+    (v) =>
+      !(
+        v.allowDirtyOverride ||
+        v.allowMissingIdOverride ||
+        v.allowEarlyCheckinOverride ||
+        v.keepPlannedDueOut
+      ) || Boolean(v.overrideReason),
+    { error: "An override reason is required when overriding check-in rules." }
+  );
+
+export const updateStayGuestsSchema = z.object({
+  reservationRoomId: z
+    .string()
+    .uuid({ error: "Invalid reservation room id." }),
+  guests: z
+    .array(stayGuestInputSchema)
+    .min(1, { error: "At least one guest entry is required." })
+    .refine(
+      (list) =>
+        list.filter((g) => g.isActive && g.guestKind === "adult").length >= 1,
+      { error: "At least one active adult guest is required in the room." }
+    ),
+  note: nullableTrimmedString(300, "Guest update note"),
+});
+
+export const checkOutReservationSchema = z.object({
+  reservationId: z.string().uuid({ error: "Invalid reservation id." }),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .min(MIN_IDEMPOTENCY_KEY_LEN, {
+      error: "Invalid check-out submission key.",
+    })
+    .max(MAX_IDEMPOTENCY_KEY_LEN, {
+      error: "Invalid check-out submission key.",
+    }),
 });

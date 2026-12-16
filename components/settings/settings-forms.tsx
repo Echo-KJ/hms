@@ -46,6 +46,7 @@ export interface HotelSettingsFormView {
   dateFormat: AllowedDateFormat;
   stayPolicy: "rolling_24h" | "fixed_checkout";
   turnaroundMinutes: string;
+  releaseRoomOnEarlyCheckout: boolean;
   updatedAt: string | null;
   lastUpdatedLabel: string | null;
 }
@@ -104,6 +105,7 @@ function HotelSettingsFormCard({
       dateFormat: fd.get("dateFormat"),
       stayPolicy: fd.get("stayPolicy"),
       turnaroundMinutes: fd.get("turnaroundMinutes"),
+      releaseRoomOnEarlyCheckout: fd.get("releaseRoomOnEarlyCheckout"),
       expectedUpdatedAt: fd.get("expectedUpdatedAt"),
     });
 
@@ -384,6 +386,32 @@ function HotelSettingsFormCard({
               {fieldErrors.turnaroundMinutes[0]}
             </p>
           ) : null}
+        </div>
+
+        <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <label
+            htmlFor="releaseRoomOnEarlyCheckout"
+            className="flex cursor-pointer items-start gap-3"
+          >
+            <input
+              id="releaseRoomOnEarlyCheckout"
+              name="releaseRoomOnEarlyCheckout"
+              type="checkbox"
+              defaultChecked={hotelSettings.releaseRoomOnEarlyCheckout}
+              className="mt-0.5 h-5 w-5 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+            />
+            <span>
+              <span className="block text-sm font-medium text-slate-900">
+                Release room allocation immediately on early check-out
+              </span>
+              <span className="mt-0.5 block text-xs text-slate-600">
+                By default (off), checking out early still holds the room until the
+                scheduled due-out time + turnaround buffer. Turn this on to release
+                early check-outs immediately so the room can be rebooked once
+                housekeeping cleans it.
+              </span>
+            </span>
+          </label>
         </div>
 
         {prefixChanged ? (

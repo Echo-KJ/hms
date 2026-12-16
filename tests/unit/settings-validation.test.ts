@@ -39,6 +39,7 @@ describe("Day 7 Settings & Property Zod schemas", () => {
         dateFormat: "DD/MM/YYYY",
         stayPolicy: "rolling_24h",
         turnaroundMinutes: 0,
+        releaseRoomOnEarlyCheckout: false,
         expectedUpdatedAt: "2026-12-11T10:00:00.123456+00:00",
       });
     }
@@ -52,6 +53,7 @@ describe("Day 7 Settings & Property Zod schemas", () => {
       invoicePrefix: " goa-inv ",
       receiptPrefix: " goa_rcp ",
       dateFormat: "YYYY-MM-DD",
+      releaseRoomOnEarlyCheckout: "on",
       expectedUpdatedAt: "",
     });
     expect(normalized.success).toBe(true);
@@ -60,6 +62,7 @@ describe("Day 7 Settings & Property Zod schemas", () => {
       expect(normalized.data.invoicePrefix).toBe("GOA-INV");
       expect(normalized.data.receiptPrefix).toBe("GOA_RCP");
       expect(normalized.data.cancellationCutoffHours).toBe(24);
+      expect(normalized.data.releaseRoomOnEarlyCheckout).toBe(true);
       expect(normalized.data.expectedUpdatedAt).toBeNull();
     }
 

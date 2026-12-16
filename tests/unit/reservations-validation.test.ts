@@ -2,12 +2,23 @@ import { describe, expect, it } from "vitest";
 import {
   RESERVATION_CODE_REGEX,
   cancelReservationSchema,
+  checkInReservationSchema,
+  checkOutReservationSchema,
   createReservationSchema,
   guestIdentitySchema,
   guestSchema,
   markNoShowSchema,
+  stayGuestInputSchema,
   staySettingsSchema,
+  updateStayGuestsSchema,
 } from "@/lib/validation/reservations";
+import {
+  canCheckInOrOutReservation,
+  canOverrideCheckInRules,
+  canViewDailyRegister,
+  canViewRoomOccupancy,
+  canViewStayGuests,
+} from "@/lib/reservations/permissions";
 
 const ROOM_1 = "00000000-0000-4000-8000-000000000001";
 const ROOM_2 = "00000000-0000-4000-8000-000000000002";
@@ -162,5 +173,142 @@ describe("Phase 2b-1 Reservation & Guest Zod Schemas", () => {
     expect(RESERVATION_CODE_REGEX.test("ABCDEF23")).toBe(true);
     expect(RESERVATION_CODE_REGEX.test("ABCD0123")).toBe(false);
     expect(RESERVATION_CODE_REGEX.test("ABCDOEIL")).toBe(false);
+  });
+
+  it("validates 2c-1 check-in, stay guest ID pair rules, overrides, update_stay_guests, and checkout schemas", () => {
+    expect(
+      stayGuestInputSchema.safeParse({
+        fullName: "Ravi Menon",
+        guestKind: "adult",
+        isPrimary: true,
+        idType: "aadhaar",
+        idLast4: "4821",
+      }).success
+    ).toBe(true);
+
+    // Mismatched ID pair rejected
+    expect(
+      stayGuestInputSchema.safeParse({
+        fullName: "Ravi Menon",
+        guestKind: "adult",
+        isPrimary: false,
+        idType: "passport",
+        idLast4: null,
+      }).success
+    ).toBe(false);
+
+    // Primary guest cannot be child
+    expect(
+      stayGuestInputSchema.safeParse({
+        fullName: "Kid Menon",
+        guestKind: "child",
+        isPrimary: true,
+      }).success
+    ).toBe(false);
+
+    // Check-in override requires non-empty reason
+    expect(
+      checkInReservationSchema.safeParse({
+        reservationId: RES_1,
+        idempotencyKey: "checkin-key-1234567890",
+        allowDirtyOverride: true,
+        overrideReason: "   ",
+      }).success
+    ).toBe(false);
+
+    expect(
+      checkInReservationSchema.safeParse({
+        reservationId: RES_1,
+        idempotencyKey: "checkin-key-1234567890",
+        allowDirtyOverride: true,
+        overrideReason: "VIP early check-in approved",
+        roomAssignments: [
+          {
+            reservationRoomId: ROOM_1,
+            adults: 2,
+            children: 1,
+            stayGuests: [
+              {
+                fullName: "Ravi Menon",
+                guestKind: "adult",
+                isPrimary: true,
+                idType: "aadhaar",
+                idLast4: "4821",
+              },
+              {
+                fullName: "Meera Menon",
+                guestKind: "adult",
+                isPrimary: false,
+              },
+            ],
+          },
+        ],
+      }).success
+    ).toBe(true);
+
+    // update_stay_guests requires at least one active adult
+    expect(
+      updateStayGuestsSchema.safeParse({
+        reservationRoomId: ROOM_1,
+        guests: [
+          {
+            fullName: "Child Only",
+            guestKind: "child",
+            isPrimary: false,
+            isActive: true,
+          },
+        ],
+      }).success
+    ).toBe(false);
+
+    // check-out validates UUID + 16..128 char idempotency key
+    expect(
+      checkOutReservationSchema.safeParse({
+        reservationId: RES_1,
+        idempotencyKey: "checkout-key-1234567890",
+      }).success
+    ).toBe(true);
+    expect(
+      checkOutReservationSchema.safeParse({
+        reservationId: RES_1,
+        idempotencyKey: "short",
+      }).success
+    ).toBe(false);
+
+    // staySettingsSchema handles releaseRoomOnEarlyCheckout default and explicit true
+    const sDef = staySettingsSchema.parse({
+      stayPolicy: "rolling_24h",
+      turnaroundMinutes: 30,
+    });
+    expect(sDef.releaseRoomOnEarlyCheckout).toBe(false);
+    const sTrue = staySettingsSchema.parse({
+      stayPolicy: "rolling_24h",
+      turnaroundMinutes: 30,
+      releaseRoomOnEarlyCheckout: true,
+    });
+    expect(sTrue.releaseRoomOnEarlyCheckout).toBe(true);
+  });
+
+  it("enforces 2c-1 role permissions across check-in/out, overrides, register, and room occupancy", () => {
+    expect(canCheckInOrOutReservation("front_desk")).toBe(true);
+    expect(canCheckInOrOutReservation("property_manager")).toBe(true);
+    expect(canCheckInOrOutReservation("accounting")).toBe(false);
+    expect(canCheckInOrOutReservation("housekeeping")).toBe(false);
+
+    expect(canOverrideCheckInRules("front_desk")).toBe(false);
+    expect(canOverrideCheckInRules("property_manager")).toBe(true);
+    expect(canOverrideCheckInRules("org_admin")).toBe(true);
+    expect(canOverrideCheckInRules("owner")).toBe(true);
+
+    expect(canViewStayGuests("front_desk")).toBe(true);
+    expect(canViewStayGuests("accounting")).toBe(false);
+    expect(canViewStayGuests("housekeeping")).toBe(false);
+
+    expect(canViewDailyRegister("front_desk")).toBe(true);
+    expect(canViewDailyRegister("accounting")).toBe(false);
+    expect(canViewDailyRegister("housekeeping")).toBe(false);
+
+    expect(canViewRoomOccupancy("housekeeping")).toBe(true);
+    expect(canViewRoomOccupancy("accounting")).toBe(true);
   });
 });

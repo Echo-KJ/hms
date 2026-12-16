@@ -129,6 +129,10 @@ export const hotelSettingsSchema = z.object({
         error: "Turnaround buffer must be between 0 and 240 minutes.",
       })
   ),
+  releaseRoomOnEarlyCheckout: z.preprocess(
+    (v) => v === true || v === "true" || v === "on",
+    z.boolean()
+  ),
   expectedUpdatedAt: z.preprocess(
     emptyToNull,
     z

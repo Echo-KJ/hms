@@ -48,6 +48,7 @@ interface RawSettingsRow {
   date_format: string;
   stay_policy: string;
   turnaround_minutes: number;
+  release_room_on_early_checkout: boolean;
   updated_by: string | null;
   updated_at: string;
   profiles:
@@ -112,7 +113,7 @@ async function SettingsContent() {
       supabase
         .from("hotel_settings")
         .select(
-          "property_id, legal_name, gstin, check_in_time, check_out_time, cancellation_cutoff_hours, invoice_prefix, receipt_prefix, date_format, stay_policy, turnaround_minutes, updated_by, updated_at, profiles!hotel_settings_updated_by_fkey ( full_name, email )"
+          "property_id, legal_name, gstin, check_in_time, check_out_time, cancellation_cutoff_hours, invoice_prefix, receipt_prefix, date_format, stay_policy, turnaround_minutes, release_room_on_early_checkout, updated_by, updated_at, profiles!hotel_settings_updated_by_fkey ( full_name, email )"
         )
         .eq("property_id", activeProperty.id)
         .eq("org_id", activeOrg.id)
@@ -174,6 +175,7 @@ async function SettingsContent() {
           ? "fixed_checkout"
           : "rolling_24h") as "rolling_24h" | "fixed_checkout",
         turnaroundMinutes: String(settingsRow.turnaround_minutes ?? 0),
+        releaseRoomOnEarlyCheckout: Boolean(settingsRow.release_room_on_early_checkout),
         updatedAt: settingsRow.updated_at,
         lastUpdatedLabel: `Last updated by ${updaterName} at ${formatTimestampInTimezone(
           settingsRow.updated_at,
@@ -192,6 +194,7 @@ async function SettingsContent() {
         dateFormat: "DD/MM/YYYY",
         stayPolicy: "rolling_24h",
         turnaroundMinutes: "0",
+        releaseRoomOnEarlyCheckout: false,
         updatedAt: null,
         lastUpdatedLabel: null,
       };

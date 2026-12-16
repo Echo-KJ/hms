@@ -9,7 +9,9 @@ import { formatDateTime12hInZone } from "@/lib/reservations/dates";
 import { mapReservationDbError } from "@/lib/reservations/errors";
 import {
   canCancelOrNoShowReservation,
+  canCheckInOrOutReservation,
   canManageReservations,
+  canOverrideCheckInRules,
 } from "@/lib/reservations/permissions";
 import { computeRolling24hWindow } from "@/lib/reservations/pricing";
 import {
@@ -21,11 +23,16 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation/auth";
 import {
   BOOKING_SOURCES,
+  MAX_IDEMPOTENCY_KEY_LEN,
+  MIN_IDEMPOTENCY_KEY_LEN,
   cancelReservationSchema,
+  checkInReservationSchema,
+  checkOutReservationSchema,
   createReservationSchema,
   guestIdentitySchema,
   guestSchema,
   markNoShowSchema,
+  updateStayGuestsSchema,
 } from "@/lib/validation/reservations";
 
 export interface ReservationActionState {
@@ -33,8 +40,10 @@ export interface ReservationActionState {
   message?: string;
   fieldErrors?: FieldErrors;
   conflict?: boolean;
+  partialSuccess?: boolean;
   reservationId?: string;
   reservationCode?: string;
+  overstayMinutes?: number;
   wasReplay?: boolean;
 }
 
@@ -132,6 +141,7 @@ function revalidateReservationRoutes(reservationId?: string) {
   revalidatePath("/reservations");
   revalidatePath("/reservations/new");
   revalidatePath("/reservations/availability");
+  revalidatePath("/reservations/register");
   revalidatePath("/rooms");
   if (reservationId) {
     revalidatePath(`/reservations/${reservationId}`);
@@ -759,5 +769,446 @@ export async function updateReservationNotesAction(
   return {
     status: "success",
     message: "Reservation notes updated.",
+  };
+}
+
+export async function checkInReservationAction(
+  _prevState: ReservationActionState,
+  formData: FormData
+): Promise<ReservationActionState> {
+  const { supabase, tenant } = await requireReservationActor();
+
+  if (!canCheckInOrOutReservation(tenant.activeRole)) {
+    return {
+      status: "error",
+      message: "You do not have permission to check in guests.",
+    };
+  }
+
+  const activeProperty = tenant.activeProperty;
+  if (!activeProperty) {
+    return { status: "error", message: "No active property is selected." };
+  }
+
+  let parsedAssignments: unknown = [];
+  const rawAssignments = formData.get("roomAssignmentsJson");
+  if (typeof rawAssignments === "string" && rawAssignments.trim().length > 0) {
+    try {
+      parsedAssignments = JSON.parse(rawAssignments);
+    } catch {
+      return {
+        status: "error",
+        message: "Invalid room assignment data.",
+      };
+    }
+  }
+
+  const parseFlag = (name: string) => {
+    const val = formData.get(name);
+    return val === "true" || val === "on";
+  };
+
+  const parsed = checkInReservationSchema.safeParse({
+    reservationId: formData.get("reservationId"),
+    idempotencyKey: formData.get("idempotencyKey"),
+    primaryIdType: formData.get("primaryIdType"),
+    primaryIdLast4: formData.get("primaryIdLast4"),
+    allowDirtyOverride: parseFlag("allowDirtyOverride"),
+    allowMissingIdOverride: parseFlag("allowMissingIdOverride"),
+    allowEarlyCheckinOverride: parseFlag("allowEarlyCheckinOverride"),
+    keepPlannedDueOut: parseFlag("keepPlannedDueOut"),
+    overrideReason: formData.get("overrideReason"),
+    roomAssignments: parsedAssignments,
+  });
+
+  if (!parsed.success) {
+    const firstMsg = parsed.error.issues[0]?.message;
+    return {
+      status: "error",
+      message: firstMsg || "Please review the check-in details.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const d = parsed.data;
+  const usesOverride =
+    d.allowDirtyOverride ||
+    d.allowMissingIdOverride ||
+    d.allowEarlyCheckinOverride ||
+    d.keepPlannedDueOut;
+
+  if (usesOverride && !canOverrideCheckInRules(tenant.activeRole)) {
+    return {
+      status: "error",
+      message:
+        "Only Owner, Org Admin, or Property Manager can override check-in rules or due-out times.",
+    };
+  }
+
+  const rpcRoomAssignments = d.roomAssignments.map((rm) => ({
+    reservation_room_id: rm.reservationRoomId,
+    room_id: rm.roomId,
+    adults: rm.adults,
+    children: rm.children,
+    stay_guests: rm.stayGuests.map((g) => ({
+      full_name: g.fullName,
+      guest_kind: g.guestKind,
+      is_primary: g.isPrimary,
+      id_type: g.idType ?? null,
+      id_last4: g.idLast4 ?? null,
+    })),
+  }));
+
+  const { data, error } = await supabase.rpc("check_in_reservation", {
+    _reservation_id: d.reservationId,
+    _idempotency_key: d.idempotencyKey,
+    _room_assignments: rpcRoomAssignments,
+    _primary_id_type: d.primaryIdType ?? null,
+    _primary_id_last4: d.primaryIdLast4 ?? null,
+    _allow_dirty_override: d.allowDirtyOverride,
+    _allow_missing_id_override: d.allowMissingIdOverride,
+    _allow_early_checkin_override: d.allowEarlyCheckinOverride,
+    _keep_planned_due_out: d.keepPlannedDueOut,
+    _override_reason: d.overrideReason,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: mapReservationDbError(error, "Could not complete check-in."),
+      conflict: error.code === "23P01",
+    };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  revalidateReservationRoutes(d.reservationId);
+
+  return {
+    status: "success",
+    message: row?.out_was_replay
+      ? "Check-in was already recorded."
+      : "Guest checked in successfully.",
+    reservationId: d.reservationId,
+    wasReplay: Boolean(row?.out_was_replay),
+  };
+}
+
+export async function createWalkInAndCheckInAction(
+  _prevState: ReservationActionState,
+  formData: FormData
+): Promise<ReservationActionState> {
+  const { supabase, tenant } = await requireReservationActor();
+
+  if (!canCheckInOrOutReservation(tenant.activeRole)) {
+    return {
+      status: "error",
+      message: "You do not have permission to create or check in walk-ins.",
+    };
+  }
+
+  const activeProperty = tenant.activeProperty;
+  if (!activeProperty) {
+    return { status: "error", message: "No active property is selected." };
+  }
+
+  const arrivalDate = String(formData.get("arrivalDate") ?? "");
+  const arrivalTime = String(formData.get("arrivalTime") ?? "");
+  const arrivalAtIso = localDateTimeInZoneToUtcIso(
+    arrivalDate,
+    arrivalTime,
+    activeProperty.timezone
+  );
+
+  if (!arrivalAtIso) {
+    return {
+      status: "error",
+      message: "Enter a valid arrival date and time.",
+      fieldErrors: { arrivalAt: ["Enter a valid arrival date and time."] },
+    };
+  }
+
+  let parsedRoomsJson: unknown = [];
+  try {
+    parsedRoomsJson = JSON.parse(String(formData.get("roomsJson") ?? "[]"));
+  } catch {
+    return {
+      status: "error",
+      message: "Invalid room selection payload.",
+      fieldErrors: { rooms: ["Select at least one valid room."] },
+    };
+  }
+
+  const parsedBooking = createReservationSchema.safeParse({
+    guestId: formData.get("guestId"),
+    bookingSource: formData.get("bookingSource"),
+    arrivalAt: arrivalAtIso,
+    days: formData.get("days"),
+    rooms: parsedRoomsJson,
+    idempotencyKey: formData.get("idempotencyKey"),
+    specialRequests: formData.get("specialRequests"),
+    internalNotes: formData.get("internalNotes"),
+  });
+
+  if (!parsedBooking.success) {
+    return {
+      status: "error",
+      message: "Please fix the highlighted booking fields.",
+      fieldErrors: toFieldErrors(parsedBooking.error),
+    };
+  }
+
+  if (parsedBooking.data.bookingSource !== "walk_in") {
+    return {
+      status: "error",
+      message: "Reserve and check in now is available only for walk-in bookings.",
+    };
+  }
+
+  const checkinKey = String(formData.get("checkinIdempotencyKey") ?? "").trim();
+  if (
+    checkinKey.length < MIN_IDEMPOTENCY_KEY_LEN ||
+    checkinKey.length > MAX_IDEMPOTENCY_KEY_LEN ||
+    checkinKey === parsedBooking.data.idempotencyKey
+  ) {
+    return {
+      status: "error",
+      message: "A distinct check-in submission key is required for walk-in check-in.",
+    };
+  }
+
+  const rawPrimaryIdType = String(formData.get("primaryIdType") ?? "").trim();
+  const rawPrimaryIdLast4 = String(formData.get("primaryIdLast4") ?? "").trim();
+  let primaryIdType: string | null = null;
+  let primaryIdLast4: string | null = null;
+  if (rawPrimaryIdType || rawPrimaryIdLast4) {
+    const idParsed = guestIdentitySchema.safeParse({
+      idType: rawPrimaryIdType,
+      idLast4: rawPrimaryIdLast4,
+    });
+    if (!idParsed.success) {
+      return {
+        status: "error",
+        message: "Please enter a valid primary ID type and last 4 alphanumeric characters.",
+        fieldErrors: toFieldErrors(idParsed.error),
+      };
+    }
+    primaryIdType = idParsed.data.idType;
+    primaryIdLast4 = idParsed.data.idLast4;
+  }
+
+  const d = parsedBooking.data;
+  const { data: createData, error: createError } = await supabase.rpc(
+    "create_reservation",
+    {
+      _property_id: activeProperty.id,
+      _guest_id: d.guestId,
+      _booking_source: "walk_in",
+      _arrival_at: d.arrivalAt,
+      _days: d.days,
+      _rooms: d.rooms.map((r) => ({
+        room_id: r.roomId,
+        adults: r.adults,
+        children: r.children,
+      })),
+      _idempotency_key: d.idempotencyKey,
+      _special_requests: d.specialRequests,
+      _internal_notes: d.internalNotes,
+    }
+  );
+
+  if (createError) {
+    return {
+      status: "error",
+      message: mapReservationDbError(createError, "Could not create reservation."),
+      conflict: createError.code === "23P01",
+    };
+  }
+
+  const createdRow = Array.isArray(createData) ? createData[0] : createData;
+  if (!createdRow?.out_reservation_id) {
+    return {
+      status: "error",
+      message: "Reservation response was empty. Please check the reservations list.",
+    };
+  }
+
+  const reservationId = createdRow.out_reservation_id as string;
+  const reservationCode = createdRow.out_reservation_code as string;
+
+  // Step 2: check in immediately using the second idempotency key.
+  // For multi-room walk-ins, assign primary adult cleanly on the first created reservation_room row
+  // and default companion adult names only if single room; multi-room needs explicit named adults.
+  const { error: ciError } = await supabase.rpc("check_in_reservation", {
+    _reservation_id: reservationId,
+    _idempotency_key: checkinKey,
+    _room_assignments: [],
+    _primary_id_type: primaryIdType,
+    _primary_id_last4: primaryIdLast4,
+  });
+
+  revalidateReservationRoutes(reservationId);
+
+  if (ciError) {
+    const ciReason = mapReservationDbError(
+      ciError,
+      "Check-in could not be completed automatically."
+    );
+    return {
+      status: "error",
+      partialSuccess: true,
+      reservationId,
+      reservationCode,
+      conflict: ciError.code === "23P01",
+      message: `Reservation ${reservationCode} is saved, but automatic check-in failed: ${ciReason} Open the booking to complete check-in.`,
+    };
+  }
+
+  return {
+    status: "success",
+    message: `Walk-in ${reservationCode} created and checked in.`,
+    reservationId,
+    reservationCode,
+    wasReplay: Boolean(createdRow.out_was_replay),
+  };
+}
+
+export async function updateStayGuestsAction(
+  _prevState: ReservationActionState,
+  formData: FormData
+): Promise<ReservationActionState> {
+  const { supabase, tenant } = await requireReservationActor();
+
+  if (!canCheckInOrOutReservation(tenant.activeRole)) {
+    return {
+      status: "error",
+      message: "You do not have permission to update stay guests.",
+    };
+  }
+
+  if (!tenant.activeProperty) {
+    return { status: "error", message: "No active property is selected." };
+  }
+
+  let parsedGuests: unknown = [];
+  try {
+    parsedGuests = JSON.parse(String(formData.get("guestsJson") ?? "[]"));
+  } catch {
+    return {
+      status: "error",
+      message: "Invalid guest list data.",
+    };
+  }
+
+  const parsed = updateStayGuestsSchema.safeParse({
+    reservationRoomId: formData.get("reservationRoomId"),
+    guests: parsedGuests,
+    note: formData.get("note"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message:
+        parsed.error.issues[0]?.message ?? "Please review the stay guest entries.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const d = parsed.data;
+  const reservationId = String(formData.get("reservationId") ?? "").trim();
+
+  // Preserve omitted keys vs explicit JSON null cleanly for update_stay_guests
+  const rpcGuests = d.guests.map((g) => {
+    const entry: Record<string, unknown> = {
+      full_name: g.fullName,
+      guest_kind: g.guestKind,
+      is_active: g.isActive,
+    };
+    if (g.id) entry.id = g.id;
+    if (g.idType !== undefined) entry.id_type = g.idType;
+    if (g.idLast4 !== undefined) entry.id_last4 = g.idLast4;
+    return entry;
+  });
+
+  const { error } = await supabase.rpc("update_stay_guests", {
+    _reservation_room_id: d.reservationRoomId,
+    _guests: rpcGuests,
+    _note: d.note,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: mapReservationDbError(error, "Could not update stay guests."),
+    };
+  }
+
+  revalidateReservationRoutes(reservationId || undefined);
+
+  return {
+    status: "success",
+    message: "Stay guest list updated.",
+  };
+}
+
+export async function checkOutReservationAction(
+  _prevState: ReservationActionState,
+  formData: FormData
+): Promise<ReservationActionState> {
+  const { supabase, tenant } = await requireReservationActor();
+
+  if (!canCheckInOrOutReservation(tenant.activeRole)) {
+    return {
+      status: "error",
+      message: "You do not have permission to check out guests.",
+    };
+  }
+
+  if (!tenant.activeProperty) {
+    return { status: "error", message: "No active property is selected." };
+  }
+
+  const parsed = checkOutReservationSchema.safeParse({
+    reservationId: formData.get("reservationId"),
+    idempotencyKey: formData.get("idempotencyKey"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Invalid check-out submission.",
+      fieldErrors: toFieldErrors(parsed.error),
+    };
+  }
+
+  const { data, error } = await supabase.rpc("check_out_reservation", {
+    _reservation_id: parsed.data.reservationId,
+    _idempotency_key: parsed.data.idempotencyKey,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: mapReservationDbError(error, "Could not complete check-out."),
+    };
+  }
+
+  const row = Array.isArray(data) ? data[0] : data;
+  const overstayMinutes = Number(row?.out_overstay_minutes ?? 0);
+
+  revalidateReservationRoutes(parsed.data.reservationId);
+
+  return {
+    status: "success",
+    reservationId: parsed.data.reservationId,
+    overstayMinutes,
+    wasReplay: Boolean(row?.out_was_replay),
+    message: row?.out_was_replay
+      ? "Check-out was already recorded."
+      : `Guest checked out. Rooms marked dirty for housekeeping.${
+          overstayMinutes > 0
+            ? ` Overstay recorded: ${overstayMinutes} min (billing comes in Phase 3).`
+            : ""
+        }`,
   };
 }

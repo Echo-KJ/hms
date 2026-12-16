@@ -26,6 +26,7 @@ import {
   getAllowedNextRoomStatuses,
 } from "@/lib/rooms/permissions";
 import { STAFF_ROLE_LABELS } from "@/lib/staff/permissions";
+import type { RoomOccupancyState } from "@/lib/validation/reservations";
 import { formatBulkRoomNumber, type RoomStatus } from "@/lib/validation/rooms";
 
 export interface RoomTypeOption {
@@ -58,6 +59,7 @@ export interface RoomBoardItem {
   notes: string | null;
   status: RoomStatus;
   isActive: boolean;
+  occupancyState?: RoomOccupancyState;
 }
 
 interface RoomsBoardProps {
@@ -95,6 +97,22 @@ const STATUS_LABELS: Record<RoomStatus, string> = {
   cleaned: "Cleaned",
   cleaning: "Cleaning",
   dirty: "Dirty",
+};
+
+const OCCUPANCY_LABELS: Record<RoomOccupancyState, string> = {
+  vacant: "Vacant",
+  reserved_today: "Arrival today",
+  occupied: "Occupied",
+  due_out_today: "Due out today",
+  overdue: "Overdue",
+};
+
+const OCCUPANCY_BADGE_CLASSES: Record<RoomOccupancyState, string> = {
+  vacant: "bg-slate-100 text-slate-700 border-slate-200",
+  reserved_today: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  occupied: "bg-blue-50 text-blue-900 border-blue-200",
+  due_out_today: "bg-amber-50 text-amber-900 border-amber-200",
+  overdue: "bg-red-100 text-red-900 border-red-300",
 };
 
 const TRANSITION_BUTTON_LABELS: Record<RoomStatus, string> = {
@@ -271,8 +289,15 @@ function RoomCard({
           </span>
         </div>
 
-        {/* Sellability & active block badges derived strictly from room_allocations */}
+        {/* Sellability, occupancy & active block badges */}
         <div className="flex flex-wrap gap-1.5">
+          {room.occupancyState ? (
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${OCCUPANCY_BADGE_CLASSES[room.occupancyState]}`}
+            >
+              {OCCUPANCY_LABELS[room.occupancyState]}
+            </span>
+          ) : null}
           {currentBlock ? (
             <span
               className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -286,7 +311,10 @@ function RoomCard({
                 : "Out of service"}{" "}
               (Not sellable)
             </span>
-          ) : isSellableNow ? (
+          ) : isSellableNow &&
+            (room.occupancyState === undefined ||
+              room.occupancyState === "vacant" ||
+              room.occupancyState === "reserved_today") ? (
             <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
               Sellable now
             </span>

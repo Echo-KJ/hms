@@ -8,6 +8,7 @@ export type ReservationViewFilter =
   | "today"
   | "arrivals"
   | "departures"
+  | "in_house"
   | "upcoming"
   | "reserved"
   | "closed";
@@ -19,8 +20,14 @@ export interface ReservationListItem {
   status: string;
   arrivalAt: string;
   departureAt: string;
+  checkedInAt: string | null;
+  dueOutAt: string | null;
+  checkedOutAt: string | null;
   arrivalLabel: string;
   departureLabel: string;
+  checkedInLabel: string | null;
+  dueOutLabel: string | null;
+  checkedOutLabel: string | null;
   days: number;
   guestName: string;
   guestMobile: string;
@@ -35,6 +42,8 @@ export interface ReservationListItem {
 
 const STATUS_BADGE: Record<string, string> = {
   reserved: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  checked_in: "border-sky-200 bg-sky-50 text-sky-900",
+  checked_out: "border-indigo-200 bg-indigo-50 text-indigo-800",
   cancelled: "border-slate-200 bg-slate-100 text-slate-700",
   no_show: "border-amber-200 bg-amber-50 text-amber-900",
 };
@@ -48,15 +57,26 @@ function matchesView(
       return item.isTodayArrival;
     case "departures":
       return item.isTodayDeparture;
+    case "in_house":
+      return item.status === "checked_in";
     case "upcoming":
       return item.isUpcoming;
     case "reserved":
       return item.status === "reserved";
     case "closed":
-      return item.status === "cancelled" || item.status === "no_show";
+      return (
+        item.status === "checked_out" ||
+        item.status === "cancelled" ||
+        item.status === "no_show"
+      );
     case "today":
     default:
-      return item.isTodayArrival || item.isTodayDeparture || item.isOverdue;
+      return (
+        item.isTodayArrival ||
+        item.isTodayDeparture ||
+        item.isOverdue ||
+        item.status === "checked_in"
+      );
   }
 }
 
@@ -66,25 +86,35 @@ export function ReservationsBoard({
   searchQuery,
   todayDateKey,
   timezone,
+  canCheckIn,
 }: {
   items: ReservationListItem[];
   initialView: ReservationViewFilter;
   searchQuery: string;
   todayDateKey: string;
   timezone: string;
+  canCheckIn: boolean;
 }) {
   const [view, setView] = useState<ReservationViewFilter>(initialView);
 
   const counts = {
     today: items.filter(
-      (i) => i.isTodayArrival || i.isTodayDeparture || i.isOverdue
+      (i) =>
+        i.isTodayArrival ||
+        i.isTodayDeparture ||
+        i.isOverdue ||
+        i.status === "checked_in"
     ).length,
     arrivals: items.filter((i) => i.isTodayArrival).length,
     departures: items.filter((i) => i.isTodayDeparture).length,
+    in_house: items.filter((i) => i.status === "checked_in").length,
     upcoming: items.filter((i) => i.isUpcoming).length,
     reserved: items.filter((i) => i.status === "reserved").length,
     closed: items.filter(
-      (i) => i.status === "cancelled" || i.status === "no_show"
+      (i) =>
+        i.status === "checked_out" ||
+        i.status === "cancelled" ||
+        i.status === "no_show"
     ).length,
   };
 
@@ -95,12 +125,13 @@ export function ReservationsBoard({
       : items.filter((item) => matchesView(item, view));
 
   const tabs: Array<{ key: ReservationViewFilter; label: string; count: number }> = [
-    { key: "today", label: "Today & Overdue", count: counts.today },
+    { key: "today", label: "Today & In-House", count: counts.today },
     { key: "arrivals", label: "Today's Arrivals", count: counts.arrivals },
     { key: "departures", label: "Today's Departures", count: counts.departures },
+    { key: "in_house", label: "Checked In", count: counts.in_house },
     { key: "upcoming", label: "Upcoming", count: counts.upcoming },
     { key: "reserved", label: "All Reserved", count: counts.reserved },
-    { key: "closed", label: "Cancelled / No-show", count: counts.closed },
+    { key: "closed", label: "Checked Out / Closed", count: counts.closed },
   ];
 
   return (
@@ -182,10 +213,9 @@ export function ReservationsBoard({
           {/* Mobile card layout */}
           <div className="grid gap-3 md:hidden">
             {visibleItems.map((item) => (
-              <Link
+              <div
                 key={item.id}
-                href={`/reservations/${item.id}`}
-                className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-slate-400"
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -220,8 +250,20 @@ export function ReservationsBoard({
                     </span>{" "}
                     · {item.days}d ({item.bookingSource === "walk_in" ? "Walk-in" : "Phone"})
                   </p>
-                  <p>In: {item.arrivalLabel}</p>
-                  <p>Out: {item.departureLabel}</p>
+                  {item.checkedInLabel ? (
+                    <p>Checked in: {item.checkedInLabel}</p>
+                  ) : (
+                    <p>Planned in: {item.arrivalLabel}</p>
+                  )}
+                  {item.checkedOutLabel ? (
+                    <p>Checked out: {item.checkedOutLabel}</p>
+                  ) : (
+                    <p>
+                      {item.dueOutLabel
+                        ? `Due out: ${item.dueOutLabel}`
+                        : `Planned out: ${item.departureLabel}`}
+                    </p>
+                  )}
                   <p className="font-medium text-slate-900">
                     {formatPaiseBeforeTax(
                       item.totalBeforeTaxPaise,
@@ -229,7 +271,31 @@ export function ReservationsBoard({
                     )}
                   </p>
                 </div>
-              </Link>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {canCheckIn && item.status === "reserved" ? (
+                    <Link
+                      href={`/reservations/${item.id}#check-in`}
+                      className="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+                    >
+                      Check in
+                    </Link>
+                  ) : null}
+                  {canCheckIn && item.status === "checked_in" ? (
+                    <Link
+                      href={`/reservations/${item.id}#check-out`}
+                      className="inline-flex min-h-11 items-center rounded-lg bg-sky-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-sky-800"
+                    >
+                      Check out
+                    </Link>
+                  ) : null}
+                  <Link
+                    href={`/reservations/${item.id}`}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Open
+                  </Link>
+                </div>
+              </div>
             ))}
           </div>
 
@@ -265,8 +331,17 @@ export function ReservationsBoard({
                       {item.roomNumbers.join(", ") || "—"}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-700">
-                      <p>In: {item.arrivalLabel}</p>
-                      <p className="mt-0.5">Out: {item.departureLabel}</p>
+                      <p>
+                        {item.checkedInLabel ? "In (actual):" : "In:"}{" "}
+                        {item.checkedInLabel ?? item.arrivalLabel}
+                      </p>
+                      <p className="mt-0.5">
+                        {item.checkedOutLabel
+                          ? `Out (actual): ${item.checkedOutLabel}`
+                          : item.dueOutLabel
+                            ? `Due out: ${item.dueOutLabel}`
+                            : `Out: ${item.departureLabel}`}
+                      </p>
                     </td>
                     <td className="px-4 py-3 text-xs font-medium text-slate-900">
                       {formatPaiseBeforeTax(
@@ -291,12 +366,30 @@ export function ReservationsBoard({
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/reservations/${item.id}`}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        Open
-                      </Link>
+                      <div className="inline-flex flex-wrap justify-end gap-2">
+                        {canCheckIn && item.status === "reserved" ? (
+                          <Link
+                            href={`/reservations/${item.id}#check-in`}
+                            className="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                          >
+                            Check in
+                          </Link>
+                        ) : null}
+                        {canCheckIn && item.status === "checked_in" ? (
+                          <Link
+                            href={`/reservations/${item.id}#check-out`}
+                            className="inline-flex min-h-11 items-center rounded-lg bg-sky-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-800"
+                          >
+                            Check out
+                          </Link>
+                        ) : null}
+                        <Link
+                          href={`/reservations/${item.id}`}
+                          className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Open
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -15,7 +15,9 @@ import {
   getDayRangeUtcIsoInZone,
 } from "@/lib/reservations/dates";
 import {
+  canCheckInOrOutReservation,
   canManageReservations,
+  canViewDailyRegister,
   canViewReservationsPage,
 } from "@/lib/reservations/permissions";
 import { computeReservationTotalBeforeTaxPaise } from "@/lib/reservations/pricing";
@@ -36,6 +38,9 @@ interface RawReservationRow {
   arrival_at: string;
   days: number;
   departure_at: string;
+  checked_in_at: string | null;
+  due_out_at: string | null;
+  checked_out_at: string | null;
   created_at: string;
   guest_id: string;
   guests:
@@ -67,6 +72,7 @@ function normalizeView(raw: string | undefined): ReservationViewFilter {
   if (
     raw === "arrivals" ||
     raw === "departures" ||
+    raw === "in_house" ||
     raw === "upcoming" ||
     raw === "reserved" ||
     raw === "closed"
@@ -216,7 +222,7 @@ async function ReservationsContent({
     let query = supabase
       .from("reservations")
       .select(
-        "id, reservation_code, booking_source, status, arrival_at, days, departure_at, created_at, guest_id, guests ( full_name, mobile ), reservation_rooms ( room_id, adults, children, currency_code, snapshot_base_occupancy, snapshot_rate_paise, snapshot_extra_adult_rate_paise, snapshot_extra_child_rate_paise, rooms ( room_number ) )"
+        "id, reservation_code, booking_source, status, arrival_at, days, departure_at, checked_in_at, due_out_at, checked_out_at, created_at, guest_id, guests ( full_name, mobile ), reservation_rooms ( room_id, adults, children, currency_code, snapshot_base_occupancy, snapshot_rate_paise, snapshot_extra_adult_rate_paise, snapshot_extra_child_rate_paise, rooms ( room_number ) )"
       )
       .eq("org_id", activeOrg.id)
       .eq("property_id", activeProperty.id)
@@ -259,13 +265,19 @@ async function ReservationsContent({
 
     const arrMs = Date.parse(r.arrival_at);
     const depMs = Date.parse(r.departure_at);
+    const effectiveDueOutIso = r.due_out_at ?? r.departure_at;
+    const effectiveDueOutMs = Date.parse(effectiveDueOutIso);
     const isReserved = r.status === "reserved";
+    const isCheckedIn = r.status === "checked_in";
     const isTodayArrival =
       isReserved && arrMs >= todayStartMs && arrMs < todayEndMs;
     const isTodayDeparture =
-      isReserved && depMs >= todayStartMs && depMs < todayEndMs;
+      (isReserved || isCheckedIn) &&
+      effectiveDueOutMs >= todayStartMs &&
+      effectiveDueOutMs < todayEndMs;
     const isUpcoming = isReserved && arrMs >= todayEndMs;
-    const isOverdue = isReserved && depMs < nowMs;
+    const isOverdue =
+      (isReserved && depMs < nowMs) || (isCheckedIn && effectiveDueOutMs < nowMs);
 
     return {
       id: r.id,
@@ -274,11 +286,23 @@ async function ReservationsContent({
       status: r.status,
       arrivalAt: r.arrival_at,
       departureAt: r.departure_at,
+      checkedInAt: r.checked_in_at,
+      dueOutAt: r.due_out_at,
+      checkedOutAt: r.checked_out_at,
       arrivalLabel: formatDateTime12hInZone(r.arrival_at, activeProperty.timezone),
       departureLabel: formatDateTime12hInZone(
         r.departure_at,
         activeProperty.timezone
       ),
+      checkedInLabel: r.checked_in_at
+        ? formatDateTime12hInZone(r.checked_in_at, activeProperty.timezone)
+        : null,
+      dueOutLabel: r.due_out_at
+        ? formatDateTime12hInZone(r.due_out_at, activeProperty.timezone)
+        : null,
+      checkedOutLabel: r.checked_out_at
+        ? formatDateTime12hInZone(r.checked_out_at, activeProperty.timezone)
+        : null,
       days: r.days,
       guestName: guest?.full_name ?? "Guest",
       guestMobile: guest?.mobile ?? "",
@@ -320,6 +344,14 @@ async function ReservationsContent({
               + New reservation
             </Link>
           ) : null}
+          {canViewDailyRegister(activeRole) ? (
+            <Link
+              href="/reservations/register"
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Daily register
+            </Link>
+          ) : null}
           <Link
             href="/reservations/availability"
             className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
@@ -349,6 +381,7 @@ async function ReservationsContent({
         searchQuery={rawQuery}
         todayDateKey={todayKey}
         timezone={activeProperty.timezone}
+        canCheckIn={canCheckInOrOutReservation(activeRole)}
       />
     </div>
   );

@@ -1,0 +1,25 @@
+@page a4-landscape {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  .register-print-root {
+    page: a4-landscape;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .register-print-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 11px;
+  }
+
+  .register-print-table th,
+  .register-print-table td {
+    border: 1px solid #cbd5e1;
+    padding: 4px 6px;
+  }
+}

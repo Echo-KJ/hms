@@ -14,6 +14,7 @@ import {
 } from "@/lib/rooms/blocks";
 import { utcIsoToLocalDateAndTime } from "@/lib/rooms/format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { RoomOccupancyState } from "@/lib/validation/reservations";
 import type { RoomStatus } from "@/lib/validation/rooms";
 
 interface RawRoomTypeRow {
@@ -74,37 +75,49 @@ async function RoomsContent() {
   const tomorrowIso = new Date(nowDate.getTime() + 24 * 3600_000).toISOString();
 
   const supabase = await createSupabaseServerClient();
-  const [rtRes, roomsRes, blocksRes, settingsRes] = await Promise.all([
-    supabase
-      .from("room_types")
-      .select("id, code, name, base_rate_paise, is_active")
-      .eq("org_id", activeOrg.id)
-      .eq("property_id", activeProperty.id)
-      .order("code", { ascending: true }),
-    supabase
-      .from("rooms")
-      .select(
-        "id, room_type_id, room_number, floor, wing, notes, status, is_active, room_types ( code, name, base_rate_paise )"
-      )
-      .eq("org_id", activeOrg.id)
-      .eq("property_id", activeProperty.id)
-      .order("room_number", { ascending: true }),
-    supabase
-      .from("room_allocations")
-      .select("id, room_id, kind, block_type, starts_at, ends_at, reason, status")
-      .eq("org_id", activeOrg.id)
-      .eq("property_id", activeProperty.id)
-      .eq("kind", "block")
-      .eq("status", "active")
-      .gte("ends_at", serverNowIso)
-      .order("starts_at", { ascending: true }),
-    supabase
-      .from("hotel_settings")
-      .select("check_in_time, check_out_time")
-      .eq("org_id", activeOrg.id)
-      .eq("property_id", activeProperty.id)
-      .maybeSingle(),
-  ]);
+  const [rtRes, roomsRes, blocksRes, settingsRes, occupancyRes] =
+    await Promise.all([
+      supabase
+        .from("room_types")
+        .select("id, code, name, base_rate_paise, is_active")
+        .eq("org_id", activeOrg.id)
+        .eq("property_id", activeProperty.id)
+        .order("code", { ascending: true }),
+      supabase
+        .from("rooms")
+        .select(
+          "id, room_type_id, room_number, floor, wing, notes, status, is_active, room_types ( code, name, base_rate_paise )"
+        )
+        .eq("org_id", activeOrg.id)
+        .eq("property_id", activeProperty.id)
+        .order("room_number", { ascending: true }),
+      supabase
+        .from("room_allocations")
+        .select("id, room_id, kind, block_type, starts_at, ends_at, reason, status")
+        .eq("org_id", activeOrg.id)
+        .eq("property_id", activeProperty.id)
+        .eq("kind", "block")
+        .eq("status", "active")
+        .gte("ends_at", serverNowIso)
+        .order("starts_at", { ascending: true }),
+      supabase
+        .from("hotel_settings")
+        .select("check_in_time, check_out_time")
+        .eq("org_id", activeOrg.id)
+        .eq("property_id", activeProperty.id)
+        .maybeSingle(),
+      supabase.rpc("list_room_occupancy", {
+        _property_id: activeProperty.id,
+      }),
+    ]);
+
+  const occupancyMap = new Map<string, RoomOccupancyState>();
+  for (const row of (occupancyRes.data ?? []) as Array<{
+    out_room_id: string;
+    out_occupancy_state: RoomOccupancyState;
+  }>) {
+    occupancyMap.set(row.out_room_id, row.out_occupancy_state);
+  }
 
   const roomTypes: RoomTypeOption[] = (
     (rtRes.data ?? []) as unknown as RawRoomTypeRow[]
@@ -133,6 +146,7 @@ async function RoomsContent() {
         notes: r.notes,
         status: r.status as RoomStatus,
         isActive: r.is_active,
+        occupancyState: r.is_active ? occupancyMap.get(r.id) ?? "vacant" : undefined,
       };
     })
     .sort((a, b) =>

@@ -197,5 +197,34 @@ describe("Phase 2b-1 Utility, Search, Availability & Security Checks", () => {
         "fallback"
       )
     ).toMatch(/exceeds the maximum capacity/i);
+
+    expect(
+      mapReservationDbError(
+        {
+          code: "23P01",
+          message:
+            "Check-in window on room 101 collides with booking ABCD2345 (starts/holds until 2026-12-20)",
+        },
+        "fallback"
+      )
+    ).toContain("ABCD2345");
+
+    expect(
+      mapReservationDbError(
+        {
+          code: "23P01",
+          message:
+            "Room 101 is currently occupied by overdue reservation ZXYW9876 (not yet checked out)",
+        },
+        "fallback"
+      )
+    ).toContain("ZXYW9876");
+
+    expect(
+      mapReservationDbError(
+        { message: "Room 101 is not ready for check-in (current status: dirty)" },
+        "fallback"
+      )
+    ).toMatch(/must be available/i);
   });
 });

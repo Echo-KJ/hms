@@ -14,9 +14,13 @@ import {
   getCurrentTimestampMs,
 } from "@/lib/reservations/dates";
 import {
+  canCheckInOrOutReservation,
   canManageReservations,
+  canOverrideCheckInRules,
+  canViewDailyRegister,
   canViewGuestIdentity,
   canViewReservationsPage,
+  canViewStayGuests,
 } from "@/lib/reservations/permissions";
 import { computeReservationTotalBeforeTaxPaise } from "@/lib/reservations/pricing";
 import { STAFF_ROLE_LABELS } from "@/lib/staff/permissions";
@@ -40,6 +44,12 @@ interface RawReservationRow {
   arrival_at: string;
   days: number;
   departure_at: string;
+  checked_in_at: string | null;
+  due_out_at: string | null;
+  checked_out_at: string | null;
+  checkin_override_reason: string | null;
+  due_out_override_reason: string | null;
+  overstay_minutes: number | null;
   special_requests: string | null;
   internal_notes: string | null;
   cancellation_reason: string | null;
@@ -65,6 +75,7 @@ interface RawReservationRow {
   reservation_rooms: Array<{
     id: string;
     room_id: string;
+    room_type_id: string;
     adults: number;
     children: number;
     currency_code: string;
@@ -73,12 +84,36 @@ interface RawReservationRow {
     snapshot_extra_adult_rate_paise: number;
     snapshot_extra_child_rate_paise: number;
     rooms:
-      | { room_number: string; floor: string | null; wing: string | null }
-      | Array<{ room_number: string; floor: string | null; wing: string | null }>
+      | {
+          room_number: string;
+          floor: string | null;
+          wing: string | null;
+          status: string;
+        }
+      | Array<{
+          room_number: string;
+          floor: string | null;
+          wing: string | null;
+          status: string;
+        }>
       | null;
     room_types:
-      | { code: string; name: string }
-      | Array<{ code: string; name: string }>
+      | {
+          code: string;
+          name: string;
+          base_occupancy: number;
+          max_occupancy: number;
+          max_adults: number;
+          max_children: number;
+        }
+      | Array<{
+          code: string;
+          name: string;
+          base_occupancy: number;
+          max_occupancy: number;
+          max_adults: number;
+          max_children: number;
+        }>
       | null;
   }> | null;
 }
@@ -89,6 +124,7 @@ interface RawHistoryRow {
   from_status: string | null;
   to_status: string | null;
   reason: string | null;
+  details: Record<string, unknown> | null;
   created_at: string;
   profiles:
     | { full_name: string | null; email: string }
@@ -142,12 +178,15 @@ async function ReservationDetailContent({
 
   const supabase = await createSupabaseServerClient();
   const canSeeIdentity = canViewGuestIdentity(activeRole);
+  const canSeeStayGuests = canViewStayGuests(activeRole);
+  const canCheckInOut = canCheckInOrOutReservation(activeRole);
+  const canOverride = canOverrideCheckInRules(activeRole);
   const canEdit = canManageReservations(activeRole);
 
   const { data: rawRes } = await supabase
     .from("reservations")
     .select(
-      "id, reservation_code, booking_source, status, stay_policy, turnaround_minutes, arrival_at, days, departure_at, special_requests, internal_notes, cancellation_reason, cancelled_at, created_at, guest_id, guests ( full_name, mobile, email, city, company_name ), reservation_rooms ( id, room_id, adults, children, currency_code, snapshot_base_occupancy, snapshot_rate_paise, snapshot_extra_adult_rate_paise, snapshot_extra_child_rate_paise, rooms ( room_number, floor, wing ), room_types ( code, name ) )"
+      "id, reservation_code, booking_source, status, stay_policy, turnaround_minutes, arrival_at, days, departure_at, checked_in_at, due_out_at, checked_out_at, checkin_override_reason, due_out_override_reason, overstay_minutes, special_requests, internal_notes, cancellation_reason, cancelled_at, created_at, guest_id, guests ( full_name, mobile, email, city, company_name ), reservation_rooms ( id, room_id, room_type_id, adults, children, currency_code, snapshot_base_occupancy, snapshot_rate_paise, snapshot_extra_adult_rate_paise, snapshot_extra_child_rate_paise, rooms ( room_number, floor, wing, status ), room_types ( code, name, base_occupancy, max_occupancy, max_adults, max_children ) )"
     )
     .eq("org_id", activeOrg.id)
     .eq("property_id", activeProperty.id)
@@ -159,13 +198,21 @@ async function ReservationDetailContent({
   }
 
   const resRow = rawRes as unknown as RawReservationRow;
+  const nowMs = getCurrentTimestampMs();
+  const nowIso = new Date(nowMs).toISOString();
 
-  // Accounting MUST NOT fetch or view guest_identities
-  const [historyRes, identitiesRes] = await Promise.all([
+  // Accounting MUST NOT fetch or view guest_identities or stay_guests
+  const [
+    historyRes,
+    identitiesRes,
+    stayGuestsRes,
+    freeRoomsRes,
+    physicalReadyRoomsRes,
+  ] = await Promise.all([
     supabase
       .from("reservation_history")
       .select(
-        "id, event_type, from_status, to_status, reason, created_at, profiles!reservation_history_actor_user_id_fkey ( full_name, email )"
+        "id, event_type, from_status, to_status, reason, details, created_at, profiles!reservation_history_actor_user_id_fkey ( full_name, email )"
       )
       .eq("org_id", activeOrg.id)
       .eq("property_id", activeProperty.id)
@@ -181,7 +228,107 @@ async function ReservationDetailContent({
           .order("updated_at", { ascending: false })
           .limit(3)
       : Promise.resolve({ data: null }),
+    canSeeStayGuests &&
+    (resRow.status === "checked_in" || resRow.status === "checked_out")
+      ? supabase
+          .from("stay_guests")
+          .select(
+            "id, reservation_room_id, full_name, guest_kind, is_primary, is_active, id_type, id_last4"
+          )
+          .eq("org_id", activeOrg.id)
+          .eq("property_id", activeProperty.id)
+          .eq("reservation_id", resRow.id)
+          .order("is_primary", { ascending: false })
+          .order("created_at", { ascending: true })
+      : Promise.resolve({ data: null }),
+    canCheckInOut && resRow.status === "reserved"
+      ? supabase.rpc("list_available_rooms", {
+          _property_id: activeProperty.id,
+          _arrival_at: nowIso,
+          _days: resRow.days,
+        })
+      : Promise.resolve({ data: null }),
+    canCheckInOut && resRow.status === "reserved"
+      ? supabase
+          .from("rooms")
+          .select("id, status")
+          .eq("org_id", activeOrg.id)
+          .eq("property_id", activeProperty.id)
+          .eq("is_active", true)
+          .eq("status", "available")
+      : Promise.resolve({ data: null }),
   ]);
+
+  const readyRoomIdSet = new Set(
+    ((physicalReadyRoomsRes.data ?? []) as Array<{ id: string }>).map(
+      (r) => r.id
+    )
+  );
+  const freeSwapRoomsByType: Record<
+    string,
+    Array<{
+      roomId: string;
+      roomNumber: string;
+      floor: string | null;
+      wing: string | null;
+    }>
+  > = {};
+  for (const r of (freeRoomsRes.data ?? []) as Array<{
+    out_id: string;
+    out_room_number: string;
+    out_floor: string | null;
+    out_wing: string | null;
+    out_room_type_id: string;
+  }>) {
+    if (!readyRoomIdSet.has(r.out_id)) continue;
+    const list = freeSwapRoomsByType[r.out_room_type_id] ?? [];
+    list.push({
+      roomId: r.out_id,
+      roomNumber: r.out_room_number,
+      floor: r.out_floor,
+      wing: r.out_wing,
+    });
+    freeSwapRoomsByType[r.out_room_type_id] = list;
+  }
+
+  const stayGuestsByRoom: Record<
+    string,
+    Array<{
+      id: string;
+      reservationRoomId: string;
+      fullName: string;
+      guestKind: "adult" | "child";
+      isPrimary: boolean;
+      isActive: boolean;
+      idType: string | null;
+      idLast4: string | null;
+    }>
+  > = {};
+  if (canSeeStayGuests) {
+    for (const sg of (stayGuestsRes.data ?? []) as Array<{
+      id: string;
+      reservation_room_id: string;
+      full_name: string;
+      guest_kind: "adult" | "child";
+      is_primary: boolean;
+      is_active: boolean;
+      id_type: string | null;
+      id_last4: string | null;
+    }>) {
+      const list = stayGuestsByRoom[sg.reservation_room_id] ?? [];
+      list.push({
+        id: sg.id,
+        reservationRoomId: sg.reservation_room_id,
+        fullName: sg.full_name,
+        guestKind: sg.guest_kind,
+        isPrimary: sg.is_primary,
+        isActive: sg.is_active,
+        idType: sg.id_type,
+        idLast4: sg.id_last4,
+      });
+      stayGuestsByRoom[sg.reservation_room_id] = list;
+    }
+  }
 
   const guest = unwrapSingle(resRow.guests);
   const rooms: ReservationRoomDetail[] = (resRow.reservation_rooms ?? [])
@@ -190,11 +337,17 @@ async function ReservationDetailContent({
       const rt = unwrapSingle(rr.room_types);
       return {
         id: rr.id,
+        roomId: rr.room_id,
+        roomTypeId: rr.room_type_id,
         roomNumber: rm?.room_number ?? "—",
+        roomStatus: rm?.status ?? "available",
         floor: rm?.floor ?? null,
         wing: rm?.wing ?? null,
         roomTypeCode: rt?.code ?? "",
         roomTypeName: rt?.name ?? "Room Type",
+        maxOccupancy: rt?.max_occupancy ?? 6,
+        maxAdults: rt?.max_adults ?? 4,
+        maxChildren: rt?.max_children ?? 2,
         adults: rr.adults,
         children: rr.children,
         currencyCode: rr.currency_code,
@@ -233,6 +386,7 @@ async function ReservationDetailContent({
       fromStatus: h.from_status,
       toStatus: h.to_status,
       reason: h.reason,
+      details: h.details ?? null,
       actorLabel: actor?.full_name?.trim() || actor?.email || "Staff",
       createdAtLabel: formatDateTime12hInZone(
         h.created_at,
@@ -241,10 +395,21 @@ async function ReservationDetailContent({
     };
   });
 
-  const nowMs = getCurrentTimestampMs();
   const isPastArrival = nowMs >= Date.parse(resRow.arrival_at);
+  const isWithinEarlyWindow =
+    nowMs >= Date.parse(resRow.arrival_at) - 12 * 60 * 60 * 1000;
   const isOverdue =
-    resRow.status === "reserved" && nowMs > Date.parse(resRow.departure_at);
+    (resRow.status === "reserved" && nowMs > Date.parse(resRow.departure_at)) ||
+    (resRow.status === "checked_in" &&
+      resRow.due_out_at !== null &&
+      nowMs > Date.parse(resRow.due_out_at));
+  const overstayPreviewMinutes =
+    resRow.status === "checked_in" && resRow.due_out_at
+      ? Math.max(
+          0,
+          Math.floor((nowMs - Date.parse(resRow.due_out_at)) / 60000)
+        )
+      : 0;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:py-10">
@@ -278,6 +443,14 @@ async function ReservationDetailContent({
           >
             Reservations list
           </Link>
+          {canViewDailyRegister(activeRole) ? (
+            <Link
+              href="/reservations/register"
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Daily register
+            </Link>
+          ) : null}
           <Link
             href="/reservations/availability"
             className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
@@ -312,6 +485,30 @@ async function ReservationDetailContent({
             resRow.departure_at,
             activeProperty.timezone
           ),
+          checkedInLabel: resRow.checked_in_at
+            ? formatDateTime12hInZone(
+                resRow.checked_in_at,
+                activeProperty.timezone
+              )
+            : null,
+          dueOutLabel: resRow.due_out_at
+            ? formatDateTime12hInZone(
+                resRow.due_out_at,
+                activeProperty.timezone
+              )
+            : null,
+          checkedOutLabel: resRow.checked_out_at
+            ? formatDateTime12hInZone(
+                resRow.checked_out_at,
+                activeProperty.timezone
+              )
+            : null,
+          checkinOverrideReason: resRow.checkin_override_reason,
+          dueOutOverrideReason: resRow.due_out_override_reason,
+          overstayMinutes: resRow.overstay_minutes,
+          overstayPreviewMinutes,
+          isOverdue,
+          isWithinEarlyWindow,
           specialRequests: resRow.special_requests ?? "",
           internalNotes: resRow.internal_notes ?? "",
           cancellationReason: resRow.cancellation_reason,
@@ -345,8 +542,12 @@ async function ReservationDetailContent({
             : null
         }
         rooms={rooms}
+        freeSwapRoomsByType={canCheckInOut ? freeSwapRoomsByType : {}}
+        stayGuestsByRoom={canSeeStayGuests ? stayGuestsByRoom : null}
         history={history}
         canEdit={canEdit}
+        canCheckInOut={canCheckInOut}
+        canOverride={canOverride}
         canMarkNoShowNow={canEdit && resRow.status === "reserved" && isPastArrival}
         canCancelNow={canEdit && resRow.status === "reserved"}
       />

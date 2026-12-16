@@ -130,6 +130,7 @@ export async function updateHotelSettingsAction(
     dateFormat: formData.get("dateFormat"),
     stayPolicy: formData.get("stayPolicy"),
     turnaroundMinutes: formData.get("turnaroundMinutes"),
+    releaseRoomOnEarlyCheckout: formData.get("releaseRoomOnEarlyCheckout"),
     expectedUpdatedAt: formData.get("expectedUpdatedAt"),
   });
 
@@ -154,6 +155,7 @@ export async function updateHotelSettingsAction(
     date_format: d.dateFormat,
     stay_policy: d.stayPolicy,
     turnaround_minutes: d.turnaroundMinutes,
+    release_room_on_early_checkout: d.releaseRoomOnEarlyCheckout,
   };
 
   if (d.expectedUpdatedAt) {

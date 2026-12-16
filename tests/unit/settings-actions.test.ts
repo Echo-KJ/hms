@@ -122,6 +122,7 @@ describe("Settings Server Actions", () => {
     fd.set("dateFormat", "DD/MM/YYYY");
     fd.set("stayPolicy", "rolling_24h");
     fd.set("turnaroundMinutes", "30");
+    fd.set("releaseRoomOnEarlyCheckout", "on");
     fd.set("expectedUpdatedAt", ts);
 
     const okRes = await updateHotelSettingsAction({ status: "idle" }, fd);
@@ -137,6 +138,7 @@ describe("Settings Server Actions", () => {
       date_format: "DD/MM/YYYY",
       stay_policy: "rolling_24h",
       turnaround_minutes: 30,
+      release_room_on_early_checkout: true,
     });
     expect(eqCalls).toContainEqual(["updated_at", ts]);
     expect(mockRpc).not.toHaveBeenCalled();
@@ -205,6 +207,7 @@ describe("Settings Server Actions", () => {
       date_format: "DD/MM/YYYY",
       stay_policy: "rolling_24h",
       turnaround_minutes: 0,
+      release_room_on_early_checkout: false,
     });
   });
 

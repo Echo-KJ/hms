@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import {
   createGuestInlineAction,
   createReservationAction,
+  createWalkInAndCheckInAction,
   fetchAvailableRoomsAction,
   findGuestsByMobileAction,
   type AvailableRoomItem,
@@ -70,6 +72,8 @@ export function NewReservationForm({
     createReservationAction,
     INITIAL_RES_STATE
   );
+  const [walkInState, submitWalkInAndCheckInAction, isWalkInSubmitting] =
+    useActionState(createWalkInAndCheckInAction, INITIAL_RES_STATE);
   const [guestState, submitInlineGuestAction, isCreatingGuest] = useActionState(
     createGuestInlineAction,
     INITIAL_GUEST_STATE
@@ -77,8 +81,12 @@ export function NewReservationForm({
 
   // Generated once when form mounts so a double-tap reuses the same key
   const [idempotencyKey] = useState<string>(() => crypto.randomUUID());
+  const [checkinIdempotencyKey] = useState<string>(() => crypto.randomUUID());
 
   const [bookingSource, setBookingSource] = useState<"phone" | "walk_in">("phone");
+  const [reserveAndCheckInNow, setReserveAndCheckInNow] = useState(false);
+  const [primaryIdType, setPrimaryIdType] = useState("");
+  const [primaryIdLast4, setPrimaryIdLast4] = useState("");
   const [arrivalDate, setArrivalDate] = useState(initialDate);
   const [arrivalTime, setArrivalTime] = useState(initialTime);
   const [days, setDays] = useState(1);
@@ -164,6 +172,9 @@ export function NewReservationForm({
     });
   }
 
+  const activeSubmitState = reserveAndCheckInNow ? walkInState : resState;
+  const isBusySubmitting = isSubmitting || isWalkInSubmitting;
+
   useEffect(() => {
     if (resState.status === "success" && resState.reservationId) {
       router.push(`/reservations/${resState.reservationId}`);
@@ -171,7 +182,13 @@ export function NewReservationForm({
   }, [resState.status, resState.reservationId, router]);
 
   useEffect(() => {
-    if (resState.status === "error" && resState.conflict) {
+    if (walkInState.status === "success" && walkInState.reservationId) {
+      router.push(`/reservations/${walkInState.reservationId}`);
+    }
+  }, [walkInState.status, walkInState.reservationId, router]);
+
+  useEffect(() => {
+    if (activeSubmitState.status === "error" && activeSubmitState.conflict) {
       startRoomsTransition(async () => {
         const result = await fetchAvailableRoomsAction({
           arrivalDate,
@@ -192,14 +209,16 @@ export function NewReservationForm({
         }
       });
     }
-  }, [resState, arrivalDate, arrivalTime, days]);
+  }, [activeSubmitState, arrivalDate, arrivalTime, days]);
 
   // Auto-select newly created guest cleanly when inline creation succeeds
   const activeSelectedGuest = guestState.createdGuest ?? selectedGuest;
 
   function handleSelectBookingSource(src: "phone" | "walk_in") {
     setBookingSource(src);
-    if (src === "walk_in") {
+    if (src === "phone") {
+      setReserveAndCheckInNow(false);
+    } else {
       const freshLocal = utcIsoToLocalDateAndTime(
         new Date().toISOString(),
         timezone
@@ -905,10 +924,19 @@ export function NewReservationForm({
 
       {/* Step 4: Rate Preview & Confirm Submission */}
       <form
-        action={submitReservationAction}
+        action={
+          reserveAndCheckInNow
+            ? submitWalkInAndCheckInAction
+            : submitReservationAction
+        }
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 space-y-4"
       >
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+        <input
+          type="hidden"
+          name="checkinIdempotencyKey"
+          value={checkinIdempotencyKey}
+        />
         <input type="hidden" name="guestId" value={activeSelectedGuest?.id ?? ""} />
         <input type="hidden" name="bookingSource" value={bookingSource} />
         <input type="hidden" name="arrivalDate" value={arrivalDate} />
@@ -994,12 +1022,101 @@ export function NewReservationForm({
           </div>
         </div>
 
-        {resState.status === "error" && resState.message ? (
+        {bookingSource === "walk_in" ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={reserveAndCheckInNow}
+                onChange={(e) => setReserveAndCheckInNow(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+              />
+              <div>
+                <span className="text-sm font-medium text-slate-900">
+                  Reserve and check in now
+                </span>
+                <p className="text-xs text-slate-600">
+                  Saves the walk-in booking and immediately checks the guest in using two separate idempotency keys.
+                </p>
+              </div>
+            </label>
+
+            {reserveAndCheckInNow ? (
+              <div className="grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="walkinPrimaryIdType"
+                    className="block text-xs font-medium text-slate-700"
+                  >
+                    Primary guest ID type
+                  </label>
+                  <select
+                    id="walkinPrimaryIdType"
+                    name="primaryIdType"
+                    value={primaryIdType}
+                    onChange={(e) => setPrimaryIdType(e.target.value)}
+                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                  >
+                    <option value="">Use ID already on file / select...</option>
+                    {GUEST_ID_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {ID_TYPE_LABELS[t]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="walkinPrimaryIdLast4"
+                    className="block text-xs font-medium text-slate-700"
+                  >
+                    Last 4 digits/chars only (last 4 only, never type the full number)
+                  </label>
+                  <input
+                    id="walkinPrimaryIdLast4"
+                    name="primaryIdLast4"
+                    type="text"
+                    maxLength={4}
+                    value={primaryIdLast4}
+                    onChange={(e) => setPrimaryIdLast4(e.target.value)}
+                    placeholder="e.g. 4821"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900"
+                  />
+                </div>
+                {selectedRoomDetails.length > 1 ? (
+                  <p className="sm:col-span-2 text-xs text-amber-800">
+                    Multi-room booking selected: if companion adult names are needed per room, finish check-in from the booking detail page after Step 1 saves.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">
+            Need immediate check-in? Switch Booking Source to &ldquo;Walk-in&rdquo; above to enable &ldquo;Reserve and check in now&rdquo;.
+          </p>
+        )}
+
+        {activeSubmitState.status === "error" && activeSubmitState.message ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+            className={`rounded-lg border px-3.5 py-3 text-sm ${
+              activeSubmitState.partialSuccess
+                ? "border-amber-300 bg-amber-50 text-amber-950"
+                : "border-red-200 bg-red-50 text-red-700"
+            }`}
           >
-            {resState.message}
+            <p>{activeSubmitState.message}</p>
+            {activeSubmitState.partialSuccess && activeSubmitState.reservationId ? (
+              <div className="mt-2">
+                <Link
+                  href={`/reservations/${activeSubmitState.reservationId}#check-in`}
+                  className="inline-flex min-h-11 items-center rounded-lg bg-amber-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-800"
+                >
+                  Open {activeSubmitState.reservationCode ?? "reservation"} to finish check-in
+                </Link>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -1007,13 +1124,20 @@ export function NewReservationForm({
           <button
             type="submit"
             disabled={
-              isSubmitting ||
+              isBusySubmitting ||
               !activeSelectedGuest ||
-              selectedRoomDetails.length === 0
+              selectedRoomDetails.length === 0 ||
+              Boolean(walkInState.partialSuccess)
             }
             className="min-h-11 rounded-lg bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSubmitting ? "Creating reservation..." : "Confirm reservation"}
+            {isBusySubmitting
+              ? reserveAndCheckInNow
+                ? "Reserving & checking in..."
+                : "Creating reservation..."
+              : reserveAndCheckInNow
+                ? "Reserve & check in now"
+                : "Confirm reservation"}
           </button>
         </div>
       </form>

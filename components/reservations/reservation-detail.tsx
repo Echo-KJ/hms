@@ -3,10 +3,19 @@
 import { useActionState, useState } from "react";
 import {
   cancelReservationAction,
+  checkOutReservationAction,
   markNoShowAction,
   updateReservationNotesAction,
   type ReservationActionState,
 } from "@/app/reservations/actions";
+import {
+  CheckInPanel,
+  type SwapCandidateRoom,
+} from "@/components/reservations/check-in-panel";
+import {
+  StayGuestsSection,
+  type StayGuestRowItem,
+} from "@/components/reservations/stay-guests-editor";
 import {
   computeRoomChargePaise,
   formatPaiseBeforeTax,
@@ -14,11 +23,17 @@ import {
 
 export interface ReservationRoomDetail {
   id: string;
+  roomId: string;
+  roomTypeId: string;
   roomNumber: string;
+  roomStatus: string;
   floor: string | null;
   wing: string | null;
   roomTypeCode: string;
   roomTypeName: string;
+  maxOccupancy: number;
+  maxAdults: number;
+  maxChildren: number;
   adults: number;
   children: number;
   currencyCode: string;
@@ -34,6 +49,7 @@ export interface ReservationHistoryItem {
   fromStatus: string | null;
   toStatus: string | null;
   reason: string | null;
+  details: Record<string, unknown> | null;
   actorLabel: string;
   createdAtLabel: string;
 }
@@ -45,8 +61,12 @@ export function ReservationDetailView({
   guest,
   guestIdentities,
   rooms,
+  freeSwapRoomsByType,
+  stayGuestsByRoom,
   history,
   canEdit,
+  canCheckInOut,
+  canOverride,
   canMarkNoShowNow,
   canCancelNow,
 }: {
@@ -60,6 +80,15 @@ export function ReservationDetailView({
     days: number;
     arrivalLabel: string;
     departureLabel: string;
+    checkedInLabel: string | null;
+    dueOutLabel: string | null;
+    checkedOutLabel: string | null;
+    checkinOverrideReason: string | null;
+    dueOutOverrideReason: string | null;
+    overstayMinutes: number | null;
+    overstayPreviewMinutes: number;
+    isOverdue: boolean;
+    isWithinEarlyWindow: boolean;
     specialRequests: string;
     internalNotes: string;
     cancellationReason: string | null;
@@ -81,8 +110,12 @@ export function ReservationDetailView({
     idLast4: string;
   }> | null;
   rooms: ReservationRoomDetail[];
+  freeSwapRoomsByType: Record<string, SwapCandidateRoom[]>;
+  stayGuestsByRoom: Record<string, StayGuestRowItem[]> | null;
   history: ReservationHistoryItem[];
   canEdit: boolean;
+  canCheckInOut: boolean;
+  canOverride: boolean;
   canMarkNoShowNow: boolean;
   canCancelNow: boolean;
 }) {
@@ -98,9 +131,16 @@ export function ReservationDetailView({
     markNoShowAction,
     INITIAL_STATE
   );
+  const [checkOutState, checkOutAction, checkOutPending] = useActionState(
+    checkOutReservationAction,
+    INITIAL_STATE
+  );
+
+  const [checkOutIdempotencyKey] = useState<string>(() => crypto.randomUUID());
 
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showNoShowDialog, setShowNoShowDialog] = useState(false);
+  const [showCheckOutDialog, setShowCheckOutDialog] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -120,31 +160,90 @@ export function ReservationDetailView({
           {noShowState.message}
         </div>
       ) : null}
+      {checkOutState.status === "success" && checkOutState.message ? (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          {checkOutState.message}
+        </div>
+      ) : null}
       {/* Guest & Stay Summary */}
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Stay Window &amp; Policy
-          </h2>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Arrival</dt>
-              <dd className="text-right font-medium text-slate-900">
-                {reservation.arrivalLabel}
-              </dd>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Stay Window (Planned vs Actual)
+            </h2>
+            {reservation.isOverdue ? (
+              <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                Overdue
+              </span>
+            ) : null}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
+              <p className="font-semibold uppercase tracking-wide text-slate-600">
+                Planned
+              </p>
+              <p className="text-slate-700">
+                <span className="text-slate-500">Arrival:</span>{" "}
+                <span className="font-medium text-slate-900">
+                  {reservation.arrivalLabel}
+                </span>
+              </p>
+              <p className="text-slate-700">
+                <span className="text-slate-500">Departure:</span>{" "}
+                <span className="font-medium text-slate-900">
+                  {reservation.departureLabel}
+                </span>
+              </p>
+              <p className="text-slate-700">
+                <span className="text-slate-500">Length:</span>{" "}
+                <span className="font-medium text-slate-900">
+                  {reservation.days} day{reservation.days === 1 ? "" : "s"} (rolling 24h)
+                </span>
+              </p>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Departure</dt>
-              <dd className="text-right font-medium text-slate-900">
-                {reservation.departureLabel}
-              </dd>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
+              <p className="font-semibold uppercase tracking-wide text-slate-600">
+                Actual
+              </p>
+              <p className="text-slate-700">
+                <span className="text-slate-500">Checked in:</span>{" "}
+                <span className="font-medium text-slate-900">
+                  {reservation.checkedInLabel ?? "Not checked in yet"}
+                </span>
+              </p>
+              <p className="text-slate-700">
+                <span className="text-slate-500">Due out:</span>{" "}
+                <span className="font-medium text-slate-900">
+                  {reservation.dueOutLabel ?? "—"}
+                </span>
+              </p>
+              <p className="text-slate-700">
+                <span className="text-slate-500">Checked out:</span>{" "}
+                <span className="font-medium text-slate-900">
+                  {reservation.checkedOutLabel ?? "—"}
+                </span>
+              </p>
+              {reservation.overstayMinutes !== null &&
+              reservation.overstayMinutes > 0 ? (
+                <p className="font-semibold text-amber-800">
+                  Overstay: {reservation.overstayMinutes} min (billing in Phase 3)
+                </p>
+              ) : reservation.status === "checked_in" &&
+                reservation.overstayPreviewMinutes > 0 ? (
+                <p className="font-semibold text-red-700">
+                  Overdue now by {reservation.overstayPreviewMinutes} min
+                </p>
+              ) : null}
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-slate-500">Length</dt>
-              <dd className="text-right font-medium text-slate-900">
-                {reservation.days} day{reservation.days === 1 ? "" : "s"} (rolling 24h)
-              </dd>
-            </div>
+          </div>
+
+          <dl className="space-y-1.5 border-t border-slate-100 pt-3 text-xs">
             <div className="flex justify-between gap-2">
               <dt className="text-slate-500">Source</dt>
               <dd className="text-right font-medium text-slate-900">
@@ -158,6 +257,23 @@ export function ReservationDetailView({
               </dd>
             </div>
           </dl>
+
+          {reservation.checkinOverrideReason || reservation.dueOutOverrideReason ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 space-y-1">
+              {reservation.checkinOverrideReason ? (
+                <p>
+                  <span className="font-semibold">Check-in override:</span>{" "}
+                  {reservation.checkinOverrideReason}
+                </p>
+              ) : null}
+              {reservation.dueOutOverrideReason ? (
+                <p>
+                  <span className="font-semibold">Due-out override:</span>{" "}
+                  {reservation.dueOutOverrideReason}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {reservation.cancellationReason ? (
             <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
@@ -298,7 +414,57 @@ export function ReservationDetailView({
         </div>
       </section>
 
-      {/* Cancel / No-Show Controls & Notes (Hidden for accounting) */}
+      {/* Check-In Panel (reserved -> checked_in) */}
+      {canCheckInOut && reservation.status === "reserved" ? (
+        <CheckInPanel
+          reservationId={reservation.id}
+          primaryGuestName={guest.fullName}
+          initialIdentity={
+            guestIdentities && guestIdentities.length > 0
+              ? {
+                  idType: guestIdentities[0].idType,
+                  idLast4: guestIdentities[0].idLast4,
+                }
+              : null
+          }
+          rooms={rooms.map((r) => ({
+            reservationRoomId: r.id,
+            originalRoomId: r.roomId,
+            roomTypeId: r.roomTypeId,
+            roomNumber: r.roomNumber,
+            roomStatus: r.roomStatus,
+            roomTypeCode: r.roomTypeCode,
+            roomTypeName: r.roomTypeName,
+            maxOccupancy: r.maxOccupancy,
+            maxAdults: r.maxAdults,
+            maxChildren: r.maxChildren,
+            adults: r.adults,
+            children: r.children,
+          }))}
+          freeSwapRoomsByType={freeSwapRoomsByType}
+          canOverride={canOverride}
+          isWithinEarlyWindow={reservation.isWithinEarlyWindow}
+        />
+      ) : null}
+
+      {/* Stay Guest Editor / Frozen Register (never fetched or shown for accounting) */}
+      {stayGuestsByRoom !== null &&
+      (reservation.status === "checked_in" ||
+        reservation.status === "checked_out") ? (
+        <StayGuestsSection
+          reservationId={reservation.id}
+          rooms={rooms.map((r) => ({
+            id: r.id,
+            roomNumber: r.roomNumber,
+            roomTypeCode: r.roomTypeCode,
+          }))}
+          stayGuestsByRoom={stayGuestsByRoom}
+          canEdit={canCheckInOut}
+          isCheckedIn={reservation.status === "checked_in"}
+        />
+      ) : null}
+
+      {/* Cancel / Check-out / No-Show Controls & Notes (Hidden for accounting) */}
       {canEdit ? (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -314,6 +480,16 @@ export function ReservationDetailView({
             </div>
 
             <div className="flex flex-wrap gap-2.5">
+              {canCheckInOut && reservation.status === "checked_in" ? (
+                <button
+                  id="check-out"
+                  type="button"
+                  onClick={() => setShowCheckOutDialog(true)}
+                  className="min-h-11 rounded-lg bg-sky-900 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
+                >
+                  Check out guest
+                </button>
+              ) : null}
               {canMarkNoShowNow ? (
                 <button
                   type="button"
@@ -435,6 +611,24 @@ export function ReservationDetailView({
                     {h.eventType.replace("_", " ")}
                     {h.toStatus ? ` → ${h.toStatus.replace("_", " ")}` : ""}
                   </p>
+                  {h.eventType === "room_changed" &&
+                  h.details &&
+                  (typeof h.details.previous_room_number === "string" ||
+                    typeof h.details.previous_room_id === "string") ? (
+                    <p className="mt-0.5 text-xs text-slate-700">
+                      Room changed:{" "}
+                      {String(
+                        h.details.previous_room_number ??
+                          h.details.previous_room_id
+                      )}{" "}
+                      →{" "}
+                      {String(
+                        h.details.new_room_number ??
+                          h.details.new_room_id ??
+                          ""
+                      )}
+                    </p>
+                  ) : null}
                   {h.reason ? (
                     <p className="mt-0.5 text-xs text-slate-700">{h.reason}</p>
                   ) : null}
@@ -506,6 +700,80 @@ export function ReservationDetailView({
                   className="min-h-11 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
                 >
                   {cancelPending ? "Cancelling..." : "Confirm cancel"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* In-Page Check-Out Dialog */}
+      {showCheckOutDialog && checkOutState.status !== "success" ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4">
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">
+                Check Out {reservation.reservationCode}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                Server check-out time will be recorded now, stay guests will be locked, and assigned rooms will move to <span className="font-semibold">dirty</span> for housekeeping.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 space-y-1">
+              <p>
+                <span className="text-slate-500">Checked in:</span>{" "}
+                {reservation.checkedInLabel ?? "—"}
+              </p>
+              <p>
+                <span className="text-slate-500">Due out:</span>{" "}
+                {reservation.dueOutLabel ?? "—"}
+              </p>
+              <p
+                className={
+                  reservation.overstayPreviewMinutes > 0
+                    ? "font-semibold text-amber-800"
+                    : "font-medium text-slate-700"
+                }
+              >
+                {reservation.overstayPreviewMinutes > 0
+                  ? `Overstay preview: ${reservation.overstayPreviewMinutes} minutes past due-out (billing comes in Phase 3)`
+                  : "Overstay preview: 0 minutes past due-out (billing comes in Phase 3)"}
+              </p>
+            </div>
+
+            <form action={checkOutAction} className="space-y-3">
+              <input type="hidden" name="reservationId" value={reservation.id} />
+              <input
+                type="hidden"
+                name="idempotencyKey"
+                value={checkOutIdempotencyKey}
+              />
+
+              {checkOutState.status === "error" && checkOutState.message ? (
+                <p role="alert" className="text-xs text-red-600">
+                  {checkOutState.message}
+                </p>
+              ) : null}
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCheckOutDialog(false)}
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={checkOutPending}
+                  className="min-h-11 rounded-lg bg-sky-900 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+                >
+                  {checkOutPending ? "Checking out..." : "Confirm check-out"}
                 </button>
               </div>
             </form>

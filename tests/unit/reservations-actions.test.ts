@@ -173,6 +173,30 @@ describe("Phase 2b-1 Reservation Server Actions", () => {
         new FormData()
       );
       expect(notesRes.status).toBe("error");
+
+      const checkInRes = await actions.checkInReservationAction(
+        { status: "idle" },
+        new FormData()
+      );
+      expect(checkInRes.status).toBe("error");
+
+      const walkInRes = await actions.createWalkInAndCheckInAction(
+        { status: "idle" },
+        new FormData()
+      );
+      expect(walkInRes.status).toBe("error");
+
+      const stayGuestsRes = await actions.updateStayGuestsAction(
+        { status: "idle" },
+        new FormData()
+      );
+      expect(stayGuestsRes.status).toBe("error");
+
+      const checkOutRes = await actions.checkOutReservationAction(
+        { status: "idle" },
+        new FormData()
+      );
+      expect(checkOutRes.status).toBe("error");
     }
 
     expect(mockFrom).not.toHaveBeenCalled();
@@ -316,5 +340,217 @@ describe("Phase 2b-1 Reservation Server Actions", () => {
       "mobile",
       "%98765%"
     );
+  });
+
+  it("checkInReservationAction blocks non-manager override flags before calling RPC", async () => {
+    const { checkInReservationAction } = await import(
+      "@/app/reservations/actions"
+    );
+    const fd = new FormData();
+    fd.set("reservationId", RES_ID);
+    fd.set("idempotencyKey", "ci-key-00000000-0000-4000-8000-000000000001");
+    fd.set("allowDirtyOverride", "true");
+    fd.set("overrideReason", "Guest waiting");
+    fd.set("roomAssignmentsJson", "[]");
+
+    const res = await checkInReservationAction({ status: "idle" }, fd);
+    expect(res.status).toBe("error");
+    expect(res.message).toContain("Owner, Org Admin, or Property Manager");
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("checkInReservationAction calls check_in_reservation RPC, maps 23P01 conflict, and handles replay", async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: {
+        code: "23P01",
+        message: "Room is occupied by overdue stay RES12345",
+      },
+    });
+
+    const { checkInReservationAction } = await import(
+      "@/app/reservations/actions"
+    );
+    const fd = new FormData();
+    fd.set("reservationId", RES_ID);
+    fd.set("idempotencyKey", "ci-key-00000000-0000-4000-8000-000000000002");
+    fd.set("primaryIdType", "aadhaar");
+    fd.set("primaryIdLast4", "4821");
+    fd.set(
+      "roomAssignmentsJson",
+      JSON.stringify([
+        {
+          reservationRoomId: "00000000-0000-4000-8000-000000000005",
+          adults: 1,
+          children: 0,
+          stayGuests: [
+            {
+              fullName: "Meera Nair",
+              guestKind: "adult",
+              isPrimary: true,
+              isActive: true,
+              idType: "aadhaar",
+              idLast4: "4821",
+            },
+          ],
+        },
+      ])
+    );
+
+    const conflict = await checkInReservationAction({ status: "idle" }, fd);
+    expect(conflict.status).toBe("error");
+    expect(conflict.conflict).toBe(true);
+
+    mockRpc.mockResolvedValueOnce({
+      data: [{ out_was_replay: true }],
+      error: null,
+    });
+    const ok = await checkInReservationAction({ status: "idle" }, fd);
+    expect(ok).toEqual({
+      status: "success",
+      message: "Check-in was already recorded.",
+      reservationId: RES_ID,
+      wasReplay: true,
+    });
+    expect(mockRpc).toHaveBeenLastCalledWith(
+      "check_in_reservation",
+      expect.objectContaining({
+        _reservation_id: RES_ID,
+        _primary_id_type: "aadhaar",
+        _primary_id_last4: "4821",
+      })
+    );
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/rooms");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/reservations/register");
+  });
+
+  it("createWalkInAndCheckInAction requires distinct keys and returns partialSuccess if Step 2 fails", async () => {
+    const { createWalkInAndCheckInAction } = await import(
+      "@/app/reservations/actions"
+    );
+    const fd = new FormData();
+    fd.set("guestId", GUEST_ID);
+    fd.set("bookingSource", "walk_in");
+    fd.set("arrivalDate", "2026-12-20");
+    fd.set("arrivalTime", "15:00");
+    fd.set("days", "1");
+    fd.set(
+      "roomsJson",
+      JSON.stringify([{ roomId: ROOM_ID, adults: 1, children: 0 }])
+    );
+    fd.set("idempotencyKey", "walk-key-00000000-0000-4000-8000-000000000001");
+    fd.set(
+      "checkinIdempotencyKey",
+      "walk-key-00000000-0000-4000-8000-000000000001"
+    );
+
+    const dupKeyRes = await createWalkInAndCheckInAction({ status: "idle" }, fd);
+    expect(dupKeyRes.status).toBe("error");
+    expect(dupKeyRes.message).toContain("distinct check-in submission key");
+    expect(mockRpc).not.toHaveBeenCalled();
+
+    fd.set(
+      "checkinIdempotencyKey",
+      "walk-key-00000000-0000-4000-8000-000000000002"
+    );
+    mockRpc
+      .mockResolvedValueOnce({
+        data: [
+          {
+            out_reservation_id: RES_ID,
+            out_reservation_code: "WALK2345",
+          },
+        ],
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: null,
+        error: { code: "P0001", message: "Primary guest ID required" },
+      });
+
+    const partial = await createWalkInAndCheckInAction({ status: "idle" }, fd);
+    expect(partial.status).toBe("error");
+    expect(partial.partialSuccess).toBe(true);
+    expect(partial.reservationId).toBe(RES_ID);
+    expect(partial.reservationCode).toBe("WALK2345");
+    expect(partial.message).toContain("Reservation WALK2345 is saved");
+  });
+
+  it("updateStayGuestsAction preserves omitted ID keys and passes explicit null when clearing", async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: null });
+    const { updateStayGuestsAction } = await import(
+      "@/app/reservations/actions"
+    );
+    const fd = new FormData();
+    fd.set("reservationId", RES_ID);
+    fd.set("reservationRoomId", "00000000-0000-4000-8000-000000000005");
+    fd.set(
+      "guestsJson",
+      JSON.stringify([
+        {
+          id: "00000000-0000-4000-8000-000000000006",
+          fullName: "Meera Nair",
+          guestKind: "adult",
+          isActive: true,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000007",
+          fullName: "Ravi Nair",
+          guestKind: "adult",
+          isActive: true,
+          idType: null,
+          idLast4: null,
+        },
+      ])
+    );
+
+    const res = await updateStayGuestsAction({ status: "idle" }, fd);
+    expect(res.status).toBe("success");
+    expect(mockRpc).toHaveBeenCalledWith("update_stay_guests", {
+      _reservation_room_id: "00000000-0000-4000-8000-000000000005",
+      _guests: [
+        {
+          id: "00000000-0000-4000-8000-000000000006",
+          full_name: "Meera Nair",
+          guest_kind: "adult",
+          is_active: true,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000007",
+          full_name: "Ravi Nair",
+          guest_kind: "adult",
+          is_active: true,
+          id_type: null,
+          id_last4: null,
+        },
+      ],
+      _note: null,
+    });
+  });
+
+  it("checkOutReservationAction calls check_out_reservation and reports overstay minutes", async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: [{ out_overstay_minutes: 45, out_was_replay: false }],
+      error: null,
+    });
+
+    const { checkOutReservationAction } = await import(
+      "@/app/reservations/actions"
+    );
+    const fd = new FormData();
+    fd.set("reservationId", RES_ID);
+    fd.set("idempotencyKey", "co-key-00000000-0000-4000-8000-000000000001");
+
+    const res = await checkOutReservationAction({ status: "idle" }, fd);
+    expect(res).toEqual({
+      status: "success",
+      message:
+        "Guest checked out. Rooms marked dirty for housekeeping. Overstay recorded: 45 min (billing comes in Phase 3).",
+      reservationId: RES_ID,
+      overstayMinutes: 45,
+      wasReplay: false,
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/rooms");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/reservations/register");
   });
 });
