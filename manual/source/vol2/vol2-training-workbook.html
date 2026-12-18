@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hotel Management System — Volume 2: Training Workbook</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 20mm;
+      @bottom-center {
+        content: "Vol 2 - " string(chaptitle) " - Page " counter(page) " of " counter(pages);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #000000;
+      }
+    }
+    @page :first {
+      @bottom-center {
+        content: none;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+      color: #000000;
+      background: #ffffff;
+    }
+    h1 {
+      string-set: chaptitle content();
+      font-size: 18pt;
+      line-height: 1.25;
+      margin: 0 0 10pt 0;
+      padding-bottom: 4pt;
+      border-bottom: 1.5pt solid #000000;
+      break-before: page;
+      page-break-before: always;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h1.cover-title {
+      break-before: avoid;
+      page-break-before: avoid;
+      font-size: 22pt;
+      margin-top: 24mm;
+      margin-bottom: 14pt;
+    }
+    h2 {
+      font-size: 13pt;
+      line-height: 1.3;
+      margin: 14pt 0 6pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11.5pt;
+      line-height: 1.3;
+      margin: 10pt 0 4pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    p {
+      margin: 0 0 7pt 0;
+      orphans: 3;
+      widows: 3;
+    }
+    ul, ol {
+      margin: 0 0 8pt 0;
+      padding-left: 18pt;
+    }
+    li {
+      margin-bottom: 3pt;
+    }
+    code, pre {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    code {
+      font-size: 9.5pt;
+    }
+    pre {
+      font-size: 8.5pt;
+      line-height: 1.35;
+      border: 0.75pt solid #000000;
+      padding: 6pt 8pt;
+      margin: 6pt 0 10pt 0;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6pt 0 10pt 0;
+      font-size: 9.5pt;
+      line-height: 1.35;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 0.75pt solid #000000;
+      padding: 4pt 6pt;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background-color: #eeeeee;
+      font-weight: 700;
+    }
+    table.check-box {
+      border: 1pt solid #000000;
+    }
+    table.check-box td {
+      padding: 8pt 10pt;
+      background: #ffffff;
+    }
+    table.check-box ol {
+      margin: 0;
+      padding-left: 16pt;
+    }
+    table.notes-table {
+      border-collapse: collapse;
+    }
+    table.notes-table td {
+      border: none;
+      border-bottom: 0.75pt solid #000000;
+      height: 7.5mm;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+<h1 class="cover-title">Hotel Management System — Training Workbook</h1>
+<p><strong>Volume 2: Training Workbook</strong></p>
+<p><strong>Sample project:</strong> Hotel Management System (Operations, Testing, Demos &amp; Study Plan)</p>
+<p><strong>Audience:</strong> Student developer and pilot trainer (B.Com background, plain language)</p>
+<p><strong>Generation date:</strong> 2026-12-17</p>
+<p><strong>Repository head verified:</strong> Commit <code>ca7c902</code> <strong>[VERIFIED]</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Evidence Tag</th>
+      <th>What It Means in This Workbook</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>[VERIFIED]</code></td>
+      <td>Code path, form button label, schema, or error message confirmed in repo source files or unit/RLS code.</td>
+    </tr>
+    <tr>
+      <td><code>[NOT VERIFIED IN BROWSER]</code></td>
+      <td>Live click sequence in a real browser against <code>hms-dev</code> (no automated Playwright browser tests exist yet).</td>
+    </tr>
+    <tr>
+      <td><code>[REPORTED]</code></td>
+      <td>Quoted from earlier verified test/build sessions (dated inline).</td>
+    </tr>
+  </tbody>
+</table>
+<p><strong>Legal and tax disclaimer:</strong> No law, GST rate, tax rule, or government/police register rule is stated here. Wherever tax invoices, GST, or guest registers arise, <em>confirm with the hotel and a CA or lawyer.</em></p>
+
+<h1>How to Use This Workbook and Print It</h1>
+<h2>How to Practice Without Breaking Anything</h2>
+<p>Use Volume 2 beside a test browser signed into your <code>hms-dev</code> workspace using <strong>sample data only</strong> (such as <em>Sample Hotel</em>, <em>Guest A</em>, sample mobile <code>9000000001</code>, and sample last-4 digits <code>0001</code>). Never enter real guests, real phone numbers, or real government ID numbers while learning or demoing <strong>[VERIFIED: privacy rule]</strong>.</p>
+<p>Every browser walkthrough in Chapter 2 is marked <code>[NOT VERIFIED IN BROWSER]</code> because unit and RLS tests do not click real browsers yet. Checking them off on paper helps you validate the live app systematically.</p>
+
+<h2>Recommended Print Settings</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Setting</th>
+      <th>Choice</th>
+      <th>Note</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Paper size &amp; layout</td><td>A4 Portrait, Double-sided (flip on long edge)</td><td>Each chapter starts on a fresh page; study sessions fit cleanly on paper.</td></tr>
+    <tr><td>Color mode</td><td>Black and white / Grayscale</td><td>Headers use <code>#eeeeee</code> light grey with thin black borders.</td></tr>
+    <tr><td>Margins &amp; Chrome options</td><td>Margins: Default; Headers and footers: OFF; Background graphics: OFF</td><td>Open <code>manual/source/vol2/vol2-training-workbook.html</code>, press <code>Ctrl+P</code>, Save as PDF to <code>manual/pdf/Vol2-Training-Workbook.pdf</code>.</td></tr>
+  </tbody>
+</table>
+
+<h1>Table of Contents</h1>
+<table>
+  <thead>
+    <tr>
+      <th>Chapter</th>
+      <th>Title &amp; Sections Covered</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Chapter 1</td>
+      <td><strong>Hotel Operations Through Our Software</strong> — Universal hotel concepts, hotel-configurable policies, and all 18 operational areas (supported vs. missing)</td>
+    </tr>
+    <tr>
+      <td>Chapter 2</td>
+      <td><strong>Hands-On Tests (Sample Data Only)</strong> — 16 step-by-step browser scenarios covering all 6 roles, concurrency, register printing, and troubleshooting</td>
+    </tr>
+    <tr>
+      <td>Chapter 3</td>
+      <td><strong>Demo Scripts &amp; Staff Conversations</strong> — Plain-words product pitch, Owner/Receptionist/Housekeeping/daily demos, honest limits, and dialogues</td>
+    </tr>
+    <tr>
+      <td>Chapter 4</td>
+      <td><strong>FAQ, Common Staff Mistakes &amp; Troubleshooting Table</strong> — Frequent front-desk/housekeeping mistakes and Symptom-to-Fix diagnostic matrix</td>
+    </tr>
+    <tr>
+      <td>Chapter 5</td>
+      <td><strong>12-Session Study Plan (30 Minutes Each)</strong> — 20m learn / 5m break / 5m recall per session, culminating in a Practical Exam + Answer Key</td>
+    </tr>
+  </tbody>
+</table>
+<h1>1. Hotel Operations Through Our Software</h1>
+
+<h2>1.1 Universal Operations vs. Configurable Hotel Policies</h2>
+<p>Every hotel performs the same core operations: defining rooms, checking whether a room is free, booking stays, registering guests, handing over clean rooms, and collecting payment <strong>[VERIFIED: domain model in <code>0004</code>–<code>0006</code>]</strong>. However, business rules vary from property to property, so our software stores policy fields per property rather than hardcoding one hotel's habits <strong>[VERIFIED: <code>AGENTS.md</code>]</strong>.</p>
+<p>Policies each hotel must configure before daily use: property <code>timezone</code> and <code>currency_code</code> at onboarding (locked after creation, <code>0003</code>); check-in/out reference times, <code>cancellation_cutoff_hours</code>, invoice/receipt prefixes, <code>date_format</code>, <code>turnaround_minutes</code> (0–240), <code>release_room_on_early_checkout</code>, and optional GSTIN on <code>/settings</code>; plus room-type capacities and rupee rates on <code>/rooms/types</code> <strong>[VERIFIED: <code>app/settings/page.tsx</code>, <code>app/rooms/types/page.tsx</code>]</strong>.</p>
+
+<h2>1.2 All 18 Hotel Operations Mapped to Current Code</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Operation</th>
+      <th>What It Means &amp; Why Hotels Need It</th>
+      <th>How Our Software Handles It &amp; Current Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Room Inventory</strong></td>
+      <td>The master list of physical rooms (number, floor, wing) so staff never invent or lose track of rooms.</td>
+      <td><strong>Supported:</strong> <code>rooms</code> table (<code>0004</code>), single + <code>bulk_create_rooms</code> (1–100 rooms/tx) on <code>/rooms</code>. Soft-retired via <code>is_active = false</code> (retired numbers cannot be reused). <strong>Missing:</strong> Bed configuration/connecting-room pairs (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>2. Room Types</strong></td>
+      <td>Categories (e.g., Standard, Deluxe) holding base prices and adult/child capacity caps.</td>
+      <td><strong>Supported:</strong> <code>room_types</code> (<code>0004</code>) on <code>/rooms/types</code> storing integer paise rates and up to 30 amenities. Cannot deactivate while active rooms reference it. <strong>Missing:</strong> Seasonal weekend/weekday rate calendars and extra-bed inventory (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/rooms/types/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>3. Availability</strong></td>
+      <td>Knowing which rooms are truly free over a chosen date/time window without double-selling.</td>
+      <td><strong>Supported:</strong> <code>list_available_rooms</code> RPC (<code>0006</code>) and 7/14-day grid at <code>/reservations/availability</code> checking active <code>room_allocations</code> + turnaround + overdue stays. <strong>Missing:</strong> Room-type-only unallocated pool booking and OTA channel sync (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>4. Reservations</strong></td>
+      <td>Advance phone bookings locking a room and quoting a clear price before arrival.</td>
+      <td><strong>Supported:</strong> <code>/reservations/new</code> -&gt; <code>create_reservation</code> RPC (<code>0006</code>) assigns a specific room, creates 8-char code, snapshots rates into <code>reservation_rooms</code>, blocks concurrent overlaps (<code>23P01</code>). <strong>Missing:</strong> Slice 2b-2 price overrides and date/length edits (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>5. Walk-Ins</strong></td>
+      <td>Guest A arrives at reception without an advance booking wanting a room right away.</td>
+      <td><strong>Supported:</strong> <em>Walk-in</em> mode on <code>/reservations/new</code> defaults arrival to now; <em>Reserve and check in now</em> runs <code>createWalkInAndCheckInAction</code> with two idempotency keys (<code>app/reservations/actions.ts</code>). <strong>Missing:</strong> Advance deposit collection at walk-in (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/reservations/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>6. Guest Registration</strong></td>
+      <td>Recording guest name, mobile, accompanying adults/children, and ID details for hotel records.</td>
+      <td><strong>Supported:</strong> <code>guests</code> (non-unique mobile), <code>guest_identities</code>, <code>stay_guests</code>, and A4 print sheet at <code>/reservations/register</code> storing <strong>ID type + last 4 only</strong> (no full IDs/photos). <em>Confirm with the hotel and a CA or lawyer</em> before relying on printed registers. <strong>Missing:</strong> Digital signature capture (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>7. Check-In</strong></td>
+      <td>Handing keys to Guest A and starting the real stay clock when they physically arrive.</td>
+      <td><strong>Supported:</strong> <code>check_in_reservation</code> (<code>0006</code>) records server <code>checked_in_at := now()</code>, computes rolling 24h <code>due_out_at</code>, verifies room is <code>available</code> and primary ID exists, writes <code>stay_guests</code>. <strong>Missing:</strong> Undo accidental check-in (Slice 2c-2, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>8. Room Change at Check-In</strong></td>
+      <td>Giving Guest A Room 102 instead of 101 at arrival because 101 is not ready.</td>
+      <td><strong>Supported (same type only):</strong> <code>CheckInPanel</code> lists free, physically <code>available</code> rooms of the same <code>room_type_id</code>; <code>check_in_reservation</code> logs <code>room_changed</code> history. <strong>Missing:</strong> Mid-stay room move or cross-type upgrade/downgrade (Slice 2c-2, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code> line 1768]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>9. Early Check-In</strong></td>
+      <td>Guest A arrives earlier than the reserved arrival time.</td>
+      <td><strong>Supported:</strong> Within 12 hours before <code>arrival_at</code>, receptionists check in normally; &gt;12 hours early requires <code>owner</code>/<code>org_admin</code>/<code>property_manager</code> override + reason (<code>0006</code>). <strong>Missing:</strong> Extra early check-in fee billing (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>10. Check-Out</strong></td>
+      <td>Guest A returns keys; the stay closes and housekeeping must clean the room.</td>
+      <td><strong>Supported:</strong> <code>check_out_reservation</code> (<code>0006</code>) stamps <code>checked_out_at := now()</code>, freezes <code>stay_guests</code>, forces assigned rooms to <code>dirty</code> via internal flag, applies <code>release_room_on_early_checkout</code>. <strong>Missing:</strong> Final settlement invoice/payment gate (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>11. Overstay</strong></td>
+      <td>Guest A stays past <code>due_out_at</code>, delaying the next guest.</td>
+      <td><strong>Supported (tracking &amp; block):</strong> Checked-in stays with <code>due_out_at &lt; now()</code> show <code>Overdue</code> badges and block new check-ins/walk-ins; check-out stores <code>overstay_minutes</code>. <strong>Missing:</strong> Overstay penalty billing (Phase 3) and stay extension RPC (2c-2) (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code>, <code>reservation-detail.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>12. No-Show</strong></td>
+      <td>Guest A never arrives after scheduled arrival time, so the room should reopen for walk-ins.</td>
+      <td><strong>Supported:</strong> <code>mark_reservation_no_show</code> allowed once <code>now() &gt;= arrival_at</code>; marks allocations <code>cancelled</code> while keeping booking row. <strong>Missing:</strong> No-show retention fee deduction (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code>, <code>reservation-detail.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>13. Cancellation</strong></td>
+      <td>Guest A cancels ahead of arrival; hotel frees inventory while keeping a record.</td>
+      <td><strong>Supported:</strong> <code>cancel_reservation</code> on <code>reserved</code> bookings with required reason, releasing <code>room_allocations</code>. <code>cancellation_cutoff_hours</code> stored for staff reference. <strong>Missing:</strong> Automated cancellation fee/refund ledger (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code>, <code>/settings</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>14. Cleaning Cycle</strong></td>
+      <td>Coordinating maids and supervisors so dirty rooms are never sold.</td>
+      <td><strong>Supported:</strong> Five states (<code>dirty -&gt; cleaning -&gt; cleaned -&gt; inspected -&gt; available</code>) on <code>/rooms</code> via <code>transition_room_status</code>, with role limits and immutable <code>room_status_logs</code>. <strong>Missing:</strong> Maid task assignment lists (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0004</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>15. Out-of-Order Blocks</strong></td>
+      <td>Taking a room off sale for plumbing, painting, or temporary service without losing cleaning status.</td>
+      <td><strong>Supported:</strong> <code>room_allocations</code> with <code>kind = 'block'</code> (<code>out_of_service</code> / <code>out_of_order</code>) managed by managers on <code>/rooms</code>; blocks overlapping stays via GIST exclusion (<code>0004</code>, <code>0005</code>). <strong>Missing:</strong> Recurring scheduled maintenance plans (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0004</code>, <code>app/rooms/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>16. Staff Permissions</strong></td>
+      <td>Preventing receptionists or cleaners from deleting org settings or reading sensitive financial/ID records.</td>
+      <td><strong>Supported:</strong> 6 fixed roles enforced in Next.js routes, Server Actions, and Postgres RLS/column grants (<code>0001</code>–<code>0006</code>). <code>accounting</code> sees zero IDs; <code>housekeeping</code> sees zero bookings. <strong>Missing:</strong> Custom per-hotel role builder (fixed 6 roles by design, <code>0001</code>). <strong>[VERIFIED: <code>lib/*/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>17. Audit Log</strong></td>
+      <td>Tamper-evident trail showing who changed settings, roles, rooms, or bookings.</td>
+      <td><strong>Supported:</strong> Immutable <code>audit_logs</code> written by DB triggers/RPCs; viewed at <code>/audit-logs</code> with property timezone filters and keyset cursor (<code>0001</code>, <code>0003</code>). <strong>Missing:</strong> CSV export (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/audit-logs/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>18. Daily Routine</strong></td>
+      <td>Morning shift checks arrivals/departures, noon turnovers clean checked-out rooms, evening handles walk-ins and guest register review.</td>
+      <td><strong>Partially supported:</strong> Reception uses <code>/reservations</code> tabs, <code>/reservations/availability</code>, and <code>/reservations/register</code>; housekeeping uses <code>/rooms</code> occupancy badges. <strong>Missing:</strong> End-of-day Night Audit closing &amp; cash shift handover (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/reservations/page.tsx</code>, <code>app/rooms/page.tsx</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Which five settings must a property configure on <code>/settings</code> (besides address/name) before daily operations?</li>
+          <li>Why can a receptionist swap a room at check-in only to another room of the same <code>room_type_id</code> today?</li>
+          <li>How does our software keep physical cleaning status separate from Out-of-Order maintenance?</li>
+          <li>Which operational capabilities belong to Slice 2c-2 and Phase 3 and are currently <code>NOT IMPLEMENTED YET</code>?</li>
+          <li>Why does <code>/settings</code> allow saving GSTIN and invoice prefixes even though GST invoicing is not built yet?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>2. Hands-On Tests (Sample Data Only)</h1>
+<p><strong>Important rules before starting:</strong> Run these scenarios ONLY against <code>hms-dev</code> after migration <code>0006</code> is applied. Use <strong>sample data only</strong> (Sample Hotel, Guest A, mobile <code>9000000001</code>, ID last-4 <code>0001</code>). Every browser sequence below is marked <code>[NOT VERIFIED IN BROWSER]</code> because automated tests do not drive a browser yet <strong>[VERIFIED: no Playwright tests in <code>package.json</code>]</strong>.</p>
+
+<h2>2.1 Setup &amp; Room Inventory Tests (Tests 1–4)</h2>
+<table>
+  <thead>
+    <tr>
+      <th># &amp; Test</th>
+      <th>Role, Preconditions &amp; Exact Page</th>
+      <th>Step-by-Step Clicks &amp; Sample Data <code>[NOT VERIFIED IN BROWSER]</code></th>
+      <th>Expected Result &amp; Where to Verify</th>
+      <th>Failure Looks Like &amp; Troubleshoot</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>T1. Owner Login</strong><br>Verify confirmed Owner reaches active tenant dashboard.</td>
+      <td><strong>Role:</strong> Owner.<br><strong>Start:</strong> Confirmed email account + completed onboarding.<br><strong>Page:</strong> <code>/auth/sign-in</code> -&gt; <code>/dashboard</code>.</td>
+      <td>1. Open <code>/auth/sign-in</code>. 2. Enter Owner sample email &amp; password. 3. Click <em>Sign in</em>. <strong>[NOT VERIFIED IN BROWSER]</strong><br><em>Data:</em> Sample Hotel owner login.</td>
+      <td>Redirects to <code>/dashboard</code> showing Sample Hotel name, active property code, timezone, and role badge <code>owner</code>. Verify nav links for Reservations, Rooms, Room types, Staff, Settings, Audit logs <strong>[VERIFIED: <code>app/dashboard/page.tsx</code>]</strong>.</td>
+      <td>Lands on <code>/onboarding</code> or shows login error. <em>Fix:</em> Confirm email first; check <code>staff_memberships.is_active</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>T2. Add Room Type</strong><br>Create one sellable room category in rupees (stored as paise).</td>
+      <td><strong>Role:</strong> Owner / Prop Mgr.<br><strong>Start:</strong> Active property.<br><strong>Page:</strong> <code>/rooms/types</code>.</td>
+      <td>1. Click <em>+ Add room type</em>. 2. Fill Code <code>STD</code>, Name <code>Standard AC</code>, Base Occ <code>2</code>, Max Occ <code>3</code>, Max Adults <code>2</code>, Max Children <code>1</code>, Base Rate <code>2000</code>, Amenities <code>AC</code>, <code>WiFi</code>. 3. Submit <em>Create room type</em>. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Type appears in active list formatted as <code>&#8377;2,000</code> (<code>200000</code> paise in DB). Verify on <code>/rooms/types</code> and <code>/audit-logs</code> (<code>room_types.created</code>) <strong>[VERIFIED: <code>room-types-manager.tsx</code>]</strong>.</td>
+      <td>Red error banner (<code>23505</code> duplicate code or <code>23514</code> amenities/format). <em>Fix:</em> Use uppercase code <code>A-Z0-9_-</code>; keep amenities &le;40 chars.</td>
+    </tr>
+    <tr>
+      <td><strong>T3. Bulk Add Rooms</strong><br>Create 5 numbered rooms atomically.</td>
+      <td><strong>Role:</strong> Owner / Prop Mgr.<br><strong>Start:</strong> Room type <code>STD</code> active.<br><strong>Page:</strong> <code>/rooms</code>.</td>
+      <td>1. Click <em>Bulk create rooms</em>. 2. Select <code>STD</code>, Floor <code>1</code>, Start <code>101</code>, End <code>105</code>, Pad width <code>0</code>, Initial status <code>available</code>. 3. Submit. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Rooms <code>101</code>–<code>105</code> appear on <code>/rooms</code> board with status <code>available</code> and badge <code>Vacant</code>. Verify history drawer shows <code>NULL -&gt; available</code> <strong>[VERIFIED: <code>bulk_create_rooms</code>, <code>0004</code>]</strong>.</td>
+      <td>Partial failure? No—entire tx rolls back and lists conflicting room numbers. <em>Fix:</em> Pick unused numbers.</td>
+    </tr>
+    <tr>
+      <td><strong>T4. Cleaning Cycle</strong><br>Move a room across roles through full cleaning handoff.</td>
+      <td><strong>Role:</strong> Front Desk + Housekeeper.<br><strong>Start:</strong> Room <code>102</code> is <code>available</code>.<br><strong>Page:</strong> <code>/rooms</code>.</td>
+      <td>1. As Receptionist, click <em>Mark Dirty</em> on <code>102</code>. 2. Switch/sign in as Housekeeper; click <em>Start Cleaning</em>, then <em>Mark Cleaned</em>. 3. As Receptionist, click <em>Inspect</em>, then <em>Mark Available</em>. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td><code>102</code> progresses <code>available -&gt; dirty -&gt; cleaning -&gt; cleaned -&gt; inspected -&gt; available</code>. Verify every step in <em>History</em> drawer (<code>room_status_logs</code>) <strong>[VERIFIED: <code>lib/rooms/permissions.ts</code>]</strong>.</td>
+      <td>Error <em>&ldquo;Someone already changed this room, please reload.&rdquo;</em> <em>Fix:</em> Reload page; stale tab had old expected status.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.2 Booking, Blocks &amp; Collision Tests (Tests 5–8)</h2>
+<table>
+  <thead>
+    <tr>
+      <th># &amp; Test</th>
+      <th>Role, Preconditions &amp; Exact Page</th>
+      <th>Step-by-Step Clicks &amp; Sample Data <code>[NOT VERIFIED IN BROWSER]</code></th>
+      <th>Expected Result &amp; Where to Verify</th>
+      <th>Failure Looks Like &amp; Troubleshoot</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>T5. Walk-In + Immediate Check-In</strong><br>Book and check in Guest A in one flow.</td>
+      <td><strong>Role:</strong> Front Desk.<br><strong>Start:</strong> Room <code>101</code> is <code>available</code> and free.<br><strong>Page:</strong> <code>/reservations/new</code>.</td>
+      <td>1. Click <em>Walk-in (defaults to now)</em>, Days <code>1</code>. 2. Search mobile <code>9000000001</code> or create Guest A (<code>Guest A</code>, <code>9000000001</code>). 3. Select Room <code>101</code> (2 adults). 4. Check <em>Reserve and check in now</em>, enter Primary ID <code>aadhaar</code> / <code>0001</code>. 5. Click button. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Redirects to <code>/reservations/[id]</code> with status <code>checked_in</code>, server actual timestamps, and primary row in Stay Guest Register. Verify Room <code>101</code> badge is <code>Occupied</code> on <code>/rooms</code> <strong>[VERIFIED: <code>createWalkInAndCheckInAction</code>]</strong>.</td>
+      <td>Amber banner <em>&ldquo;Reservation ... is saved, but automatic check-in failed&rdquo;</em> if room wasn't ready or ID missing. <em>Fix:</em> Click embedded <code>#check-in</code> link; never re-submit booking.</td>
+    </tr>
+    <tr>
+      <td><strong>T6. Advance Reservation</strong><br>Book future stay and lock snapshot rate.</td>
+      <td><strong>Role:</strong> Front Desk.<br><strong>Start:</strong> Room <code>103</code> free tomorrow.<br><strong>Page:</strong> <code>/reservations/new</code>.</td>
+      <td>1. Pick <em>Phone booking</em>, arrival tomorrow <code>15:00</code>, Days <code>2</code>. 2. Select/create Guest B (<code>9000000002</code>). 3. Select Room <code>103</code>. 4. Click <em>Confirm reservation</em>. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Opens <code>/reservations/[id]</code> showing 8-char code, status <code>reserved</code>, rolling 48h departure, and before-tax snapshot rate. Verify <code>Upcoming</code> tab on <code>/reservations</code> <strong>[VERIFIED: <code>createReservationAction</code>]</strong>.</td>
+      <td>Error on dates (&lt;-24h or &gt;+366d) or capacity. <em>Fix:</em> Adjust arrival window or adult/child counts.</td>
+    </tr>
+    <tr>
+      <td><strong>T7. Booking Unavailable Room</strong><br>Confirm blocked or occupied room cannot sell.</td>
+      <td><strong>Role:</strong> Prop Mgr + Front Desk.<br><strong>Start:</strong> Manager creates OOO block on <code>104</code> for tomorrow on <code>/rooms</code>.<br><strong>Page:</strong> <code>/reservations/new</code>.</td>
+      <td>1. On <code>/rooms</code> as Manager, create <em>Out of order</em> block on <code>104</code> (reason <code>Plumbing</code>). 2. On <code>/reservations/new</code>, query tomorrow's window. 3. Verify <code>104</code> is absent; inspect <code>/rooms</code> badge. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Room <code>104</code> does NOT appear in available list (<code>list_available_rooms</code> excludes blocked rooms), and <code>/rooms</code> shows Out of order badge (while <code>101</code> stay does NOT show as a block) <strong>[VERIFIED: <code>0005</code>, <code>rooms-board.tsx</code>]</strong>.</td>
+      <td>Blocked room still shows? Check block timezone vs tomorrow window in property timezone.</td>
+    </tr>
+    <tr>
+      <td><strong>T8. Check-In With Collision</strong><br>Hit next-booking overlap when arriving early and resolve as Manager.</td>
+      <td><strong>Role:</strong> Front Desk, then Manager.<br><strong>Start:</strong> Room <code>103</code> has Guest B tomorrow <code>15:00</code> (1d), plus a 2nd booking <code>RES_NEXT</code> starting tomorrow <code>18:00</code> (or create earlier arrival within 12h colliding with <code>RES_NEXT</code>).<br><strong>Page:</strong> <code>/reservations/[id]#check-in</code>.</td>
+      <td>1. As Front Desk on Guest B's booking, enter primary ID <code>pan</code> / <code>0002</code> and click <em>Confirm Check-In</em> so <code>now + 24h</code> overlaps <code>RES_NEXT</code>. 2. Observe error naming <code>RES_NEXT</code>. 3. Sign in as Manager, enable <em>Keep planned check-out time</em> + reason <code>Early arrival, departs on schedule</code>, submit. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Step 2 refuses with red collision alert naming conflicting code. Step 3 succeeds with <code>due_out_at</code> kept at planned departure and override reason shown in Stay Window &amp; History <strong>[VERIFIED: <code>check-in-panel.tsx</code>, <code>0006</code>]</strong>.</td>
+      <td>Early check-in &gt;12h before arrival also needs <em>Override early check-in</em> checked. <em>Fix:</em> Check both override boxes if &gt;12h early.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.3 Lifecycle, Roles &amp; Print Register Tests (Tests 9–16)</h2>
+<table>
+  <thead>
+    <tr>
+      <th># &amp; Test</th>
+      <th>Role, Preconditions &amp; Exact Page</th>
+      <th>Step-by-Step Clicks &amp; Sample Data <code>[NOT VERIFIED IN BROWSER]</code></th>
+      <th>Expected Result &amp; Where to Verify</th>
+      <th>Failure Looks Like &amp; Troubleshoot</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>T9. Cancellation</strong><br>Cancel <code>reserved</code> stay with reason.</td>
+      <td><strong>Role:</strong> Front Desk.<br><strong>Start:</strong> A <code>reserved</code> booking exists.<br><strong>Page:</strong> <code>/reservations/[id]</code>.</td>
+      <td>1. Click <em>Cancel Reservation</em>. 2. Enter reason <code>Guest plans changed</code>. 3. Click <em>Confirm cancel</em>. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Status turns <code>cancelled</code>, reason saves, History adds <code>cancelled</code>, and room returns to <code>Free</code> on <code>/reservations/availability</code> <strong>[VERIFIED: <code>cancel_reservation</code>]</strong>.</td>
+      <td>Button disabled/rejected if blank reason or already <code>checked_in</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>T10. No-Show</strong><br>Release room after arrival passes.</td>
+      <td><strong>Role:</strong> Front Desk.<br><strong>Start:</strong> Booking <code>reserved</code> with <code>arrival_at</code> in the past.<br><strong>Page:</strong> <code>/reservations/[id]</code>.</td>
+      <td>1. Verify <em>Mark No-Show</em> is hidden before arrival time. 2. On a past-arrival <code>reserved</code> booking, click <em>Mark No-Show</em>, enter optional note <code>No answer</code>, confirm. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Status becomes <code>no_show</code>; room becomes bookable again while record remains in <em>Checked Out / Closed</em> tab <strong>[VERIFIED: <code>mark_reservation_no_show</code>]</strong>.</td>
+      <td><em>&ldquo;Cannot mark a reservation as no-show before its expected arrival time.&rdquo;</em> Wait until past arrival.</td>
+    </tr>
+    <tr>
+      <td><strong>T11. Check-Out</strong><br>Close stay &amp; trigger dirty handoff.</td>
+      <td><strong>Role:</strong> Front Desk.<br><strong>Start:</strong> Guest A is <code>checked_in</code>.<br><strong>Page:</strong> <code>/reservations/[id]#check-out</code>.</td>
+      <td>1. Click <em>Check out guest</em>. 2. Read overstay preview (<code>billing comes in Phase 3</code>). 3. Click <em>Confirm check-out</em>. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Status becomes <code>checked_out</code>, Stay Guest Register shows <em>(Frozen)</em>, and Room <code>101</code> turns <code>dirty</code> on <code>/rooms</code> <strong>[VERIFIED: <code>check_out_reservation</code>]</strong>.</td>
+      <td>Error if already checked out or wrong role. Reload page.</td>
+    </tr>
+    <tr>
+      <td><strong>T12. Overdue Badge</strong><br>Verify overdue in-house stay displays and blocks.</td>
+      <td><strong>Role:</strong> Front Desk + Housekeeper.<br><strong>Start:</strong> Stay <code>checked_in</code> with <code>due_out_at &lt; now()</code>.<br><strong>Page:</strong> <code>/rooms</code>, <code>/reservations</code>, <code>/reservations/new</code>.</td>
+      <td>1. Open <code>/reservations</code> and <code>/rooms</code>. 2. Check Room badge. 3. Open <code>/reservations/new</code> for immediate walk-in. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Red <code>Overdue</code> badge appears on <code>/reservations</code>, <code>/reservations/[id]</code>, and <code>/rooms</code> (even for Housekeeper, with no guest name), and room is excluded from walk-in availability <strong>[VERIFIED: <code>list_room_occupancy</code>]</strong>.</td>
+      <td>No Overdue badge? Check <code>due_out_at</code> vs current server time in property timezone.</td>
+    </tr>
+    <tr>
+      <td><strong>T13. Six-Role Checks</strong><br>Verify UI access &amp; PII boundaries for all 6 roles.</td>
+      <td><strong>Role:</strong> Each of the 6 roles.<br><strong>Start:</strong> Invite/assign 1 sample user per role via <code>/staff</code>.<br><strong>Page:</strong> <code>/dashboard</code>, <code>/staff</code>, <code>/settings</code>, <code>/audit-logs</code>, <code>/rooms</code>, <code>/rooms/types</code>, <code>/reservations/[id]</code>, <code>/reservations/register</code>.</td>
+      <td>Sign in with each role and visit every route above: check nav visibility, <em>Access restricted</em> cards, <code>accounting</code> zero IDs/stay guests, <code>housekeeping</code> restricted from <code>/reservations</code> &amp; <code>/rooms/types</code>, <code>org_admin</code> cannot edit <code>owner</code>. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Matches Ch. 3 Role Matrix in Vol 1: <code>accounting</code> sees rates without IDs/register; <code>housekeeping</code> sees only cleaning cycle &amp; occupancy badges; <code>front_desk</code> has no overrides or admin routes <strong>[VERIFIED: <code>lib/*/permissions.ts</code>]</strong>.</td>
+      <td>Unexpected access? Check active role badge on <code>/dashboard</code>; user may hold a second org-wide membership.</td>
+    </tr>
+    <tr>
+      <td><strong>T14. Two Simultaneous Bookings</strong><br>Test DB exclusion constraint under race.</td>
+      <td><strong>Role:</strong> 2 Receptionists.<br><strong>Start:</strong> 2 browsers/incognito windows on <code>/reservations/new</code> for Room <code>105</code> same window.<br><strong>Page:</strong> <code>/reservations/new</code>.</td>
+      <td>1. Pre-fill Guest A in Window 1 and Guest B in Window 2 selecting Room <code>105</code>. 2. Click <em>Confirm reservation</em> in both within 1 second. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>One window succeeds and redirects; the other displays <em>&ldquo;That room was just booked by someone else. Pick another.&rdquo;</em> and auto-refreshes available rooms <strong>[VERIFIED: <code>new-reservation-form.tsx</code>, <code>23P01</code>]</strong>.</td>
+      <td>Both succeed? Only possible if chosen windows did not overlap.</td>
+    </tr>
+    <tr>
+      <td><strong>T15. Availability Grid</strong><br>Inspect 7/14-day view and prefill booking.</td>
+      <td><strong>Role:</strong> Front Desk.<br><strong>Start:</strong> Mix of free, reserved, and blocked rooms.<br><strong>Page:</strong> <code>/reservations/availability</code>.</td>
+      <td>1. Toggle <em>7 Days</em> and <em>14 Days</em>. 2. Tap a <em>Reserved</em> cell -&gt; opens <code>/reservations/[id]</code>. 3. Go back and tap a <em>Free</em> cell -&gt; opens <code>/reservations/new</code> prefilled. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Room column stays sticky while scrolling; dates, room prefill, and OOS/OOO amber cells match current DB allocations <strong>[VERIFIED: <code>availability-grid.tsx</code>]</strong>.</td>
+      <td>Grid shows stale cell? Refresh after cancel/check-out.</td>
+    </tr>
+    <tr>
+      <td><strong>T16. Daily Register Print</strong><br>Verify A4 landscape sheet and footer disclaimer.</td>
+      <td><strong>Role:</strong> Front Desk / Manager.<br><strong>Start:</strong> At least 1 checked-in or checked-out stay today.<br><strong>Page:</strong> <code>/reservations/register</code>.</td>
+      <td>1. Open <code>/reservations/register</code>. 2. Pick date and click <em>Load date</em>. 3. Click <em>Print A4 landscape</em> -&gt; inspect Print Preview. <strong>[NOT VERIFIED IN BROWSER]</strong></td>
+      <td>Toolbar/buttons hide in print preview; table prints S.No, code, guest names, mobile, ID type &amp; last 4 (<code>ID missing</code> if absent), rooms, persons, actual times, and footer notice <strong>[VERIFIED: <code>guest-register-view.tsx</code>]</strong>.</td>
+      <td>Table clips? Set browser print layout to Landscape/Default margins (or rely on <code>@page a4-landscape</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>In Test 5 (walk-in + immediate check-in), what should staff click if Step 1 succeeds and Step 2 fails?</li>
+          <li>In Test 4, what error message appears if two staff click status buttons on the same room in two open tabs?</li>
+          <li>In Test 13, why should you double-check <code>/dashboard</code> before assuming a test account only holds <code>housekeeping</code>?</li>
+          <li>In Test 14, which error code triggers the <em>&ldquo;just booked by someone else&rdquo;</em> message?</li>
+          <li>In Test 8, why must a manager type a reason before <em>Keep planned check-out time</em> works?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>3. Demo Scripts &amp; Staff Conversations</h1>
+
+<h2>3.1 Plain-Words Explanation of the Product</h2>
+<p><strong>What to say in 30 seconds:</strong> &ldquo;This is a simple, role-protected hotel operations web app. It replaces scattered notebooks for room status, maintenance blocks, phone and walk-in bookings, check-in, check-out, companion guest lists, and daily guest register sheets. Every booking uses a 24-hour rolling clock, stops two receptionists from double-booking the same room, and separates housekeeping cleaners from commercial and ID records. Billing, advances, and GST invoices are planned for the next phase and are not built yet.&rdquo; <strong>[VERIFIED: repo scope `ca7c902`]</strong></p>
+
+<h2>3.2 Role-Tailored Demo Scripts</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Demo &amp; Duration</th>
+      <th>Screens to Show <code>[NOT VERIFIED IN BROWSER]</code></th>
+      <th>Core Talking Points (Plain English)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Owner Demo (5 mins)</strong></td>
+      <td><code>/dashboard</code> -&gt; <code>/staff</code> -&gt; <code>/settings</code> -&gt; <code>/audit-logs</code> -&gt; <code>/rooms/types</code></td>
+      <td>Show role control (<code>owner</code> vs. <code>front_desk</code> vs. <code>housekeeping</code>), invite-only staff onboarding with copyable single-use links, per-property settings (timezone, rolling-24h turnaround buffer, early-checkout rule), and the immutable audit log showing exactly who changed settings or rooms. <strong>[VERIFIED: <code>app/staff/page.tsx</code>, <code>app/settings/page.tsx</code>, <code>app/audit-logs/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Receptionist Demo (15 mins)</strong></td>
+      <td><code>/reservations/availability</code> -&gt; <code>/reservations/new</code> -&gt; <code>/reservations/[id]</code> -&gt; <code>/reservations/register</code></td>
+      <td>Start on the 7/14-day grid; tap a Free cell to prefill <code>/reservations/new</code>; search Guest A by 10-digit mobile; show exact rolling 24h checkout time and before-tax rupee preview; walk through walk-in <em>Reserve and check in now</em>, companion guests, same-type room swap, Check-out turning the room <code>dirty</code>, and <em>Print A4 landscape</em> on <code>/reservations/register</code>. <strong>[VERIFIED: <code>app/reservations/*</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Housekeeping Demo (5 mins)</strong></td>
+      <td><code>/dashboard</code> -&gt; <code>/rooms</code></td>
+      <td>Show how simple the screen is for Housekeeper: only <code>/rooms</code> appears, with large mobile tap buttons (<code>dirty -&gt; cleaning -&gt; cleaned</code>) and non-PII occupancy badges (<code>Vacant</code>, <code>Occupied</code>, <code>Due out today</code>, <code>Overdue</code>). Point out that guest names, phone numbers, IDs, and room prices are completely hidden. <strong>[VERIFIED: <code>app/rooms/page.tsx</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Full Daily Walkthrough (Morning -&gt; Night)</strong></td>
+      <td><code>/reservations</code> -&gt; <code>/rooms</code> -&gt; <code>/reservations/new</code> -&gt; <code>/reservations/register</code></td>
+      <td>1. Morning: review <em>Today's Arrivals</em> &amp; <em>Overdue</em> badges on <code>/reservations</code>. 2. Check out departing guests (rooms auto-switch to <code>dirty</code>). 3. Housekeeper cleans rooms to <code>cleaned</code>; Reception inspects to <code>available</code>. 4. Afternoon: check in reserved/walk-in guests. 5. Evening: print or review <code>/reservations/register</code>. <strong>[VERIFIED: <code>reservations-board.tsx</code>, <code>rooms-board.tsx</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.3 Explaining Security &amp; Honest Limits</h2>
+<ul>
+  <li><strong>Explaining security in plain English:</strong> &ldquo;Every screen and every database table checks your staff membership on the server before showing a single row. Even if someone guesses a URL, PostgreSQL itself blocks <code>housekeeping</code> from reading guest lists, blocks <code>accounting</code> from reading guest IDs, and blocks two receptionists from double-selling a room at the exact same second. We never store full Aadhaar/passport numbers or ID photos—only the ID type and last 4 characters.&rdquo; <strong>[VERIFIED: <code>0001</code>–<code>0006</code>]</strong></li>
+  <li><strong>Explaining what is NOT supported yet (always state upfront):</strong> &ldquo;Today this software does <strong>not</strong> collect advance payments, track cash/UPI receipts, calculate GST slabs, print tax invoices, extend an active stay, move a guest to a different room type, or let managers edit check-in/out timestamps after a click. Those belong to Slice 2b-2, Slice 2c-2, and Phase 3.&rdquo; <strong>[VERIFIED: <code>0005</code>, <code>0006</code>, Ch. 8]</strong></li>
+</ul>
+
+<h2>3.4 Sample Conversations</h2>
+<h3>Sample Conversation 1 — With the Owner</h3>
+<p><strong>Owner:</strong> &ldquo;Can my front desk clerk delete a booking if nobody stayed, or change my room rates?&rdquo;<br>
+<strong>You:</strong> &ldquo;No. Nothing in reservations or audit history can ever be deleted—bookings can only be marked Cancelled with a written reason or No-Show after arrival time, and those actions stay recorded permanently. Only Owner, Org Admin, or Property Manager can edit room type rates, and every change creates an audit entry.&rdquo; <strong>[VERIFIED: <code>0004</code>, <code>0005</code>, <code>AGENTS.md</code>]</strong></p>
+<p><strong>Owner:</strong> &ldquo;Can we print invoices and skip our paper guest register?&rdquo;<br>
+<strong>You:</strong> &ldquo;Invoices and payments are Phase 3 and are not built yet, so keep your existing billing workflow for now. For GST rules, invoice layouts, and whether a printed sheet from <code>/reservations/register</code> is legally accepted, confirm with the hotel and a CA or lawyer.&rdquo;</p>
+
+<h3>Sample Conversation 2 — With the Receptionist</h3>
+<p><strong>Receptionist:</strong> &ldquo;What if Guest A arrives 3 hours early and their room is still dirty?&rdquo;<br>
+<strong>You:</strong> &ldquo;On the check-in panel, swap them into any free, <code>available</code> room of the same room type in one click <code>[NOT VERIFIED IN BROWSER]</code>. Because arrival is within 12 hours of booking time, you do not need a manager override unless the room itself is still dirty or the primary guest has no ID last-4. Remember: type only the last 4 digits/characters of the ID—never the full number.&rdquo; <strong>[VERIFIED: <code>check-in-panel.tsx</code>, <code>0006</code>]</strong></p>
+
+<h3>Sample Conversation 3 — With Housekeeping Staff</h3>
+<p><strong>Housekeeper:</strong> &ldquo;Do I need to remember guest names or check-out billing when cleaning rooms?&rdquo;<br>
+<strong>You:</strong> &ldquo;No. Your phone only opens the Room Board (<code>/rooms</code>). When Reception checks out a room, it automatically turns <code>dirty</code> on your screen. You tap <em>Start Cleaning</em> when entering and <em>Mark Cleaned</em> when finished, and you can see badges like <code>Vacant</code> or <code>Occupied</code> without ever seeing guest names or private details.&rdquo; <strong>[VERIFIED: <code>app/rooms/page.tsx</code>, <code>0006</code>]</strong></p>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>In the 5-minute Owner demo, which four admin screens prove accountability and access boundaries?</li>
+          <li>When demonstrating <code>/rooms</code> to a Housekeeper, what badges can they see and what data stays hidden?</li>
+          <li>Which five missing features must you state honestly before any pilot demo?</li>
+          <li>How should you answer if an Owner asks whether printed sheets from <code>/reservations/register</code> replace a bound police/guest register?</li>
+          <li>What single rule must a Receptionist remember every time they type into an ID field?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>4. FAQ, Common Staff Mistakes and Troubleshooting</h1>
+
+<h2>4.1 Frequently Asked Questions (FAQ)</h2>
+<ul>
+  <li><strong>Q: Why can't we book by the hour or set check-out to 11 AM fixed time?</strong><br>A: Today only <code>rolling_24h</code> is enabled (each booked day equals exactly 24 hours from arrival/check-in). The database schema defines <code>fixed_checkout</code> for future use, but a trigger blocks selecting it until Slice 2c-2 is built <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>]</strong>.</li>
+  <li><strong>Q: Why did my property's <code>currency_code</code> and <code>timezone</code> become read-only on <code>/settings</code>?</strong><br>A: Once onboarding finishes, migration <code>0003</code> locks <code>code</code>, <code>timezone</code>, and <code>currency_code</code> at the database level so existing bookings and audit logs never shift meaning silently <strong>[VERIFIED: <code>0003_phase1_settings_hardening.sql</code>, <code>settings-forms.tsx</code>]</strong>.</li>
+  <li><strong>Q: Why can't we reuse an old room number after retiring a room?</strong><br>A: The unique index <code>uq_rooms_property_number</code> covers all rows in <code>rooms</code> (both active and retired) so historical stay links and status logs stay unambiguous. Reactivate the retired room instead of creating a duplicate <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>lib/rooms/errors.ts</code>]</strong>.</li>
+  <li><strong>Q: Can two family members or repeat guests share one mobile number?</strong><br>A: Yes. <code>guests.mobile</code> uses a normal search index, not a unique index; searching by mobile lists all matching profiles so reception picks the exact guest <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>new-reservation-form.tsx</code>]</strong>.</li>
+  <li><strong>Q: Where do we record GST rates or advance payments?</strong><br>A: Nowhere yet—GST slabs, tax invoices, advances, and payment receipts are Phase 3 and are <strong>NOT IMPLEMENTED YET</strong>. <em>Confirm with the hotel and a CA or lawyer</em> before designing local tax workflows <strong>[VERIFIED: <code>AGENTS.md</code>, Ch. 8]</strong>.</li>
+</ul>
+
+<h2>4.2 Common Staff Mistakes to Prevent During Training</h2>
+<ol>
+  <li><strong>Typing full Aadhaar/Passport numbers:</strong> Inputs enforce <code>maxLength=4</code>, and staff must type <strong>only the last 4 alphanumeric characters</strong> (never type full ID numbers into notes either) <strong>[VERIFIED: <code>check-in-panel.tsx</code>, <code>0005</code>]</strong>.</li>
+  <li><strong>Double-clicking Walk-In after Step 2 fails:</strong> If <em>Reserve and check in now</em> fails Step 2 (check-in) after saving Step 1, staff must click the amber banner link to <code>/reservations/[id]#check-in</code> rather than starting over as a second booking <strong>[VERIFIED: <code>new-reservation-form.tsx</code>]</strong>.</li>
+  <li><strong>Trying to edit a guest list after check-out:</strong> <code>update_stay_guests</code> locks once status reaches <code>checked_out</code>; verify companions and spelling typos <em>before</em> clicking <em>Confirm check-out</em> <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</li>
+  <li><strong>Deactivating the last active Owner or Property:</strong> Blocked by database triggers (<code>trg_guard_last_active_owner</code> and <code>guard_properties_update</code>); always assign/activate a replacement first <strong>[VERIFIED: <code>0001</code>, <code>0003</code>]</strong>.</li>
+  <li><strong>Using another person's invite link on a signed-in browser:</strong> Invitations require the signed-in email to match the invited email; staff must click <em>Use a different account</em> or <em>Sign in with a different email</em> on <code>/invite/[token]</code> <strong>[VERIFIED: <code>app/invite/[token]/page.tsx</code>, <code>0001</code>]</strong>.</li>
+</ol>
+
+<h2>4.3 Troubleshooting Table</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Symptom / Error Shown</th>
+      <th>Likely Cause</th>
+      <th>What to Check</th>
+      <th>Who Fixes It</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><em>&ldquo;Someone already changed this room, please reload.&rdquo;</em></td>
+      <td>Two staff opened <code>/rooms</code> and one already advanced the room's cleaning state.</td>
+      <td>Check the room's <em>History</em> drawer on <code>/rooms</code>.</td>
+      <td>Staff member (reload page) <strong>[VERIFIED: <code>lib/rooms/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Someone else changed this record since you loaded the page.&rdquo;</em></td>
+      <td>Optimistic concurrency conflict on <code>/settings</code> (<code>updated_at</code> changed).</td>
+      <td>Check <em>Last updated by</em> label at top of <code>/settings</code>.</td>
+      <td>Manager/Owner (reload <code>/settings</code>) <strong>[VERIFIED: <code>app/settings/actions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;That room was just booked by someone else. Pick another.&rdquo;</em></td>
+      <td>Another receptionist or maintenance block took the room (`23P01` exclusion).</td>
+      <td>Check refreshed available rooms list or <code>/reservations/availability</code>.</td>
+      <td>Receptionist (pick another free room) <strong>[VERIFIED: <code>lib/reservations/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;This booking may already be saved...&rdquo;</em></td>
+      <td>Reused mount idempotency key after editing payload (`23505`).</td>
+      <td>Check <code>/reservations</code> search for the guest name/mobile before retrying.</td>
+      <td>Receptionist (reload <code>/reservations/new</code>) <strong>[VERIFIED: <code>lib/reservations/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Stay window collides with reservation XXXXX...&rdquo;</em></td>
+      <td>Early check-in shifted <code>now() + days*24h</code> into the next booking on the same room.</td>
+      <td>Inspect <code>RES XXXXX</code> arrival time on <code>/reservations</code> or grid.</td>
+      <td>Reception swaps room, or Manager uses <em>Keep planned check-out</em> + reason <strong>[VERIFIED: <code>check-in-panel.tsx</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Room is still occupied by overdue reservation XXXXX...&rdquo;</em></td>
+      <td>Previous guest's <code>due_out_at</code> passed without check-out.</td>
+      <td>Open overdue stay <code>XXXXX</code> on <code>/reservations</code>.</td>
+      <td>Receptionist (check out overdue stay first) <strong>[VERIFIED: <code>0006</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;A pending invitation for this email already exists.&rdquo;</em></td>
+      <td>Unexpired pending invite already exists in <code>staff_invitations</code> (`23505`).</td>
+      <td>Look in Pending Invitations table on <code>/staff</code> (expired ones auto-clean).</td>
+      <td>Owner / Prop Mgr (revoke existing invite first) <strong>[VERIFIED: <code>app/staff/actions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;This link expired or was already used&rdquo;</em> on auth login</td>
+      <td>Email confirmation link expired or was scanned twice (`otp_expired`/`access_denied`).</td>
+      <td>Check banner on <code>/auth/sign-in</code>.</td>
+      <td>Staff member clicks <em>Resend confirmation</em> <strong>[VERIFIED: <code>lib/auth/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Assigned property is inactive&rdquo;</em> card</td>
+      <td>User's only assigned property was deactivated by Owner/Org Admin.</td>
+      <td>Ask Owner/Org Admin to check <code>/settings</code> property status.</td>
+      <td>Owner / Org Admin reactivates property <strong>[VERIFIED: <code>app/settings/page.tsx</code>]</strong>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does retiring a room prevent creating a brand-new room with the exact same room number?</li>
+          <li>If two managers save <code>/settings</code> at the same time, what mechanism prevents silent overwrites?</li>
+          <li>What should Reception do before trying again if they see <em>&ldquo;This booking may already be saved&rdquo;</em>?</li>
+          <li>Who can unlock a guest check-out when an overdue stay blocks a new walk-in?</li>
+          <li>What should a new staff member do if their email confirmation link shows <code>otp_expired</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>5. 12-Session Study Plan (30 Minutes Each)</h1>
+<p><strong>Daily Timer Rule:</strong> Set a 30-minute timer per session: <strong>20 minutes</strong> reading code/screens and doing the exercise, <strong>5 minutes</strong> away from desk/paper, and <strong>5 minutes</strong> writing answers to the 5 recall questions from memory without looking back <strong>[VERIFIED: study structure]</strong>.</p>
+
+<h2>5.1 Sessions 1 to 6: Foundation &amp; Architecture</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Session &amp; Objective</th>
+      <th>Files / Pages &amp; 20-Min Exercise</th>
+      <th>5 Recall Questions &amp; Explain-After Target</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>S1: Whole Project</strong><br>Understand problem, 6 roles &amp; completed vs. unbuilt scope.</td>
+      <td><strong>Open:</strong> <code>AGENTS.md</code>, <code>package.json</code>, Vol 1 Ch. 1.<br><strong>Exercise:</strong> List all 6 roles and circle what Phase 3 has yet to build.</td>
+      <td><strong>Q:</strong> 1) What unit stores money? 2) Why <code>owner</code> vs. <code>org_admin</code>? 3) What is deferred to Phase 3? 4) Which roles see <code>/staff</code>? 5) What is multi-tenant?<br><strong>Explain:</strong> Describe the HMS in 4 plain sentences to a friend.</td>
+    </tr>
+    <tr>
+      <td><strong>S2: Navigation</strong><br>Trace every real URL and who gets blocked.</td>
+      <td><strong>Open:</strong> <code>app/dashboard/page.tsx</code>, Vol 1 Ch. 3, <code>/dashboard</code>.<br><strong>Exercise:</strong> Draw a tree from <code>/dashboard</code> to every route permitted for <code>front_desk</code> vs. <code>accounting</code>.</td>
+      <td><strong>Q:</strong> 1) Where do <code>housekeeping</code> users go after login? 2) What 3 routes block <code>front_desk</code>? 3) Who can print <code>/reservations/register</code>? 4) What triggers 404 on <code>/reservations/[id]</code>? 5) What does <code>/</code> do?<br><strong>Explain:</strong> Role-based navigation differences.</td>
+    </tr>
+    <tr>
+      <td><strong>S3: Backend &amp; Requests</strong><br>Follow Browser -&gt; <code>proxy.ts</code> -&gt; Action -&gt; RPC.</td>
+      <td><strong>Open:</strong> <code>proxy.ts</code>, <code>lib/supabase/server.ts</code>, <code>app/reservations/actions.ts</code>.<br><strong>Exercise:</strong> Trace <code>createReservationAction</code> from form submit to <code>revalidatePath</code>.</td>
+      <td><strong>Q:</strong> 1) Why <code>await io()</code> in <code>server.ts</code>? 2) Why does <code>proxy.ts</code> let <code>POST</code> pass? 3) What runs first inside an action? 4) Why validate with Zod on server? 5) Difference between Action and RPC?<br><strong>Explain:</strong> Why UI checks alone are insecure.</td>
+    </tr>
+    <tr>
+      <td><strong>S4: Database</strong><br>Read migrations <code>0001</code>–<code>0006</code> and composite FKs.</td>
+      <td><strong>Open:</strong> <code>0001</code>, <code>0004</code>, <code>0005</code>, Vol 1 Ch. 4.<br><strong>Exercise:</strong> Trace FK links from <code>organizations</code> down to <code>stay_guests</code>.</td>
+      <td><strong>Q:</strong> 1) Why <code>ON DELETE RESTRICT</code>? 2) What does <code>(org_id, property_id)</code> FK stop? 3) Why column-level UPDATE grants? 4) What prevents overlapping allocations? 5) Where are rates snapshotted?<br><strong>Explain:</strong> Why the DB blocks double-bookings even under race.</td>
+    </tr>
+    <tr>
+      <td><strong>S5: Auth &amp; Permissions</strong><br>Master cookies, invites &amp; RLS isolation.</td>
+      <td><strong>Open:</strong> <code>lib/auth/membership.ts</code>, <code>lib/staff/permissions.ts</code>, <code>app/invite/[token]/page.tsx</code>.<br><strong>Exercise:</strong> Trace why tampered <code>hms_active_org_id</code> cookies fail.</td>
+      <td><strong>Q:</strong> 1) Why never trust <code>profiles.org_id</code>? 2) How are invite tokens stored in DB? 3) Which 3 headers protect <code>/invite/*</code>? 4) Can an unconfirmed user accept an invite? 5) Can staff deactivate themselves?<br><strong>Explain:</strong> How the 3 authorization layers protect tenants.</td>
+    </tr>
+    <tr>
+      <td><strong>S6: Reservations &amp; Rooms</strong><br>Understand rolling-24h math, pricing &amp; grid.</td>
+      <td><strong>Open:</strong> <code>lib/reservations/pricing.ts</code>, <code>app/reservations/availability/page.tsx</code>, <code>/reservations/new</code>.<br><strong>Exercise:</strong> Compute a 2-day stay rate for 3 adults + 1 child (base occ 2) in paise by hand.</td>
+      <td><strong>Q:</strong> 1) How is 24h departure computed across DST? 2) Why is mobile search non-unique? 3) Why keep 1 idempotency key per mount? 4) How are SQL wildcards sanitized? 5) What do amber grid cells mean?<br><strong>Explain:</strong> Rolling 24-hour booking vs. fixed check-out.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5.2 Sessions 7 to 12: Operations, QA &amp; Final Exam</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Session &amp; Objective</th>
+      <th>Files / Pages &amp; 20-Min Exercise</th>
+      <th>5 Recall Questions &amp; Explain-After Target</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>S7: Check-In &amp; Check-Out</strong><br>Trace 2c-1 rules, overrides &amp; dirty handoff.</td>
+      <td><strong>Open:</strong> <code>components/reservations/check-in-panel.tsx</code>, <code>stay-guests-editor.tsx</code>, <code>0006</code>.<br><strong>Exercise:</strong> Run Vol 2 Tests T5, T8, and T11 on paper/<code>hms-dev</code>.</td>
+      <td><strong>Q:</strong> 1) Who may enable overrides? 2) What triggers 12h early check-in block? 3) How does <code>update_stay_guests</code> clear vs. preserve IDs? 4) What flips a room to <code>dirty</code> on check-out? 5) What happens on overdue stays?<br><strong>Explain:</strong> Walk-in two-step failure recovery.</td>
+    </tr>
+    <tr>
+      <td><strong>S8: Housekeeping</strong><br>Trace cleaning cycle, concurrency &amp; occupancy privacy.</td>
+      <td><strong>Open:</strong> <code>lib/rooms/permissions.ts</code>, <code>components/rooms/rooms-board.tsx</code>, <code>/rooms</code>.<br><strong>Exercise:</strong> Map which role triggers each arrow from <code>dirty</code> back to <code>available</code>.</td>
+      <td><strong>Q:</strong> 1) Which statuses can Housekeeper trigger? 2) Where do OOS/OOO badges come from? 3) Why send <code>_expected_status</code>? 4) What does <code>list_room_occupancy</code> return? 5) Why can't Housekeeper open <code>/rooms/types</code>?<br><strong>Explain:</strong> How cleaners see room occupancy safely without PII.</td>
+    </tr>
+    <tr>
+      <td><strong>S9: Testing &amp; Troubleshooting</strong><br>Run unit tests &amp; read error mappers.</td>
+      <td><strong>Open:</strong> <code>lib/rooms/errors.ts</code>, <code>lib/reservations/errors.ts</code>, <code>scripts/mutation-checks-2c1.mjs</code>.<br><strong>Exercise:</strong> Run <code>npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm test</code>; look up 3 errors in Vol 2 Ch. 4.</td>
+      <td><strong>Q:</strong> 1) Why do mutation checks exist? 2) Which env file targets <code>hms-test</code>? 3) How do scripts avoid hitting <code>hms-dev</code>? 4) What does <code>23505</code> mean on <code>create_reservation</code>? 5) What is missing from automated E2E?<br><strong>Explain:</strong> Diagnosing <code>23P01</code> vs. <code>42501</code> errors.</td>
+    </tr>
+    <tr>
+      <td><strong>S10: Roadmap</strong><br>Know gaps, bugs &amp; next 5 engineering tasks.</td>
+      <td><strong>Open:</strong> <code>scripts/hardening-backlog.md</code>, Vol 1 Ch. 8 &amp; Ch. 9.<br><strong>Exercise:</strong> Read <code>app/auth/actions.ts#L145</code> and trace why <code>next=/rooms</code> drops to <code>/dashboard</code>.</td>
+      <td><strong>Q:</strong> 1) What is the <code>next</code> redirect bug? 2) Why set <code>NEXT_PUBLIC_APP_URL</code>? 3) Which 3 tables need narrower INSERT grants? 4) Why does <code>audit_logs</code> hold guest mobile? 5) What is Phase 3's main scope?<br><strong>Explain:</strong> Why the app is not pilot-ready today.</td>
+    </tr>
+    <tr>
+      <td><strong>S11: Demo Practice</strong><br>Rehearse Owner, Reception &amp; HK scripts aloud.</td>
+      <td><strong>Open:</strong> Vol 2 Ch. 3.<br><strong>Exercise:</strong> Deliver the 5-min Owner demo and 3 honest-limits answers aloud with a timer.</td>
+      <td><strong>Q:</strong> 1) How do you explain paise/before-tax pricing simply? 2) How do you prove <code>accounting</code> privacy? 3) How do you answer GST/register law questions? 4) What features must you admit are missing? 5) Why show <code>/reservations/availability</code> early?<br><strong>Explain:</strong> Clear, honest product pitch.</td>
+    </tr>
+    <tr>
+      <td><strong>S12: Final Practical Exam</strong><br>Self-test full system mastery (write answers on paper before checking Key).</td>
+      <td><strong>Open:</strong> Blank paper + pen only (closed book for 20 min, check Key in Sec. 5.3 for 10 min).</td>
+      <td>Complete the 5 exam questions below without notes, then grade yourself strictly against Section 5.3.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5.3 Session 12 — Final Practical Exam &amp; Answer Key</h2>
+<h3>Exam Questions (Answer Before Looking Below)</h3>
+<ol>
+  <li><strong>Multi-tenant security:</strong> User X edits their browser cookie <code>hms_active_org_id</code> to Org B's UUID. Trace which two code/DB layers stop User X from reading Org B's guests.</li>
+  <li><strong>Double-booking &amp; idempotency:</strong> Receptionist 1 double-taps Confirm on Room 101; at the exact same millisecond, Receptionist 2 clicks Confirm on Room 101 for the same night. What database result does each get?</li>
+  <li><strong>Check-in collision:</strong> Guest A checks in 4 hours early, and <code>now() + 24h</code> overlaps Tomorrow Guest B (<code>RES99999</code>). What happens for Front Desk vs. Property Manager?</li>
+  <li><strong>Role &amp; PII isolation:</strong> What can <code>accounting</code> see on <code>/reservations/[id]</code>, and what is hidden at both Server Component and Postgres RLS layers?</li>
+  <li><strong>Legal &amp; Billing boundary:</strong> Sample Hotel wants to print GST tax invoices and replace its bound guest register today. State the exact repo status and required advice.</li>
+</ol>
+
+<h3>Answer Key</h3>
+<ul>
+  <li><strong>1:</strong> First, <code>resolveActiveMembership</code> in <code>lib/auth/membership.ts</code> ignores <code>requestedOrgId</code> unless User X holds an active <code>staff_memberships</code> row in Org B. Second, even on direct Supabase API calls, RLS policy <code>guests_select</code> (<code>0005</code>) filters rows using <code>get_property_access_role(org_id, property_id)</code> for <code>auth.uid()</code> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>2:</strong> Receptionist 1's second tap sends the same <code>idempotency_key</code> and payload hash, so <code>create_reservation</code> replays the created row cleanly (<code>out_was_replay = true</code>). Receptionist 2's different booking hits GIST constraint <code>excl_room_allocations_active</code> (<code>23P01</code>) and receives <em>&ldquo;That room was just booked by someone else. Pick another.&rdquo;</em> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>3:</strong> Front Desk receives a <code>23P01</code> error naming <code>RES99999</code> and cannot override. Property Manager sees the collision warning plus the manager-only checkbox <em>Keep planned check-out time</em>, enters a required <code>overrideReason</code>, and checks Guest A in with <code>due_out_at</code> held at the planned departure <strong>[VERIFIED]</strong>.</li>
+  <li><strong>4:</strong> <code>accounting</code> sees reservation code, window, rooms, before-tax snapshot rates/totals, guest name/mobile, and history read-only. <code>guest_identities</code> and <code>stay_guests</code> are skipped in <code>app/reservations/[id]/page.tsx</code> and return zero rows in Postgres RLS; <code>/reservations/register</code> shows <em>Access restricted</em> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>5:</strong> GST calculation and tax invoices belong to Phase 3 and are <strong>NOT IMPLEMENTED YET</strong>. Daily register printing exists at <code>/reservations/register</code> with last-4 IDs, but for both tax invoices and guest register acceptance: <em>&ldquo;Confirm with the hotel and a CA or lawyer.&rdquo;</em> <strong>[VERIFIED]</strong>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>How are the 30 minutes divided in every study session?</li>
+          <li>In Session 6's pricing drill (2 days, 3 adults, 1 child, base occupancy 2), which charge helper computes the exact total?</li>
+          <li>Why must Session 12's exam be written closed-book before reading Section 5.3?</li>
+          <li>Which two files verify that non-managers cannot pass override flags at check-in?</li>
+          <li>After finishing all 12 sessions, which volume should you study next before visiting a real hotel?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

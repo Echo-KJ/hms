@@ -1,0 +1,255 @@
+<h1>8. Completion Report</h1>
+
+<h2>8.1 Module Status Table</h2>
+<p>Status definitions used below: <strong>Complete</strong> = built and verified across code and DB tests; <strong>Not verified</strong> = built and unit/DB-tested, but browser flow not yet verified on <code>hms-dev</code>; <strong>Partially complete</strong> = core exists while planned extensions remain; <strong>Not started</strong> = future migration/module <strong>[VERIFIED: repo structure &amp; tests]</strong>.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Module</th>
+      <th>Status</th>
+      <th>Evidence</th>
+      <th>Remaining</th>
+      <th>Priority</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Auth, Onboarding &amp; Tenant Switching</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/auth/*</code>, <code>app/onboarding/*</code>, <code>0001</code>, <code>actions-unauth.test.ts</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Fix dropped <code>next</code> redirect paths on sign-in/sign-up; pin <code>NEXT_PUBLIC_APP_URL</code> <strong>[VERIFIED]</strong>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Staff &amp; Invitations</td>
+      <td><strong>Complete</strong></td>
+      <td><code>app/staff/*</code>, <code>app/invite/[token]/*</code>, <code>0001</code>–<code>0002</code>, <code>foundation.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Tighten table-wide <code>INSERT</code> on <code>staff_invitations</code> (<code>hardening-backlog.md</code>).</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Settings &amp; Property Governance</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/settings/*</code>, <code>0003</code>, <code>0005</code>, <code>0006</code>, <code>settings-actions.test.ts</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Browser-check new <code>release_room_on_early_checkout</code> toggle on <code>hms-dev</code>; narrow <code>hotel_settings</code>/<code>properties</code> <code>INSERT</code> grants <strong>[NOT VERIFIED]</strong>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Audit Log Viewer</td>
+      <td><strong>Complete</strong></td>
+      <td><code>app/audit-logs/page.tsx</code>, <code>lib/audit/query.ts</code>, <code>audit-query.test.ts</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Evaluate PII retention for guest names/mobiles in <code>audit_logs</code>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Rooms, Types &amp; Blocks (2a)</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/rooms/*</code>, <code>0004</code>, <code>phase2a_inventory.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Browser-verify new occupancy badges from 2c-1 on <code>hms-dev</code> <strong>[NOT VERIFIED]</strong>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Guests &amp; Reservations (2b-1)</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/reservations/*</code>, <code>0005</code>, <code>phase2b1_reservations.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Slice 2b-2 rate overrides &amp; date edits (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Check-In, Check-Out &amp; Register (2c-1)</td>
+      <td><strong>Not verified</strong></td>
+      <td><code>0006</code>, <code>check-in-panel.tsx</code>, <code>stay-guests-editor.tsx</code>, <code>register/page.tsx</code>, <code>phase2c1_checkin_checkout.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Apply <code>0006</code> on <code>hms-dev</code>, browser-test check-in/out/print register, re-run mutation checks 6–10 <strong>[NOT VERIFIED]</strong>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Extensions, Cross-Type Moves, Time Fixes (2c-2)</td>
+      <td><strong>Not started</strong></td>
+      <td>Deferred error in <code>0006</code> line 1768 (cross-type move); <code>fixed_checkout</code> blocked by trigger in <code>0005</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Full Slice 2c-2 design, migration, UI, and tests (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Billing, Payments, Advances, GST, Invoices (Phase 3)</td>
+      <td><strong>Not started</strong></td>
+      <td><code>hotel_settings</code> prefixes exist; <code>check_out_reservation</code> only records <code>overstay_minutes</code> with <em>&ldquo;billing comes in Phase 3&rdquo;</em> <strong>[VERIFIED]</strong>.</td>
+      <td>Payment ledger, configurable tax rules, invoice/receipt PDFs &amp; numbering (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>Critical</td>
+    </tr>
+    <tr>
+      <td>Playwright Browser E2E Suite</td>
+      <td><strong>Not started</strong></td>
+      <td>Listed in <code>AGENTS.md</code>; absent from <code>package.json</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Install/configure Playwright and write smoke journeys (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>High</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8.2 Rough Completion Estimate (~57% — Estimate Only)</h2>
+<p>This number is a rough engineering estimate based on dividing the intended SaaS hotel scope from <code>AGENTS.md</code> and migrations <code>0001</code>–<code>0006</code> into weighted milestones (assuming Phase 3 covers billing/payments/invoices, and before any later reporting/POS phases):</p>
+<table>
+  <thead>
+    <tr>
+      <th>Milestone Group</th>
+      <th>Weight</th>
+      <th>Estimated Progress</th>
+      <th>Contribution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Phase 1 (Foundation, Staff, Settings, Audit)</td>
+      <td>25%</td>
+      <td>100%</td>
+      <td>25.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2a (Room Types, Rooms, Cleaning, Blocks)</td>
+      <td>10%</td>
+      <td>100%</td>
+      <td>10.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2b-1 (Guests, Reservations, Availability)</td>
+      <td>12%</td>
+      <td>100%</td>
+      <td>12.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2c-1 (Check-In/Out, Stay Guests, Register)</td>
+      <td>10%</td>
+      <td>100%</td>
+      <td>10.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2b-2 &amp; 2c-2 (Overrides, Extensions, Moves, Time Fixes, Fixed Checkout)</td>
+      <td>8%</td>
+      <td>0%</td>
+      <td>0.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 3 (Payments, Advances, GST, Invoices, Receipts)</td>
+      <td>25%</td>
+      <td>0%</td>
+      <td>0.0%</td>
+    </tr>
+    <tr>
+      <td>DB Grant Hardening + Playwright E2E + Prod Ops</td>
+      <td>10%</td>
+      <td>0%</td>
+      <td>0.0%</td>
+    </tr>
+    <tr>
+      <td><strong>Total Estimated Completion</strong></td>
+      <td><strong>100%</strong></td>
+      <td>—</td>
+      <td><strong>57.0% (Estimate)</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8.3 Pilot-Readiness Checklist (Before Any Real Hotel Trial)</h2>
+<p>Do <strong>not</strong> run Sample Hotel live operations on this codebase until every item below is completed and checked off <strong>[VERIFIED / NOT VERIFIED]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Readiness Item</th>
+      <th>Current Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td><strong>Deployed app:</strong> Host Next.js app over HTTPS with self-hosted/offline-safe fonts and verified env config.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><strong>Production database project:</strong> Separate Supabase production project with migrations <code>0001</code>–<code>0006</code>+ applied cleanly and <code>Confirm email</code> turned ON.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><strong>Backups:</strong> Automated daily Postgres backups + tested point-in-time restore drill.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><strong>Email provider:</strong> Custom SMTP configured in Supabase Auth (avoiding default shared rate limits).</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><strong>Rate limiting:</strong> Brute-force / abuse protection on sign-in, guest lookup, and RPC endpoints.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td><strong>Error monitoring:</strong> Server/client error tracking without logging raw tokens or PII.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td><strong>Invoices &amp; payments:</strong> Phase 3 ledger, receipts, and configurable tax slabs built. <em>Confirm with the hotel and a CA or lawyer.</em></td>
+      <td>NOT IMPLEMENTED YET <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td><strong>Time corrections &amp; undo:</strong> Manager-audited check-in/out time fixes and undo flows (Slice 2c-2).</td>
+      <td>NOT IMPLEMENTED YET <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td><strong>Browser end-to-end tests:</strong> Automated Playwright tests across desktop &amp; budget Android viewport.</td>
+      <td>NOT IMPLEMENTED YET <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td><strong>Legal confirmation of register &amp; invoice fields:</strong> <em>Confirm with the hotel and a CA or lawyer</em> whether printed <code>/reservations/register</code> and invoice/GST fields meet local rules.</td>
+      <td>Manual external step <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>11</td>
+      <td><strong>Privacy plan for guest data:</strong> Decide retention/redaction rules for guest names/mobiles stored in <code>audit_logs</code> (Chapter 9).</td>
+      <td>Open gap <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>12</td>
+      <td><strong>Known bugs fixed:</strong> Resolve <code>next</code> redirect drop after sign-in, set <code>NEXT_PUBLIC_APP_URL</code>, and finish DB grant hardening.</td>
+      <td>Open bugs <strong>[VERIFIED]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why is Slice 2c-1 marked <em>Not verified</em> for the UI even though its RLS and unit tests pass?</li>
+          <li>How much weight does Phase 3 billing carry in the 57% estimate, and why?</li>
+          <li>Before a hotel can legally rely on the printed guest register or invoice numbers, what must happen?</li>
+          <li>Why must a custom SMTP email provider be configured before piloting with real staff?</li>
+          <li>What two Slice 2c-2 capabilities are missing if a receptionist accidentally checks in the wrong room or needs to switch room types?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

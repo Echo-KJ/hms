@@ -1,0 +1,125 @@
+<h1>1. What This Project Is</h1>
+
+<h2>1.1 Purpose of the System</h2>
+<p>This repository (<code>/home/kj/projects/hotel-hms</code>) is a <strong>multi-tenant Hotel Management System (HMS)</strong> built as a web application. <strong>Multi-tenant</strong> means one shared codebase and one shared database hold records for many separate hotel organizations at the same time, while database rules keep Sample Hotel's rooms, staff, guests, and bookings completely invisible to every other hotel organization <strong>[VERIFIED: <code>AGENTS.md</code>, <code>supabase/migrations/0001_phase1_foundation.sql</code>]</strong>.</p>
+<p>At commit <code>ca7c902</code>, the project covers Phase 1 (organization setup, staff invitations, hotel settings, audit history) and Slices 2a, 2b-1, and 2c-1 of Phase 2 (room types, physical rooms, cleaning status workflow, maintenance blocks, guest records, rolling-24-hour bookings, check-in, check-out, stay guests, occupancy badges, and a printable daily guest register) <strong>[VERIFIED: <code>supabase/migrations/0001_phase1_foundation.sql</code> through <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</p>
+
+<h2>1.2 The Six Fixed Staff Roles</h2>
+<p>Every staff user receives a role in the <code>staff_memberships</code> table (defined in <code>supabase/migrations/0001_phase1_foundation.sql</code> and enforced in TypeScript by <code>lib/staff/permissions.ts</code>, <code>lib/rooms/permissions.ts</code>, and <code>lib/reservations/permissions.ts</code>). One user can belong to more than one organization or property <strong>[VERIFIED: <code>lib/auth/membership.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong>.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Role Key</th>
+      <th>Scope</th>
+      <th>Plain-Words Responsibility in Current Code</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>owner</code></td>
+      <td>Organization-wide (<code>property_id IS NULL</code>)</td>
+      <td>Full control across all properties of the organization: can invite/edit/deactivate any role (including creating or editing another Owner), deactivate properties, edit settings, view org-wide audit logs, manage rooms, and run bookings/check-ins. <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>org_admin</code></td>
+      <td>Organization-wide (<code>property_id IS NULL</code>)</td>
+      <td>Same operational access as Owner across properties, <strong>except</strong> cannot create, invite, promote to, edit, or deactivate an <code>owner</code>. <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>, <code>0002_phase1_staff_hardening.sql</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>property_manager</code></td>
+      <td>Assigned property only</td>
+      <td>Manages staff (<code>property_manager</code>, <code>front_desk</code>, <code>housekeeping</code>, <code>accounting</code> only), property settings (cannot change property <code>is_active</code>, <code>code</code>, <code>timezone</code>, or <code>currency_code</code>), property audit logs, room types/rooms/blocks, reservations, overrides at check-in, and daily register. <strong>[VERIFIED: <code>0003_phase1_settings_hardening.sql</code>, <code>lib/staff/permissions.ts</code>, <code>lib/reservations/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>front_desk</code></td>
+      <td>Assigned property only</td>
+      <td>Receptionist role: views <code>/rooms</code> and <code>/rooms/types</code>, moves rooms through <code>cleaned -&gt; inspected -&gt; available -&gt; dirty</code>, searches/creates guests, books reservations, cancels/marks no-show, checks guests in/out (without manager overrides), updates active stay guests, and prints the daily register. Sees <em>Access restricted</em> on <code>/staff</code>, <code>/settings</code>, and <code>/audit-logs</code>. <strong>[VERIFIED: <code>lib/rooms/permissions.ts</code>, <code>lib/reservations/permissions.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>housekeeping</code></td>
+      <td>Assigned property only</td>
+      <td>Views <code>/rooms</code> and room occupancy badges (without guest names or bookings), moves rooms through <code>dirty -&gt; cleaning -&gt; cleaned</code> only. Has zero access to <code>guests</code>, <code>guest_identities</code>, <code>reservations</code>, <code>stay_guests</code>, <code>/rooms/types</code>, <code>/staff</code>, <code>/settings</code>, and <code>/audit-logs</code>. <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>accounting</code></td>
+      <td>Assigned property only</td>
+      <td>Read-only viewer across <code>/rooms</code>, <code>/rooms/types</code>, <code>/reservations</code>, and <code>/reservations/[id]</code> (bookings and before-tax rates only). Has zero access to <code>guest_identities</code>, <code>stay_guests</code>, or <code>/reservations/register</code>, and cannot write to any operational table. Sees <em>Access restricted</em> on <code>/staff</code>, <code>/settings</code>, and <code>/audit-logs</code>. <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>lib/reservations/permissions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>1.3 What Is Automated vs. What Remains Manual or Unbuilt</h2>
+<p>Before visiting Sample Hotel, be completely clear about what the software already automates versus what staff must still handle manually because later phases are <strong>NOT IMPLEMENTED YET</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Area</th>
+      <th>Automated Today</th>
+      <th>Manual or NOT IMPLEMENTED YET</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Multi-tenant setup &amp; invites</td>
+      <td>Atomic org + first property creation, profile auto-creation on sign-up, SHA-256 invite token links, last-owner and last-property guards <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>, <code>0003_phase1_settings_hardening.sql</code>]</strong>.</td>
+      <td>Sending invite emails automatically (links are copied and shared manually) <strong>[VERIFIED: <code>components/staff/staff-management.tsx</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td>Rooms &amp; housekeeping</td>
+      <td>Room types, single/bulk room creation (up to 100), cleaning status history, OOS/OOO maintenance blocks, double-block prevention, occupancy badges, automatic <code>dirty</code> status on check-out <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+      <td>Lost-and-found, minibar stock, or housekeeping shift assignments (<strong>NOT IMPLEMENTED YET</strong>).</td>
+    </tr>
+    <tr>
+      <td>Bookings &amp; front desk</td>
+      <td>Rolling 24-hour calculation, double-booking exclusion constraint, idempotency replay protection, rate snapshot before tax, server-timed check-in/out, same-type room swap at check-in, overdue room blocking, printable register <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+      <td>Manual phone/walk-in communication; rate overrides (Slice 2b-2), stay extensions, cross-type room moves, time corrections, and fixed check-out policy (Slice 2c-2) are <strong>NOT IMPLEMENTED YET</strong> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td>Money, taxes &amp; legal registers</td>
+      <td>Money stored in integer paise and displayed as before-tax rupees; overstay minutes recorded at check-out <strong>[VERIFIED: <code>lib/reservations/pricing.ts</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+      <td>Advances, payment ledger, receipts, GST slabs, tax invoices, overstay billing (Phase 3: <strong>NOT IMPLEMENTED YET</strong>). For tax rates, invoices, and police/guest register rules: <em>Confirm with the hotel and a CA or lawyer.</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>1.4 The Tech Stack and Why Each Piece Is Used Here</h2>
+<p>All package versions below are verified in <code>package.json</code> <strong>[VERIFIED]</strong>:</p>
+<ul>
+  <li><strong>Next.js 16.5.1 (App Router) &amp; React 19.3.1:</strong> Renders pages on the server close to the database, handles form submissions via Server Actions (<code>app/*/actions.ts</code>), and intercepts navigation through <code>proxy.ts</code> (Next.js 16 replaces the older <code>middleware.ts</code> file convention with <code>proxy.ts</code>) <strong>[VERIFIED: <code>package.json</code>, <code>proxy.ts</code>]</strong>.</li>
+  <li><strong>TypeScript 5 (strict check via <code>tsc --noEmit</code>):</strong> Catches mismatched variable types—such as mixing integer paise numbers with rupee strings—before the app runs <strong>[VERIFIED: <code>package.json</code>, <code>tsconfig.json</code>]</strong>.</li>
+  <li><strong>Tailwind CSS 4.3.3 (<code>@tailwindcss/turbopack</code>):</strong> Styles mobile-friendly tap targets (minimum <code>min-h-11</code> buttons on reception phones/tablets) and print-only visibility classes (<code>print:hidden</code>) without writing large CSS files <strong>[VERIFIED: <code>package.json</code>, <code>app/globals.css</code>, <code>components/reservations/guest-register-view.tsx</code>]</strong>.</li>
+  <li><strong>Supabase (PostgreSQL + Auth + Row-Level Security via <code>@supabase/supabase-js</code> 2.120.0 &amp; <code>@supabase/ssr</code> 0.12.7):</strong> Provides user login, cookie-based sessions, database storage, transactional RPC functions, and database-enforced tenant isolation so security does not rely only on UI code <strong>[VERIFIED: <code>package.json</code>, <code>lib/supabase/server.ts</code>]</strong>.</li>
+  <li><strong>Zod 4.6.7:</strong> Validates and cleans every form input on the server (such as mobile normalization, UUID checks, and GSTIN pattern format) before hitting PostgreSQL <strong>[VERIFIED: <code>package.json</code>, <code>lib/validation/*.ts</code>]</strong>.</li>
+  <li><strong>Vitest 5.1.2 &amp; <code>pg</code> 8.23.1:</strong> Runs both mocked unit tests (<code>tests/unit/</code>) and live PostgreSQL security/concurrency tests (<code>tests/rls/</code>) and database mutation checks (<code>scripts/*.mjs</code>) <strong>[VERIFIED: <code>package.json</code>, <code>vitest.config.mts</code>, <code>vitest.rls.config.mts</code>]</strong>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Which file defines the permissions separating <code>org_admin</code> from <code>owner</code> in TypeScript, and what is the main action an <code>org_admin</code> cannot do?</li>
+          <li>Why can <code>accounting</code> view a reservation on <code>/reservations/[id]</code> but never open <code>/reservations/register</code>?</li>
+          <li>Can a receptionist mark a reservation as "paid" or generate a GST invoice in the software today? Why or why not?</li>
+          <li>What unit does the codebase store money in, and which file holds the before-tax calculation helper?</li>
+          <li>Why does this Next.js 16 project use <code>proxy.ts</code> instead of <code>middleware.ts</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

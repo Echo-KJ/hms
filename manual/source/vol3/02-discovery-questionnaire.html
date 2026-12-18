@@ -1,0 +1,127 @@
+<h1>2. Discovery Questionnaire (10 Groups)</h1>
+<p>Every question below includes: simple English phrasing, why you ask it, what to record, affected software module, Mandatory (<strong>M</strong>) or Optional (<strong>O</strong>), and a follow-up prompt. Short Telugu-in-English-letters phrasings are marked <em>&ldquo;suggested phrasing; adjust to local speech&rdquo;</em>. Never state tax or legal rules—record what the hotel currently does and mark <em>confirm with a CA or lawyer</em>.</p>
+
+<h2>2.1 Groups 1–5: Profile, Rooms, Bookings, Check-In/Out &amp; Billing</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Group &amp; Exact Question</th>
+      <th>Why Ask &amp; What to Record</th>
+      <th>Module &amp; M/O</th>
+      <th>Follow-Up Question</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>G1 Basic Info:</strong> How many properties do you run, what is your timezone/city, and what are your official property name/code?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Mee hotel ki enni branches unnayi? Official peru, city mariyu code emiti?&rdquo;</td>
+      <td>Sets immutable onboarding fields (name, code, timezone, currency) <strong>[VERIFIED: <code>0001</code>, <code>0003</code>]</strong>. Record branch count, city, timezone, INR currency.</td>
+      <td>Onboarding / <code>/settings</code> (<strong>M</strong>)</td>
+      <td>Do all staff work at one building, or do managers shift between branches?</td>
+    </tr>
+    <tr>
+      <td><strong>G2 Rooms &amp; Prices:</strong> What categories of rooms do you sell, how many rooms are in each, and what is your 24-hour rate before tax?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Meeru enni rakala rooms istharu? Prathi type lo enni rooms unnayi, okka roju rate entha?&rdquo;</td>
+      <td>Maps directly to <code>room_types</code> and <code>rooms</code> (paise integers) <strong>[VERIFIED: <code>0004</code>]</strong>. Record codes, room numbers, capacities, base &amp; extra guest rates.</td>
+      <td><code>/rooms/types</code> &amp; <code>/rooms</code> (<strong>M</strong>)</td>
+      <td>Do rates change on weekends/seasons, or stay fixed unless a manager discounts?</td>
+    </tr>
+    <tr>
+      <td><strong>G3 Reservations:</strong> How do guests book ahead (phone, WhatsApp, walk-in, websites), and do you assign a room number at booking or arrival?</td>
+      <td>Checks fit with <code>booking_source</code> (<code>phone</code>|<code>walk_in</code>) and room-level booking in <code>0005</code>. Record channels, percentage split, advance lead days.</td>
+      <td><code>/reservations/new</code> (<strong>M</strong>)</td>
+      <td>How often do two receptionists accidentally promise the same room for one date?</td>
+    </tr>
+    <tr>
+      <td><strong>G4 Check-In &amp; Out:</strong> How do you count one day (24h from check-in or fixed checkout), do you allow hourly stays, and how long to clean between stays?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Check-in nunchi 24 hours lekkapedathara leka fixed check-out time untunda? Room clean cheyadaniki entha gap kavali?&rdquo;</td>
+      <td>Validates <code>rolling_24h</code> fit vs. unbuilt <code>fixed_checkout</code> and sets <code>turnaround_minutes</code> (0–240) &amp; <code>release_room_on_early_checkout</code> <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong>.</td>
+      <td><code>/settings</code> &amp; Check-In/Out (<strong>M</strong>)</td>
+      <td>What happens if Guest A checks out 4 hours early or stays 2 hours past due-out?</td>
+    </tr>
+    <tr>
+      <td><strong>G4b Guest IDs:</strong> Which guest ID details do you write down for primary and companion adults?</td>
+      <td>Our system stores only ID type + last 4 chars (no full IDs/photos) <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong>. Record current register process; mark legal acceptance <em>confirm with a CA or lawyer</em>.</td>
+      <td><code>/reservations/register</code> (<strong>M</strong>)</td>
+      <td>Do you take ID details for every adult in the room or only Guest A?</td>
+    </tr>
+    <tr>
+      <td><strong>G5 Billing &amp; Payments:</strong> How do you collect advances, split bills, and handle taxes/GST invoices today?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Advance payment ela teesukuntaru? Bill mariyu tax receipt lu ela istharu?&rdquo;</td>
+      <td>Billing, advances, GST, and invoices belong to Phase 3 (<code>NOT IMPLEMENTED YET</code>). Collect current steps &amp; prefixes; mark tax handling <em>confirm with a CA</em>.</td>
+      <td>Phase 3 Billing / <code>/settings</code> prefixes (<strong>M</strong>)</td>
+      <td>Are guests required to pay an advance at booking time, or mainly at check-in?</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.2 Groups 6–10: Housekeeping, Staff, Reports, Tech &amp; Wishes</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Group &amp; Exact Question</th>
+      <th>Why Ask &amp; What to Record</th>
+      <th>Module &amp; M/O</th>
+      <th>Follow-Up Question</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>G6 Housekeeping:</strong> How do cleaners tell reception a room is ready, and how do you mark repair/maintenance rooms?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Room clean ayyaka reception ki ela cheptharu? Repair unna rooms ela mark chestharu?&rdquo;</td>
+      <td>Maps to 5-step cleaning cycle and <code>out_of_service</code>/<code>out_of_order</code> blocks on <code>/rooms</code> <strong>[VERIFIED: <code>0004</code>]</strong>. Record handover flow &amp; frequency of repairs.</td>
+      <td><code>/rooms</code> (<strong>M</strong>)</td>
+      <td>Does a supervisor inspect rooms before sale, or do cleaners mark them ready directly?</td>
+    </tr>
+    <tr>
+      <td><strong>G7 Staff &amp; Access:</strong> How many people work in each role, and what must receptionists/cleaners NOT see or edit?</td>
+      <td>Maps staff count to our 6 fixed roles and verifies privacy rules (e.g., <code>accounting</code> sees zero IDs) <strong>[VERIFIED: <code>lib/staff/permissions.ts</code>]</strong>. Record counts &amp; email comfort.</td>
+      <td><code>/staff</code> &amp; Roles (<strong>M</strong>)</td>
+      <td>Do all staff have personal email addresses for invite links? (Optional: shared shift handover habits.)</td>
+    </tr>
+    <tr>
+      <td><strong>G8 Reports:</strong> What daily sheets or monthly summaries do Owner and Accountant review every week?</td>
+      <td>Identifies gaps beyond <code>/reservations/register</code>, <code>/audit-logs</code>, and <code>/reservations</code>. Record requested columns/formats; <em>confirm with a CA or lawyer</em> for statutory filings.</td>
+      <td>Register / Phase 3+ Reports (<strong>O</strong>)</td>
+      <td>Do you check occupancy trends by room type or mainly daily collections?</td>
+    </tr>
+    <tr>
+      <td><strong>G9 Technology &amp; Internet:</strong> What devices (old PC, Android phones) and internet backup exist at the desk?</td>
+      <td>Confirms UI/printer compatibility (no local server today; app requires internet to Supabase) <strong>[VERIFIED: architecture]</strong>. Record OS/browser, mobile data fallback, A4 printer availability.</td>
+      <td>Deployment &amp; Print (<strong>M</strong>)</td>
+      <td>What happens if broadband drops for 30 minutes during check-in rush?</td>
+    </tr>
+    <tr>
+      <td><strong>G10 Problems &amp; Wishes:</strong> Besides your top difficulty, what takes too much manual work or causes revenue leakage?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Roju panilo meeku ekkuva ibbandi pette vishayam emiti? Software lo em kavali anukuntunnaru?&rdquo;</td>
+      <td>Surfaces true priorities (e.g., extensions, room moves, or bills) so you know which gaps block adoption. Record top 3 pains verbatim.</td>
+      <td>Scope &amp; Roadmap (<strong>M</strong>)</td>
+      <td>If we solve only two problems in Month 1, which two save you the most stress?</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why must Group 5 (Billing &amp; Payments) record tax practices as <em>&ldquo;confirm with a CA&rdquo;</em> instead of promising tax rules on the spot?</li>
+          <li>How does Group 4 decide whether <code>turnaround_minutes</code> and <code>release_room_on_early_checkout</code> match Sample Hotel?</li>
+          <li>Why is asking about personal email addresses in Group 7 critical before onboarding staff?</li>
+          <li>Which question in Group 9 checks whether our cloud-hosted Supabase architecture works reliably at the desk?</li>
+          <li>What happens if a hotel relies mainly on hourly 4-hour stays rather than 24-hour stays?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

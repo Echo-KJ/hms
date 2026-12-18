@@ -1,0 +1,80 @@
+<h1>1. How to Study a Hotel Before Selling Software</h1>
+
+<h2>1.1 Listen to the Hotel Before Showing Any Screen</h2>
+<p>Most student developers fail during their first hotel visit because they open their laptop too quickly and try to prove how clever the software is. A hotel Owner or Receptionist does not buy software features—they want fewer evening mistakes, zero double-booked rooms, faster handovers with housekeeping, and clear daily accountability.</p>
+<p>Your first goal is to watch and learn how Sample Hotel actually runs on a slow Tuesday morning and a busy Saturday evening. Only after understanding their room rules, shift problems, and paper habits should you map what our current HMS supports versus what is <strong>NOT IMPLEMENTED YET</strong> <strong>[VERIFIED: Vol 1 Ch. 8]</strong>.</p>
+
+<h2>1.2 Three Lenses for Studying Any Small or Mid-Size Hotel</h2>
+<ul>
+  <li><strong>Money &amp; Clock Rules:</strong> How does the hotel count one stay day (rolling 24 hours from check-in, or a fixed noon/11 AM check-out)? How does it round extra hours? Remember our codebase supports <code>rolling_24h</code> only today, while <code>fixed_checkout</code> and billing/taxes belong to future phases <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>]</strong>.</li>
+  <li><strong>People &amp; Trust Boundaries:</strong> Who handles front desk shifts, who cleans rooms, who audits accounts, and who owns the property? Seeing how staff swap keys tells you which of our 6 fixed roles map cleanly to real staff <strong>[VERIFIED: <code>lib/staff/permissions.ts</code>]</strong>.</li>
+  <li><strong>Paper &amp; External Obligations:</strong> Observe every register book, bill pad, WhatsApp note, and whiteboard currently on the desk. Never give tax or legal opinions—for invoices, taxes, or guest registers, always note: <em>Confirm with the hotel and a CA or lawyer.</em></li>
+</ul>
+
+<h2>1.3 Essential Information vs. Optional Information</h2>
+<p>Do not exhaust an Owner with 50 questions if they only have 15 minutes. Separate <strong>must-have facts</strong> from <strong>nice-to-have facts</strong> before walking in:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Essential (Must Collect on Visit 1)</th>
+      <th>Optional (Collect Later or on Visit 2)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Biggest daily pain point (why they agreed to meet you).</td>
+      <td>Room amenities list (up to 30 short tags in <code>0004</code>) and floor/wing labels.</td>
+    </tr>
+    <tr>
+      <td>Total room count, room types, base occupancy, max capacity, and rack tariff before tax.</td>
+      <td>Seasonal discount habits or corporate tie-up company names.</td>
+    </tr>
+    <tr>
+      <td>Stay clock model (rolling 24-hour vs. fixed check-out time vs. hourly stays).</td>
+      <td>Historic Excel formats from previous years (do not import PII early).</td>
+    </tr>
+    <tr>
+      <td>Booking sources (walk-in, phone, WhatsApp, OTA websites) and frequency of room changes/extensions.</td>
+      <td>Preferred date format (<code>DD/MM/YYYY</code> vs. others on <code>/settings</code>).</td>
+    </tr>
+    <tr>
+      <td>Staff count per role (Owner, Managers, Receptionists, Housekeepers, Accountants) &amp; device/internet setup.</td>
+      <td>Desired printed report columns beyond the daily register sheet.</td>
+    </tr>
+    <tr>
+      <td>How they handle advances, check-out bills, and taxes (marked <em>Confirm with the hotel and a CA or lawyer</em>).</td>
+      <td>Extra customization wishes for future Phase 3+ releases.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why should you listen and ask questions before opening your laptop demo?</li>
+          <li>Which stay clock mode does our software support right now, and which two common modes does it reject?</li>
+          <li>Name four essential facts you must learn on Visit 1 before promising any rollout timeline.</li>
+          <li>What should you write down instead of guessing whenever an Owner describes GST or register rules?</li>
+          <li>Why is separating <em>Essential</em> from <em>Optional</em> questions helpful during a busy reception shift?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

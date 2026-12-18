@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveSafeTestDbUrl } from "@/scripts/mutation-checks.mjs";
+import { assertMutationTestFailed } from "@/scripts/mutation-checks-2c1.mjs";
 
 const tempDirs: string[] = [];
 
@@ -93,5 +94,31 @@ describe("scripts/mutation-checks.mjs safety guard", () => {
       projectHost: "testproj123.supabase.co",
       projectRef: "testproj123",
     });
+  });
+
+  it("reports 'check did not fail' when a deliberately passing test runs or when no test failure is recorded", () => {
+    expect(() =>
+      assertMutationTestFailed("sample check", {
+        status: 0,
+        stdout: "Test Files 1 passed (1)\nTests 1 passed (1)\n",
+        stderr: "",
+      })
+    ).toThrow(/check did not fail/i);
+
+    expect(() =>
+      assertMutationTestFailed("sample check", {
+        status: 1,
+        stdout: "No test files found, exiting with code 1\n",
+        stderr: "",
+      })
+    ).toThrow(/check did not fail/i);
+
+    expect(() =>
+      assertMutationTestFailed("sample check", {
+        status: 1,
+        stdout: "FAIL tests/rls/phase2c1_checkin_checkout.rls.test.ts\nTests 1 failed | 11 skipped (12)\n",
+        stderr: "",
+      })
+    ).not.toThrow();
   });
 });

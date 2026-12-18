@@ -256,12 +256,9 @@ export async function createGuestInlineAction(
     return { status: "error", message: "No active property is selected." };
   }
 
-  const rawMobile = String(formData.get("mobile") ?? "");
-  const normalizedMobile = normalizeIndianMobile(rawMobile).normalized;
-
   const parsedGuest = guestSchema.safeParse({
     fullName: formData.get("fullName"),
-    mobile: normalizedMobile,
+    mobile: formData.get("mobile"),
     email: formData.get("email"),
     city: formData.get("city"),
     companyName: formData.get("companyName"),

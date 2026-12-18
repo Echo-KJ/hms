@@ -1,0 +1,220 @@
+<h1>7. Tests and Quality</h1>
+
+<h2>7.1 Unit Test Suites (21 Files, 111 Tests)</h2>
+<p>Unit tests run in Vitest with mocked Supabase clients to verify form validation, role permission matrices, currency/date math, error mapping, and unauthenticated refusal <strong>[VERIFIED: <code>tests/unit/*.test.ts</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>File (<code>tests/unit/</code>)</th>
+      <th>Count</th>
+      <th>What It Proves</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>actions-unauth.test.ts</code></td>
+      <td>9</td>
+      <td>Onboarding, dashboard, auth, staff, invite, and settings Server Actions + callback refuse anonymous callers before touching DB/cookies <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>audit-query.test.ts</code></td>
+      <td>4</td>
+      <td>Microsecond-safe audit cursor parsing, tampered cursor rejection, keyset pagination, and metadata secret redaction <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>auth-errors.test.ts</code></td>
+      <td>2</td>
+      <td>Expired OTP / callback error classification and rate-limit error messages <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>invite-headers.test.ts</code></td>
+      <td>2</td>
+      <td><code>proxy.ts</code> invite security headers (<code>no-referrer</code>, <code>no-store</code>, <code>noindex</code>) and <code>/staff</code> unauthenticated redirect <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>membership.test.ts</code></td>
+      <td>6</td>
+      <td><code>resolveActiveMembership</code> resolves active org/property from <code>staff_memberships</code> and rejects deactivated/foreign cookies <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>mutation-guard.test.ts</code></td>
+      <td>5</td>
+      <td>Mutation script guard rejects missing <code>.env.test.local</code> or host mismatch with <code>hms-dev</code> <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-2c1.test.ts</code></td>
+      <td>4</td>
+      <td><code>/reservations/register</code> allowlist, 2c-1 role permissions, DB error mapping, and stay-guest clear/checkout schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-actions.test.ts</code></td>
+      <td>10</td>
+      <td>Unauthenticated/unauthorized refusal across all 11 reservation actions, mobile normalization, <code>23P01</code>/<code>23505</code> mapping, manager override guard, walk-in partial success, stay-guest clear/preserve, checkout overstay <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-pricing.test.ts</code></td>
+      <td>6</td>
+      <td>Integer-paise room charge math, extra adults/children, rolling 24h window math, and 2b-1 permissions <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-utils.test.ts</code></td>
+      <td>7</td>
+      <td>Search wildcard escaping, Indian mobile normalization, timezone boundaries, availability grid cell builder <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-validation.test.ts</code></td>
+      <td>7</td>
+      <td>Guest, guest identity (last 4 only), reservation, stay policy, and cancel/no-show Zod schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-actions.test.ts</code></td>
+      <td>5</td>
+      <td>Unauthenticated refusal across all 11 room actions, timezone block conversion, and status transition RPC forwarding <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-format.test.ts</code></td>
+      <td>4</td>
+      <td>Rupees-to-paise parsing/formatting, timezone local conversion, and room DB error mapping <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-permissions.test.ts</code></td>
+      <td>2</td>
+      <td>Role transition limits across cleaning cycle and <code>/rooms/types</code> restriction for housekeeping <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-validation.test.ts</code></td>
+      <td>5</td>
+      <td>Room type, single/bulk room, amenities count/length, and block window Zod schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>settings-actions.test.ts</code></td>
+      <td>4</td>
+      <td>Unauthenticated refusal, column-scoped updates, missing settings row insert, and optimistic concurrency conflict <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>settings-validation.test.ts</code></td>
+      <td>3</td>
+      <td>GSTIN pattern, uppercase prefixes, date formats, and <code>releaseRoomOnEarlyCheckout</code> schema <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>staff-actions.test.ts</code></td>
+      <td>8</td>
+      <td>Invite creation role guards, expired duplicate cleanup, self-edit/demote guards, and callback next forwarding <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>staff-permissions.test.ts</code></td>
+      <td>8</td>
+      <td><code>sanitizeNextPath</code> edge cases, invite token hashing, full staff role matrix, and timezone formatting <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>staff-validation.test.ts</code></td>
+      <td>2</td>
+      <td>Staff invitation and role/status update Zod schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>validation.test.ts</code></td>
+      <td>8</td>
+      <td>Auth forms and fixed IANA timezone list (contains <code>Asia/Kolkata</code>, zero duplicates) <strong>[VERIFIED]</strong>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7.2 Database RLS Suites (4 Files, 76 Tests) &amp; Mutation Scripts</h2>
+<table>
+  <thead>
+    <tr>
+      <th>File</th>
+      <th>Count</th>
+      <th>What It Proves Against Live PostgreSQL (<code>hms-test</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>tests/rls/foundation.rls.test.ts</code></td>
+      <td>38</td>
+      <td>Anon blocks, Org A vs. Org B and Property A1 vs. A2 isolation, 6-role matrix, owner protection, last-owner concurrency race, unconfirmed-email DB checks, audit immutability, <code>0002</code>/<code>0003</code> hardening, last-active-property guard <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>tests/rls/phase2a_inventory.rls.test.ts</code></td>
+      <td>12</td>
+      <td>Inventory column grants, active room-type/room guards, retired room numbers, concurrent status transitions, amenities CHECKs, atomic bulk create, GIST overlap concurrency, audit triggers <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>tests/rls/phase2b1_reservations.rls.test.ts</code></td>
+      <td>14</td>
+      <td>Accounting/housekeeping isolation, composite FK mismatch, rolling-24h DST departure trigger, arrival bounds, no-show timing, <code>list_available_rooms</code> agreement, concurrent booking race (<code>23P01</code>), idempotency, identity audit redaction <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code></td>
+      <td>12</td>
+      <td><code>stay_guests</code> &amp; session flag isolation, <code>list_room_occupancy</code> zero-PII check, early window/ID/readiness overrides, returning guest upsert, overdue stay blocking, same-day turnover, guest freeze after checkout, checkout dirty handoff, and all 4 <code>Promise.all</code> concurrency races <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>scripts/mutation-checks.mjs</code> &amp; <code>mutation-checks-2c1.mjs</code></td>
+      <td>10 checks in 2c-1; multi in 2b-1</td>
+      <td>Temporarily break specific triggers/clauses on <code>hms-test</code>, assert the matching RLS test fails, restore SQL, and re-verify <strong>[VERIFIED scripts, [REPORTED 2026-12-16] run; checks 6–10 in <code>2c1</code> not re-run after adding <code>/\b1 failed\b/</code> guard]</strong>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7.3 Command Results</h2>
+<pre>
+[VERIFIED 2026-12-17] npm --prefix /home/kj/projects/hotel-hms run typecheck
+&gt; tsc --noEmit
+-&gt; Exited with code 0 (Duration: 1m10s)
+
+[VERIFIED 2026-12-17] npm --prefix /home/kj/projects/hotel-hms run lint
+&gt; eslint
+-&gt; Exited with code 0 (0 errors, 0 warnings, Duration: 1m11s)
+
+[VERIFIED 2026-12-17] npm --prefix /home/kj/projects/hotel-hms test
+&gt; vitest run tests/unit
+-&gt; Exited with code 0: Test Files 21 passed (21), Tests 111 passed (111), Duration 26.03s
+
+[REPORTED 2026-12-16] npm --prefix /home/kj/projects/hotel-hms run test:rls
+&gt; vitest run tests/rls --config vitest.rls.config.mts
+-&gt; Exited with code 0: Test Files 4 passed (4), Tests 76 passed (76), Duration 313.21s
+
+[REPORTED 2026-12-16] npm --prefix /home/kj/projects/hotel-hms run build
+&gt; next build (run with network access for Google Fonts)
+-&gt; Exited with code 0: Compiled in 2.8s, TypeScript 22.8s, 22 static/dynamic pages
+</pre>
+
+<h2>7.4 What Has No Tests Yet</h2>
+<ul>
+  <li><strong>Browser end-to-end tests:</strong> No Playwright test files or <code>@playwright/test</code> package exist in <code>package.json</code> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>Production deployment &amp; DNS/HTTPS:</strong> Hosting, environment secrets rotation, and custom domain setup have not been configured or tested <strong>[NOT VERIFIED]</strong>.</li>
+  <li><strong>Live email delivery:</strong> Confirmation, reset, and rate-limit emails rely on Supabase Auth SMTP; no automated email-delivery tests exist <strong>[NOT VERIFIED]</strong>.</li>
+  <li><strong>Database backups &amp; disaster restore:</strong> Scheduled backups and restore drills have not been tested <strong>[NOT VERIFIED]</strong>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>How many unit tests and how many RLS tests currently exist in the repository?</li>
+          <li>Why are RLS test files configured to run sequentially in <code>vitest.rls.config.mts</code>?</li>
+          <li>Which two checks were quoted as <code>[REPORTED]</code> rather than re-run during this read-only documentation audit?</li>
+          <li>Which file proves that <code>scripts/mutation-checks.mjs</code> cannot accidentally mutate <code>hms-dev</code>?</li>
+          <li>Name four production areas that currently have zero automated tests.</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

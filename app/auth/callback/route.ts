@@ -106,5 +106,5 @@ export async function GET(request: NextRequest) {
     tenant.activeOrg.id,
     tenant.activeProperty?.id ?? null
   );
-  return NextResponse.redirect(new URL("/dashboard", origin));
+  return NextResponse.redirect(new URL(nextPath ?? "/dashboard", origin));
 }

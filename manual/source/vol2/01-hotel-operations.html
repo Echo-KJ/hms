@@ -1,0 +1,139 @@
+<h1>1. Hotel Operations Through Our Software</h1>
+
+<h2>1.1 Universal Operations vs. Configurable Hotel Policies</h2>
+<p>Every hotel performs the same core operations: defining rooms, checking whether a room is free, booking stays, registering guests, handing over clean rooms, and collecting payment <strong>[VERIFIED: domain model in <code>0004</code>–<code>0006</code>]</strong>. However, business rules vary from property to property, so our software stores policy fields per property rather than hardcoding one hotel's habits <strong>[VERIFIED: <code>AGENTS.md</code>]</strong>.</p>
+<p>Policies each hotel must configure before daily use: property <code>timezone</code> and <code>currency_code</code> at onboarding (locked after creation, <code>0003</code>); check-in/out reference times, <code>cancellation_cutoff_hours</code>, invoice/receipt prefixes, <code>date_format</code>, <code>turnaround_minutes</code> (0–240), <code>release_room_on_early_checkout</code>, and optional GSTIN on <code>/settings</code>; plus room-type capacities and rupee rates on <code>/rooms/types</code> <strong>[VERIFIED: <code>app/settings/page.tsx</code>, <code>app/rooms/types/page.tsx</code>]</strong>.</p>
+
+<h2>1.2 All 18 Hotel Operations Mapped to Current Code</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Operation</th>
+      <th>What It Means &amp; Why Hotels Need It</th>
+      <th>How Our Software Handles It &amp; Current Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Room Inventory</strong></td>
+      <td>The master list of physical rooms (number, floor, wing) so staff never invent or lose track of rooms.</td>
+      <td><strong>Supported:</strong> <code>rooms</code> table (<code>0004</code>), single + <code>bulk_create_rooms</code> (1–100 rooms/tx) on <code>/rooms</code>. Soft-retired via <code>is_active = false</code> (retired numbers cannot be reused). <strong>Missing:</strong> Bed configuration/connecting-room pairs (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>2. Room Types</strong></td>
+      <td>Categories (e.g., Standard, Deluxe) holding base prices and adult/child capacity caps.</td>
+      <td><strong>Supported:</strong> <code>room_types</code> (<code>0004</code>) on <code>/rooms/types</code> storing integer paise rates and up to 30 amenities. Cannot deactivate while active rooms reference it. <strong>Missing:</strong> Seasonal weekend/weekday rate calendars and extra-bed inventory (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/rooms/types/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>3. Availability</strong></td>
+      <td>Knowing which rooms are truly free over a chosen date/time window without double-selling.</td>
+      <td><strong>Supported:</strong> <code>list_available_rooms</code> RPC (<code>0006</code>) and 7/14-day grid at <code>/reservations/availability</code> checking active <code>room_allocations</code> + turnaround + overdue stays. <strong>Missing:</strong> Room-type-only unallocated pool booking and OTA channel sync (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>4. Reservations</strong></td>
+      <td>Advance phone bookings locking a room and quoting a clear price before arrival.</td>
+      <td><strong>Supported:</strong> <code>/reservations/new</code> -&gt; <code>create_reservation</code> RPC (<code>0006</code>) assigns a specific room, creates 8-char code, snapshots rates into <code>reservation_rooms</code>, blocks concurrent overlaps (<code>23P01</code>). <strong>Missing:</strong> Slice 2b-2 price overrides and date/length edits (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>5. Walk-Ins</strong></td>
+      <td>Guest A arrives at reception without an advance booking wanting a room right away.</td>
+      <td><strong>Supported:</strong> <em>Walk-in</em> mode on <code>/reservations/new</code> defaults arrival to now; <em>Reserve and check in now</em> runs <code>createWalkInAndCheckInAction</code> with two idempotency keys (<code>app/reservations/actions.ts</code>). <strong>Missing:</strong> Advance deposit collection at walk-in (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/reservations/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>6. Guest Registration</strong></td>
+      <td>Recording guest name, mobile, accompanying adults/children, and ID details for hotel records.</td>
+      <td><strong>Supported:</strong> <code>guests</code> (non-unique mobile), <code>guest_identities</code>, <code>stay_guests</code>, and A4 print sheet at <code>/reservations/register</code> storing <strong>ID type + last 4 only</strong> (no full IDs/photos). <em>Confirm with the hotel and a CA or lawyer</em> before relying on printed registers. <strong>Missing:</strong> Digital signature capture (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>7. Check-In</strong></td>
+      <td>Handing keys to Guest A and starting the real stay clock when they physically arrive.</td>
+      <td><strong>Supported:</strong> <code>check_in_reservation</code> (<code>0006</code>) records server <code>checked_in_at := now()</code>, computes rolling 24h <code>due_out_at</code>, verifies room is <code>available</code> and primary ID exists, writes <code>stay_guests</code>. <strong>Missing:</strong> Undo accidental check-in (Slice 2c-2, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>8. Room Change at Check-In</strong></td>
+      <td>Giving Guest A Room 102 instead of 101 at arrival because 101 is not ready.</td>
+      <td><strong>Supported (same type only):</strong> <code>CheckInPanel</code> lists free, physically <code>available</code> rooms of the same <code>room_type_id</code>; <code>check_in_reservation</code> logs <code>room_changed</code> history. <strong>Missing:</strong> Mid-stay room move or cross-type upgrade/downgrade (Slice 2c-2, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code> line 1768]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>9. Early Check-In</strong></td>
+      <td>Guest A arrives earlier than the reserved arrival time.</td>
+      <td><strong>Supported:</strong> Within 12 hours before <code>arrival_at</code>, receptionists check in normally; &gt;12 hours early requires <code>owner</code>/<code>org_admin</code>/<code>property_manager</code> override + reason (<code>0006</code>). <strong>Missing:</strong> Extra early check-in fee billing (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>10. Check-Out</strong></td>
+      <td>Guest A returns keys; the stay closes and housekeeping must clean the room.</td>
+      <td><strong>Supported:</strong> <code>check_out_reservation</code> (<code>0006</code>) stamps <code>checked_out_at := now()</code>, freezes <code>stay_guests</code>, forces assigned rooms to <code>dirty</code> via internal flag, applies <code>release_room_on_early_checkout</code>. <strong>Missing:</strong> Final settlement invoice/payment gate (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>11. Overstay</strong></td>
+      <td>Guest A stays past <code>due_out_at</code>, delaying the next guest.</td>
+      <td><strong>Supported (tracking &amp; block):</strong> Checked-in stays with <code>due_out_at &lt; now()</code> show <code>Overdue</code> badges and block new check-ins/walk-ins; check-out stores <code>overstay_minutes</code>. <strong>Missing:</strong> Overstay penalty billing (Phase 3) and stay extension RPC (2c-2) (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code>, <code>reservation-detail.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>12. No-Show</strong></td>
+      <td>Guest A never arrives after scheduled arrival time, so the room should reopen for walk-ins.</td>
+      <td><strong>Supported:</strong> <code>mark_reservation_no_show</code> allowed once <code>now() &gt;= arrival_at</code>; marks allocations <code>cancelled</code> while keeping booking row. <strong>Missing:</strong> No-show retention fee deduction (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code>, <code>reservation-detail.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>13. Cancellation</strong></td>
+      <td>Guest A cancels ahead of arrival; hotel frees inventory while keeping a record.</td>
+      <td><strong>Supported:</strong> <code>cancel_reservation</code> on <code>reserved</code> bookings with required reason, releasing <code>room_allocations</code>. <code>cancellation_cutoff_hours</code> stored for staff reference. <strong>Missing:</strong> Automated cancellation fee/refund ledger (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0006</code>, <code>/settings</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>14. Cleaning Cycle</strong></td>
+      <td>Coordinating maids and supervisors so dirty rooms are never sold.</td>
+      <td><strong>Supported:</strong> Five states (<code>dirty -&gt; cleaning -&gt; cleaned -&gt; inspected -&gt; available</code>) on <code>/rooms</code> via <code>transition_room_status</code>, with role limits and immutable <code>room_status_logs</code>. <strong>Missing:</strong> Maid task assignment lists (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0004</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>15. Out-of-Order Blocks</strong></td>
+      <td>Taking a room off sale for plumbing, painting, or temporary service without losing cleaning status.</td>
+      <td><strong>Supported:</strong> <code>room_allocations</code> with <code>kind = 'block'</code> (<code>out_of_service</code> / <code>out_of_order</code>) managed by managers on <code>/rooms</code>; blocks overlapping stays via GIST exclusion (<code>0004</code>, <code>0005</code>). <strong>Missing:</strong> Recurring scheduled maintenance plans (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>0004</code>, <code>app/rooms/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>16. Staff Permissions</strong></td>
+      <td>Preventing receptionists or cleaners from deleting org settings or reading sensitive financial/ID records.</td>
+      <td><strong>Supported:</strong> 6 fixed roles enforced in Next.js routes, Server Actions, and Postgres RLS/column grants (<code>0001</code>–<code>0006</code>). <code>accounting</code> sees zero IDs; <code>housekeeping</code> sees zero bookings. <strong>Missing:</strong> Custom per-hotel role builder (fixed 6 roles by design, <code>0001</code>). <strong>[VERIFIED: <code>lib/*/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>17. Audit Log</strong></td>
+      <td>Tamper-evident trail showing who changed settings, roles, rooms, or bookings.</td>
+      <td><strong>Supported:</strong> Immutable <code>audit_logs</code> written by DB triggers/RPCs; viewed at <code>/audit-logs</code> with property timezone filters and keyset cursor (<code>0001</code>, <code>0003</code>). <strong>Missing:</strong> CSV export (<code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/audit-logs/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>18. Daily Routine</strong></td>
+      <td>Morning shift checks arrivals/departures, noon turnovers clean checked-out rooms, evening handles walk-ins and guest register review.</td>
+      <td><strong>Partially supported:</strong> Reception uses <code>/reservations</code> tabs, <code>/reservations/availability</code>, and <code>/reservations/register</code>; housekeeping uses <code>/rooms</code> occupancy badges. <strong>Missing:</strong> End-of-day Night Audit closing &amp; cash shift handover (Phase 3, <code>NOT IMPLEMENTED YET</code>). <strong>[VERIFIED: <code>app/reservations/page.tsx</code>, <code>app/rooms/page.tsx</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Which five settings must a property configure on <code>/settings</code> (besides address/name) before daily operations?</li>
+          <li>Why can a receptionist swap a room at check-in only to another room of the same <code>room_type_id</code> today?</li>
+          <li>How does our software keep physical cleaning status separate from Out-of-Order maintenance?</li>
+          <li>Which operational capabilities belong to Slice 2c-2 and Phase 3 and are currently <code>NOT IMPLEMENTED YET</code>?</li>
+          <li>Why does <code>/settings</code> allow saving GSTIN and invoice prefixes even though GST invoicing is not built yet?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  GUEST_MOBILE_ERROR_MESSAGE,
+  parseAndNormalizeGuestMobile,
+} from "@/lib/reservations/search";
 
 export const BOOKING_SOURCES = ["phone", "walk_in"] as const;
 export type BookingSource = (typeof BOOKING_SOURCES)[number];
@@ -24,7 +28,6 @@ export const STAY_POLICIES = ["rolling_24h"] as const;
 export type StayPolicy = (typeof STAY_POLICIES)[number];
 
 export const RESERVATION_CODE_REGEX = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/;
-export const GUEST_MOBILE_REGEX = /^[0-9+\-\s()]{6,20}$/;
 export const GUEST_ID_LAST4_REGEX = /^[A-Z0-9]{4}$/;
 export const MIN_IDEMPOTENCY_KEY_LEN = 16;
 export const MAX_IDEMPOTENCY_KEY_LEN = 128;
@@ -51,15 +54,17 @@ export const guestSchema = z.object({
     .trim()
     .min(1, { error: "Guest full name is required." })
     .max(120, { error: "Guest name must be at most 120 characters." }),
-  mobile: z
-    .string()
-    .trim()
-    .regex(GUEST_MOBILE_REGEX, {
-      error: "Mobile number must be 6-20 phone characters.",
-    })
-    .refine((v) => v.replace(/\D/g, "").length >= 6, {
-      error: "Mobile number must contain at least 6 digits.",
-    }),
+  mobile: z.string().transform((val, ctx) => {
+    const parsed = parseAndNormalizeGuestMobile(val);
+    if (!parsed) {
+      ctx.addIssue({
+        code: "custom",
+        message: GUEST_MOBILE_ERROR_MESSAGE,
+      });
+      return z.NEVER;
+    }
+    return parsed.normalized;
+  }),
   email: z.preprocess(
     (val) => {
       const s = emptyToNull(val);

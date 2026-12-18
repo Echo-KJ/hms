@@ -1,0 +1,138 @@
+<h1>5. 12-Session Study Plan (30 Minutes Each)</h1>
+<p><strong>Daily Timer Rule:</strong> Set a 30-minute timer per session: <strong>20 minutes</strong> reading code/screens and doing the exercise, <strong>5 minutes</strong> away from desk/paper, and <strong>5 minutes</strong> writing answers to the 5 recall questions from memory without looking back <strong>[VERIFIED: study structure]</strong>.</p>
+
+<h2>5.1 Sessions 1 to 6: Foundation &amp; Architecture</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Session &amp; Objective</th>
+      <th>Files / Pages &amp; 20-Min Exercise</th>
+      <th>5 Recall Questions &amp; Explain-After Target</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>S1: Whole Project</strong><br>Understand problem, 6 roles &amp; completed vs. unbuilt scope.</td>
+      <td><strong>Open:</strong> <code>AGENTS.md</code>, <code>package.json</code>, Vol 1 Ch. 1.<br><strong>Exercise:</strong> List all 6 roles and circle what Phase 3 has yet to build.</td>
+      <td><strong>Q:</strong> 1) What unit stores money? 2) Why <code>owner</code> vs. <code>org_admin</code>? 3) What is deferred to Phase 3? 4) Which roles see <code>/staff</code>? 5) What is multi-tenant?<br><strong>Explain:</strong> Describe the HMS in 4 plain sentences to a friend.</td>
+    </tr>
+    <tr>
+      <td><strong>S2: Navigation</strong><br>Trace every real URL and who gets blocked.</td>
+      <td><strong>Open:</strong> <code>app/dashboard/page.tsx</code>, Vol 1 Ch. 3, <code>/dashboard</code>.<br><strong>Exercise:</strong> Draw a tree from <code>/dashboard</code> to every route permitted for <code>front_desk</code> vs. <code>accounting</code>.</td>
+      <td><strong>Q:</strong> 1) Where do <code>housekeeping</code> users go after login? 2) What 3 routes block <code>front_desk</code>? 3) Who can print <code>/reservations/register</code>? 4) What triggers 404 on <code>/reservations/[id]</code>? 5) What does <code>/</code> do?<br><strong>Explain:</strong> Role-based navigation differences.</td>
+    </tr>
+    <tr>
+      <td><strong>S3: Backend &amp; Requests</strong><br>Follow Browser -&gt; <code>proxy.ts</code> -&gt; Action -&gt; RPC.</td>
+      <td><strong>Open:</strong> <code>proxy.ts</code>, <code>lib/supabase/server.ts</code>, <code>app/reservations/actions.ts</code>.<br><strong>Exercise:</strong> Trace <code>createReservationAction</code> from form submit to <code>revalidatePath</code>.</td>
+      <td><strong>Q:</strong> 1) Why <code>await io()</code> in <code>server.ts</code>? 2) Why does <code>proxy.ts</code> let <code>POST</code> pass? 3) What runs first inside an action? 4) Why validate with Zod on server? 5) Difference between Action and RPC?<br><strong>Explain:</strong> Why UI checks alone are insecure.</td>
+    </tr>
+    <tr>
+      <td><strong>S4: Database</strong><br>Read migrations <code>0001</code>–<code>0006</code> and composite FKs.</td>
+      <td><strong>Open:</strong> <code>0001</code>, <code>0004</code>, <code>0005</code>, Vol 1 Ch. 4.<br><strong>Exercise:</strong> Trace FK links from <code>organizations</code> down to <code>stay_guests</code>.</td>
+      <td><strong>Q:</strong> 1) Why <code>ON DELETE RESTRICT</code>? 2) What does <code>(org_id, property_id)</code> FK stop? 3) Why column-level UPDATE grants? 4) What prevents overlapping allocations? 5) Where are rates snapshotted?<br><strong>Explain:</strong> Why the DB blocks double-bookings even under race.</td>
+    </tr>
+    <tr>
+      <td><strong>S5: Auth &amp; Permissions</strong><br>Master cookies, invites &amp; RLS isolation.</td>
+      <td><strong>Open:</strong> <code>lib/auth/membership.ts</code>, <code>lib/staff/permissions.ts</code>, <code>app/invite/[token]/page.tsx</code>.<br><strong>Exercise:</strong> Trace why tampered <code>hms_active_org_id</code> cookies fail.</td>
+      <td><strong>Q:</strong> 1) Why never trust <code>profiles.org_id</code>? 2) How are invite tokens stored in DB? 3) Which 3 headers protect <code>/invite/*</code>? 4) Can an unconfirmed user accept an invite? 5) Can staff deactivate themselves?<br><strong>Explain:</strong> How the 3 authorization layers protect tenants.</td>
+    </tr>
+    <tr>
+      <td><strong>S6: Reservations &amp; Rooms</strong><br>Understand rolling-24h math, pricing &amp; grid.</td>
+      <td><strong>Open:</strong> <code>lib/reservations/pricing.ts</code>, <code>app/reservations/availability/page.tsx</code>, <code>/reservations/new</code>.<br><strong>Exercise:</strong> Compute a 2-day stay rate for 3 adults + 1 child (base occ 2) in paise by hand.</td>
+      <td><strong>Q:</strong> 1) How is 24h departure computed across DST? 2) Why is mobile search non-unique? 3) Why keep 1 idempotency key per mount? 4) How are SQL wildcards sanitized? 5) What do amber grid cells mean?<br><strong>Explain:</strong> Rolling 24-hour booking vs. fixed check-out.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5.2 Sessions 7 to 12: Operations, QA &amp; Final Exam</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Session &amp; Objective</th>
+      <th>Files / Pages &amp; 20-Min Exercise</th>
+      <th>5 Recall Questions &amp; Explain-After Target</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>S7: Check-In &amp; Check-Out</strong><br>Trace 2c-1 rules, overrides &amp; dirty handoff.</td>
+      <td><strong>Open:</strong> <code>components/reservations/check-in-panel.tsx</code>, <code>stay-guests-editor.tsx</code>, <code>0006</code>.<br><strong>Exercise:</strong> Run Vol 2 Tests T5, T8, and T11 on paper/<code>hms-dev</code>.</td>
+      <td><strong>Q:</strong> 1) Who may enable overrides? 2) What triggers 12h early check-in block? 3) How does <code>update_stay_guests</code> clear vs. preserve IDs? 4) What flips a room to <code>dirty</code> on check-out? 5) What happens on overdue stays?<br><strong>Explain:</strong> Walk-in two-step failure recovery.</td>
+    </tr>
+    <tr>
+      <td><strong>S8: Housekeeping</strong><br>Trace cleaning cycle, concurrency &amp; occupancy privacy.</td>
+      <td><strong>Open:</strong> <code>lib/rooms/permissions.ts</code>, <code>components/rooms/rooms-board.tsx</code>, <code>/rooms</code>.<br><strong>Exercise:</strong> Map which role triggers each arrow from <code>dirty</code> back to <code>available</code>.</td>
+      <td><strong>Q:</strong> 1) Which statuses can Housekeeper trigger? 2) Where do OOS/OOO badges come from? 3) Why send <code>_expected_status</code>? 4) What does <code>list_room_occupancy</code> return? 5) Why can't Housekeeper open <code>/rooms/types</code>?<br><strong>Explain:</strong> How cleaners see room occupancy safely without PII.</td>
+    </tr>
+    <tr>
+      <td><strong>S9: Testing &amp; Troubleshooting</strong><br>Run unit tests &amp; read error mappers.</td>
+      <td><strong>Open:</strong> <code>lib/rooms/errors.ts</code>, <code>lib/reservations/errors.ts</code>, <code>scripts/mutation-checks-2c1.mjs</code>.<br><strong>Exercise:</strong> Run <code>npm run typecheck &amp;&amp; npm run lint &amp;&amp; npm test</code>; look up 3 errors in Vol 2 Ch. 4.</td>
+      <td><strong>Q:</strong> 1) Why do mutation checks exist? 2) Which env file targets <code>hms-test</code>? 3) How do scripts avoid hitting <code>hms-dev</code>? 4) What does <code>23505</code> mean on <code>create_reservation</code>? 5) What is missing from automated E2E?<br><strong>Explain:</strong> Diagnosing <code>23P01</code> vs. <code>42501</code> errors.</td>
+    </tr>
+    <tr>
+      <td><strong>S10: Roadmap</strong><br>Know gaps, bugs &amp; next 5 engineering tasks.</td>
+      <td><strong>Open:</strong> <code>scripts/hardening-backlog.md</code>, Vol 1 Ch. 8 &amp; Ch. 9.<br><strong>Exercise:</strong> Read <code>app/auth/actions.ts#L145</code> and trace why <code>next=/rooms</code> drops to <code>/dashboard</code>.</td>
+      <td><strong>Q:</strong> 1) What is the <code>next</code> redirect bug? 2) Why set <code>NEXT_PUBLIC_APP_URL</code>? 3) Which 3 tables need narrower INSERT grants? 4) Why does <code>audit_logs</code> hold guest mobile? 5) What is Phase 3's main scope?<br><strong>Explain:</strong> Why the app is not pilot-ready today.</td>
+    </tr>
+    <tr>
+      <td><strong>S11: Demo Practice</strong><br>Rehearse Owner, Reception &amp; HK scripts aloud.</td>
+      <td><strong>Open:</strong> Vol 2 Ch. 3.<br><strong>Exercise:</strong> Deliver the 5-min Owner demo and 3 honest-limits answers aloud with a timer.</td>
+      <td><strong>Q:</strong> 1) How do you explain paise/before-tax pricing simply? 2) How do you prove <code>accounting</code> privacy? 3) How do you answer GST/register law questions? 4) What features must you admit are missing? 5) Why show <code>/reservations/availability</code> early?<br><strong>Explain:</strong> Clear, honest product pitch.</td>
+    </tr>
+    <tr>
+      <td><strong>S12: Final Practical Exam</strong><br>Self-test full system mastery (write answers on paper before checking Key).</td>
+      <td><strong>Open:</strong> Blank paper + pen only (closed book for 20 min, check Key in Sec. 5.3 for 10 min).</td>
+      <td>Complete the 5 exam questions below without notes, then grade yourself strictly against Section 5.3.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5.3 Session 12 — Final Practical Exam &amp; Answer Key</h2>
+<h3>Exam Questions (Answer Before Looking Below)</h3>
+<ol>
+  <li><strong>Multi-tenant security:</strong> User X edits their browser cookie <code>hms_active_org_id</code> to Org B's UUID. Trace which two code/DB layers stop User X from reading Org B's guests.</li>
+  <li><strong>Double-booking &amp; idempotency:</strong> Receptionist 1 double-taps Confirm on Room 101; at the exact same millisecond, Receptionist 2 clicks Confirm on Room 101 for the same night. What database result does each get?</li>
+  <li><strong>Check-in collision:</strong> Guest A checks in 4 hours early, and <code>now() + 24h</code> overlaps Tomorrow Guest B (<code>RES99999</code>). What happens for Front Desk vs. Property Manager?</li>
+  <li><strong>Role &amp; PII isolation:</strong> What can <code>accounting</code> see on <code>/reservations/[id]</code>, and what is hidden at both Server Component and Postgres RLS layers?</li>
+  <li><strong>Legal &amp; Billing boundary:</strong> Sample Hotel wants to print GST tax invoices and replace its bound guest register today. State the exact repo status and required advice.</li>
+</ol>
+
+<h3>Answer Key</h3>
+<ul>
+  <li><strong>1:</strong> First, <code>resolveActiveMembership</code> in <code>lib/auth/membership.ts</code> ignores <code>requestedOrgId</code> unless User X holds an active <code>staff_memberships</code> row in Org B. Second, even on direct Supabase API calls, RLS policy <code>guests_select</code> (<code>0005</code>) filters rows using <code>get_property_access_role(org_id, property_id)</code> for <code>auth.uid()</code> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>2:</strong> Receptionist 1's second tap sends the same <code>idempotency_key</code> and payload hash, so <code>create_reservation</code> replays the created row cleanly (<code>out_was_replay = true</code>). Receptionist 2's different booking hits GIST constraint <code>excl_room_allocations_active</code> (<code>23P01</code>) and receives <em>&ldquo;That room was just booked by someone else. Pick another.&rdquo;</em> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>3:</strong> Front Desk receives a <code>23P01</code> error naming <code>RES99999</code> and cannot override. Property Manager sees the collision warning plus the manager-only checkbox <em>Keep planned check-out time</em>, enters a required <code>overrideReason</code>, and checks Guest A in with <code>due_out_at</code> held at the planned departure <strong>[VERIFIED]</strong>.</li>
+  <li><strong>4:</strong> <code>accounting</code> sees reservation code, window, rooms, before-tax snapshot rates/totals, guest name/mobile, and history read-only. <code>guest_identities</code> and <code>stay_guests</code> are skipped in <code>app/reservations/[id]/page.tsx</code> and return zero rows in Postgres RLS; <code>/reservations/register</code> shows <em>Access restricted</em> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>5:</strong> GST calculation and tax invoices belong to Phase 3 and are <strong>NOT IMPLEMENTED YET</strong>. Daily register printing exists at <code>/reservations/register</code> with last-4 IDs, but for both tax invoices and guest register acceptance: <em>&ldquo;Confirm with the hotel and a CA or lawyer.&rdquo;</em> <strong>[VERIFIED]</strong>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>How are the 30 minutes divided in every study session?</li>
+          <li>In Session 6's pricing drill (2 days, 3 adults, 1 child, base occupancy 2), which charge helper computes the exact total?</li>
+          <li>Why must Session 12's exam be written closed-book before reading Section 5.3?</li>
+          <li>Which two files verify that non-managers cannot pass override flags at check-in?</li>
+          <li>After finishing all 12 sessions, which volume should you study next before visiting a real hotel?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

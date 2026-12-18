@@ -309,4 +309,117 @@ describe("Server Actions & Route Handlers without a session", () => {
     expect(mockFetchTenant).not.toHaveBeenCalled();
     expect(mockSetCookies).not.toHaveBeenCalled();
   });
+
+  it("signInAction and signUpAction honor every sanitizeNextPath target and reject unsafe next values", async () => {
+    const { signInAction, signUpAction } = await import("@/app/auth/actions");
+    const validToken = "AbCdEf0123456789_-AbCdEf0123456789_-AbCdEf0";
+    const resUuid = "12345678-1234-4123-8123-1234567890ab";
+
+    const fakeTenant = {
+      activeOrg: { id: "org-1", name: "Sample Hotel", slug: "sample" },
+      activeProperty: {
+        id: "prop-1",
+        org_id: "org-1",
+        name: "Main",
+        code: "M1",
+        timezone: "Asia/Kolkata",
+        currency_code: "INR",
+        is_active: true,
+      },
+      activeRole: "owner",
+      accessibleProperties: [],
+      availableOrgs: [],
+    };
+
+    const allowedTargets = [
+      "/reservations",
+      "/reservations/register",
+      `/reservations/${resUuid}`,
+      "/rooms",
+      "/settings",
+      `/invite/${validToken}`,
+    ];
+
+    mockFetchTenant.mockResolvedValue(fakeTenant);
+
+    for (const target of allowedTargets) {
+      mockSignInWithPassword.mockResolvedValueOnce({
+        data: { user: { id: "u1", email: "owner@hotel.in" }, session: {} },
+        error: null,
+      });
+
+      const fdIn = new FormData();
+      fdIn.set("email", "owner@hotel.in");
+      fdIn.set("password", "ValidPassword1");
+      fdIn.set("next", target);
+
+      await expect(signInAction({ status: "idle" }, fdIn)).rejects.toThrow(
+        `NEXT_REDIRECT:${target}`
+      );
+
+      mockSignUp.mockResolvedValueOnce({
+        data: {
+          user: {
+            id: "u1",
+            email: "owner@hotel.in",
+            email_confirmed_at: "2026-12-18T00:00:00Z",
+          },
+          session: {},
+        },
+        error: null,
+      });
+
+      const fdUp = new FormData();
+      fdUp.set("fullName", "Owner");
+      fdUp.set("email", "owner@hotel.in");
+      fdUp.set("password", "ValidPassword1");
+      fdUp.set("next", target);
+
+      await expect(signUpAction({ status: "idle" }, fdUp)).rejects.toThrow(
+        `NEXT_REDIRECT:${target}`
+      );
+    }
+
+    for (const badTarget of [
+      "//evil.com",
+      "https://x.com",
+      "/dashboard?x=1",
+    ]) {
+      mockSignInWithPassword.mockResolvedValueOnce({
+        data: { user: { id: "u1", email: "owner@hotel.in" }, session: {} },
+        error: null,
+      });
+
+      const fdBadIn = new FormData();
+      fdBadIn.set("email", "owner@hotel.in");
+      fdBadIn.set("password", "ValidPassword1");
+      fdBadIn.set("next", badTarget);
+
+      await expect(signInAction({ status: "idle" }, fdBadIn)).rejects.toThrow(
+        "NEXT_REDIRECT:/dashboard"
+      );
+
+      mockSignUp.mockResolvedValueOnce({
+        data: {
+          user: {
+            id: "u1",
+            email: "owner@hotel.in",
+            email_confirmed_at: "2026-12-18T00:00:00Z",
+          },
+          session: {},
+        },
+        error: null,
+      });
+
+      const fdBadUp = new FormData();
+      fdBadUp.set("fullName", "Owner");
+      fdBadUp.set("email", "owner@hotel.in");
+      fdBadUp.set("password", "ValidPassword1");
+      fdBadUp.set("next", badTarget);
+
+      await expect(signUpAction({ status: "idle" }, fdBadUp)).rejects.toThrow(
+        "NEXT_REDIRECT:/dashboard"
+      );
+    }
+  });
 });

@@ -1,0 +1,211 @@
+<h1>6. Technical Concepts Through This Repo</h1>
+<p>Every software term below is explained in plain words using one exact file from this codebase <strong>[VERIFIED: referenced source and migration files]</strong>.</p>
+
+<h2>6.1 Web &amp; Application Concepts (1–13)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Concept</th>
+      <th>Definition &amp; Why It Exists</th>
+      <th>Repo Location &amp; Concrete Example</th>
+      <th>What Breaks If Done Wrong</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Route</strong></td>
+      <td>A URL path mapped to a server file so visiting that web address runs specific code.</td>
+      <td><code>app/rooms/page.tsx</code> renders <code>/rooms</code>; <code>app/auth/callback/route.ts</code> handles HTTP <code>GET /auth/callback</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Missing dynamic check or allowlist lets invalid IDs crash pages or redirect to untrusted sites.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Component</strong></td>
+      <td>A reusable UI block in React (Server Components fetch DB rows; Client Components handle button clicks).</td>
+      <td><code>components/reservations/check-in-panel.tsx</code> renders the check-in form inside <code>app/reservations/[id]/page.tsx</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Fetching secret data inside a Client Component leaks credentials or queries to the browser.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Server Action</strong></td>
+      <td>A server-only async function (marked <code>"use server"</code>) called directly when a form submits.</td>
+      <td><code>createReservationAction</code> in <code>app/reservations/actions.ts</code> validates input and calls Postgres <strong>[VERIFIED]</strong>.</td>
+      <td>Skipping <code>auth.getUser()</code> inside the action lets unauthenticated <code>POST</code> callers run writes.</td>
+    </tr>
+    <tr>
+      <td><strong>4. RPC (Remote Procedure Call)</strong></td>
+      <td>Calling a named PostgreSQL function across the network so complex multi-step logic runs inside the database.</td>
+      <td><code>supabase.rpc("check_out_reservation", ...)</code> updates status, allocations, and room status together (<code>0006</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Running multiple separate client inserts leaves half-finished stays if the network drops mid-way.</td>
+    </tr>
+    <tr>
+      <td><strong>5. HTTP Request &amp; Response</strong></td>
+      <td>The message pair between browser (method, URL, cookies, form body) and server (status, headers, HTML/JSON).</td>
+      <td><code>app/auth/callback/route.ts</code> reads query params from <code>NextRequest</code> and returns a <code>NextResponse.redirect</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Omitting <code>Referrer-Policy: no-referrer</code> on <code>/invite/[token]</code> leaks the invite token to third-party links.</td>
+    </tr>
+    <tr>
+      <td><strong>6. JSON</strong></td>
+      <td>Text format (<code>{"key": "value"}</code>) used to pass structured arrays/objects over HTTP and store metadata.</td>
+      <td><code>checkInReservationAction</code> parses <code>roomAssignmentsJson</code> and sends <code>_room_assignments</code> jsonb to <code>0006</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Unchecked <code>JSON.parse</code> throws unhandled runtime errors on malformed payloads instead of clean field errors.</td>
+    </tr>
+    <tr>
+      <td><strong>7. Zod Validation</strong></td>
+      <td>A TypeScript schema library that checks types, lengths, formats, and bounds at runtime before saving.</td>
+      <td><code>lib/validation/reservations.ts</code> trims strings, checks 4-char IDs, and pairs <code>idType</code> with <code>idLast4</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Relying on HTML <code>maxLength</code> alone fails because attackers can send raw requests bypassing the browser.</td>
+    </tr>
+    <tr>
+      <td><strong>8. Cookie &amp; Session</strong></td>
+      <td>Small browser-stored tokens sent automatically on requests to remember login and selected tenant.</td>
+      <td><code>lib/auth/cookies.ts</code> sets <code>httpOnly</code> <code>hms_active_org_id</code> and <code>hms_active_property_id</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Trusting a cookie without re-checking <code>staff_memberships</code> lets a deactivated user keep access.</td>
+    </tr>
+    <tr>
+      <td><strong>9. <code>proxy.ts</code></strong></td>
+      <td>Next.js 16 edge gatekeeper running before routes render to refresh auth sessions and guard GET pages.</td>
+      <td><code>proxy.ts</code> redirects unauthenticated <code>GET /settings</code> to <code>/auth/sign-in</code> and allows <code>POST</code> through <strong>[VERIFIED]</strong>.</td>
+      <td>Redirecting Server Action <code>POST</code> requests causes <em>&ldquo;unexpected response from server&rdquo;</em> errors on stale tabs.</td>
+    </tr>
+    <tr>
+      <td><strong>10. Environment Variable</strong></td>
+      <td>Deployment-specific configuration kept outside source code (URLs, keys) in <code>.env*</code> files.</td>
+      <td><code>lib/supabase/env.ts</code> reads <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Prefixing <code>SUPABASE_SERVICE_ROLE_KEY</code> with <code>NEXT_PUBLIC_</code> exposes admin DB access to every visitor.</td>
+    </tr>
+    <tr>
+      <td><strong>11. Migration</strong></td>
+      <td>A numbered, immutable SQL script that upgrades database structure safely in order.</td>
+      <td><code>supabase/migrations/0001</code> through <code>0006</code> build Phase 1 through Slice 2c-1 step by step <strong>[VERIFIED]</strong>.</td>
+      <td>Editing an already-applied migration causes <code>hms-dev</code> and <code>hms-test</code> schemas to drift apart.</td>
+    </tr>
+    <tr>
+      <td><strong>12. Row-Level Security (RLS)</strong></td>
+      <td>Database rules attached to tables that automatically filter which rows a user can read or write.</td>
+      <td><code>audit_select</code> in <code>0001</code> lets <code>property_manager</code> read only logs matching their property <strong>[VERIFIED]</strong>.</td>
+      <td>Enforcing permissions only in React pages lets any signed-in user query Sample Hotel rows via REST API.</td>
+    </tr>
+    <tr>
+      <td><strong>13. Foreign Key (FK)</strong></td>
+      <td>A database rule linking a child column to a parent row so orphan or cross-tenant links cannot exist.</td>
+      <td><code>fk_reservations_guest</code> references <code>guests(org_id, property_id, id)</code> with <code>ON DELETE RESTRICT</code> (<code>0005</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Single-column FKs allow linking Org A reservation to Org B room; <code>CASCADE</code> deletes audit history.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>6.2 Database, Concurrency &amp; Engineering Concepts (14–25)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Concept</th>
+      <th>Definition &amp; Why It Exists</th>
+      <th>Repo Location &amp; Concrete Example</th>
+      <th>What Breaks If Done Wrong</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>14. Transaction</strong></td>
+      <td>An all-or-nothing database block: either every step succeeds, or everything rolls back cleanly.</td>
+      <td><code>create_org_with_owner</code> (<code>0001</code>) inserts org, property, owner membership, and settings together <strong>[VERIFIED]</strong>.</td>
+      <td>Partial failure creates an org with zero owner, locking everyone out permanently.</td>
+    </tr>
+    <tr>
+      <td><strong>15. Idempotency</strong></td>
+      <td>Sending the same operation twice produces the exact same result without creating duplicate records.</td>
+      <td><code>create_reservation</code> stores <code>idempotency_key</code> + SHA-256 <code>idempotency_hash</code> in <code>reservations</code> (<code>0005</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Slow hotel Wi-Fi causes double-taps that book or charge Guest A twice.</td>
+    </tr>
+    <tr>
+      <td><strong>16. Mutation Check</strong></td>
+      <td>Temporarily breaking one security rule on <code>hms-test</code> to prove the test suite catches the bug, then restoring it.</td>
+      <td><code>scripts/mutation-checks-2c1.mjs</code> drops <code>guard_rooms_update</code> check and verifies test fails <strong>[VERIFIED]</strong>.</td>
+      <td>Tautological tests look green forever even when the underlying DB guard is deleted or broken.</td>
+    </tr>
+    <tr>
+      <td><strong>17. Column-Level Grant</strong></td>
+      <td>Allowing a role to <code>INSERT</code> or <code>UPDATE</code> only specific safe columns instead of the entire table row.</td>
+      <td><code>0002</code> grants <code>UPDATE (role, is_active)</code> only on <code>staff_memberships</code> to <code>authenticated</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Table-wide UPDATE lets an attacker change <code>user_id</code> or <code>org_id</code> if a trigger is absent.</td>
+    </tr>
+    <tr>
+      <td><strong>18. Trigger</strong></td>
+      <td>Automatic database code firing <code>BEFORE</code> or <code>AFTER</code> an insert/update/delete, regardless of which client wrote.</td>
+      <td><code>trg_guard_last_active_owner</code> (<code>0001</code>) locks owner rows so the last owner cannot deactivate <strong>[VERIFIED]</strong>.</td>
+      <td>Checking business invariants only in Next.js fails when concurrent requests or RPCs race.</td>
+    </tr>
+    <tr>
+      <td><strong>19. Concurrency</strong></td>
+      <td>Two users acting at the exact same millisecond, tested via simultaneous <code>Promise.all</code> calls.</td>
+      <td>Two receptionists booking Room 101 simultaneously hit <code>excl_room_allocations_active</code>; one wins, one gets <code>23P01</code> <strong>[VERIFIED: <code>phase2b1_reservations.rls.test.ts</code>]</strong>.</td>
+      <td>Check-then-insert code in JavaScript allows double-bookings under simultaneous clicks.</td>
+    </tr>
+    <tr>
+      <td><strong>20. CRUD</strong></td>
+      <td>Create, Read, Update, Delete—the four basic record operations (here Delete is replaced by soft <code>is_active</code>/<code>status</code>).</td>
+      <td><code>room_types</code> allows Create/Read/Update and <code>is_active = false</code> instead of SQL <code>DELETE</code> (<code>0004</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Hard-deleting a room type breaks historical reservation snapshots and financial audit trails.</td>
+    </tr>
+    <tr>
+      <td><strong>21. <code>npm</code> &amp; <code>package.json</code></strong></td>
+      <td>Node package manager and manifest listing dependencies and standard scripts (<code>lint</code>, <code>typecheck</code>, <code>test</code>).</td>
+      <td><code>package.json</code> defines <code>"test:rls": "vitest run tests/rls --config vitest.rls.config.mts"</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Unlisted packages or unpinned versions break builds on another developer laptop.</td>
+    </tr>
+    <tr>
+      <td><strong>22. Build</strong></td>
+      <td>Compiling TypeScript and bundling Next.js pages into production output to verify zero compile/prerender errors.</td>
+      <td><code>npm run build</code> compiles all 22 App Router routes <strong>[REPORTED 2026-12-16]</strong>.</td>
+      <td>Shipping unbuilt code can hide Next.js 16 Cache Components prerender blockers until production.</td>
+    </tr>
+    <tr>
+      <td><strong>23. Git Commit</strong></td>
+      <td>A saved snapshot in version control tracking exact changes cleanly across phases.</td>
+      <td>Commit <code>ca7c902</code> captures Phase 2c-1; <code>7f7e06d</code> tags Phase 2b-1 <strong>[VERIFIED: <code>git log</code>]</strong>.</td>
+      <td>Working without commits makes rolling back broken experiments nearly impossible.</td>
+    </tr>
+    <tr>
+      <td><strong>24. Status Codes</strong></td>
+      <td>Standard HTTP codes (e.g., <code>307</code> redirect, <code>404</code> not found) and Postgres SQLSTATEs (<code>42501</code>, <code>23P01</code>, <code>23505</code>, <code>23514</code>, <code>23503</code>).</td>
+      <td><code>lib/reservations/errors.ts</code> maps Postgres <code>23P01</code> to plain hotel wording; invalid UUID gives <code>notFound()</code> (404) <strong>[VERIFIED]</strong>.</td>
+      <td>Showing raw <code>23503 foreign key</code> errors confuses hotel receptionists and leaks schema names.</td>
+    </tr>
+    <tr>
+      <td><strong>25. Index</strong></td>
+      <td>A database lookup structure (B-tree or GIST) making searches fast and enforcing uniqueness or non-overlap.</td>
+      <td><code>idx_guests_prop_mobile</code> speeds guest phone lookup; <code>excl_room_allocations_active</code> uses GIST to prevent overlaps <strong>[VERIFIED]</strong>.</td>
+      <td>Missing indexes slow searches as bookings grow; missing unique indexes allow duplicate room numbers.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why can two separate Next.js <code>insert</code> calls not replace a database transaction?</li>
+          <li>What is the difference between a Postgres <code>42501</code> error and a <code>23P01</code> error in this repo?</li>
+          <li>Why does <code>0004</code> use soft deactivation (<code>is_active = false</code>) instead of <code>DELETE</code> on rooms?</li>
+          <li>What does a mutation check prove that passing unit tests alone cannot prove?</li>
+          <li>Why is <code>excl_room_allocations_active</code> built using a GIST index instead of a normal unique index?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

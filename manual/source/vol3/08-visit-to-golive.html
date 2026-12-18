@@ -1,0 +1,94 @@
+<h1>8. After the Visit: From Visit to Go-Live</h1>
+
+<h2>8.1 End-to-End Flow From Visit to Go-Live</h2>
+<pre>
+[1. Field Visit] -&gt; [2. Module Map &amp; Req Doc] -&gt; [3. Owner Sign-Off &amp; CA Check]
+       |                                                       |
+       v                                                       v
+  (Form 4 Notes)                                 [4. Dev / Build Missing Slices]
+                                                               |
+                                                               v
+[7. Live Parallel Run] &lt;- [6. Role Training] &lt;- [5. Property &amp; Staff Onboarding]
+(Keep paper backup 1 wk)  (Using Vol 2 tests)   (Settings, types, rooms, invites)
+</pre>
+
+<h2>8.2 Six Documents to Prepare After Any Hotel Visit</h2>
+<ol>
+  <li><strong>Filled Discovery Form (Ch. 4):</strong> Typed up cleanly within 24 hours with zero real guest PII.</li>
+  <li><strong>Module Mapping Table (Ch. 5):</strong> Every requirement marked <code>already supported</code>, <code>needs configuration</code>, <code>needs modification</code>, <code>new feature</code>, <code>not feasible</code>, or <code>needs clarification</code>.</li>
+  <li><strong>Short Requirements Document (Ch. 6):</strong> Signed or emailed to the Owner confirming exact scope limits and acceptance criteria.</li>
+  <li><strong>CA / Legal Confirmation List:</strong> Open questions on taxes, GST slabs, invoice wording, and daily register acceptance (<em>Confirm with the hotel and a CA or lawyer</em>).</li>
+  <li><strong>Onboarding Report (example below):</strong> Records exact org slug, immutable property code, room counts, initial settings, and invited staff seats.</li>
+  <li><strong>Hotel-Specific Implementation Checklist:</strong> Step-by-step go-live checklist signed off before turning off legacy notebooks (run parallel for at least 7 days first).</li>
+</ol>
+
+<h2>8.3 Example Onboarding Report — Sample Hotel (20 Rooms)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Field</th>
+      <th>Sample Hotel Record (Prepared for Go-Live)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Organization &amp; Slug</strong></td><td>Sample Hotel Group (<code>sample-hotel-group</code>) — immutable after onboarding <strong>[VERIFIED: <code>0001</code>]</strong></td></tr>
+    <tr><td><strong>Property, Code, TZ &amp; Currency</strong></td><td>Sample Hotel Main (<code>SH01</code>), <code>Asia/Kolkata</code>, <code>INR</code> — code/TZ/currency locked after creation <strong>[VERIFIED: <code>0003</code>]</strong></td></tr>
+    <tr><td><strong><code>hotel_settings</code> Configured</strong></td><td><code>stay_policy = rolling_24h</code>, <code>turnaround_minutes = 30</code>, <code>release_room_on_early_checkout = true</code>, <code>date_format = DD/MM/YYYY</code>, prefixes <code>SHINV</code> / <code>SHRCP</code> <strong>[VERIFIED: <code>0003</code>, <code>0005</code>, <code>0006</code>]</strong></td></tr>
+    <tr><td><strong>Room Types Created</strong></td><td><code>STD</code> (14 rooms, base 2 / max 3, 24h rate &#8377;1,800 before tax); <code>DLX</code> (6 rooms, base 2 / max 4, 24h rate &#8377;2,800 before tax) <strong>[VERIFIED: <code>0004</code>]</strong></td></tr>
+    <tr><td><strong>Rooms Loaded</strong></td><td>Rooms <code>101</code>–<code>114</code> (<code>STD</code>), <code>201</code>–<code>206</code> (<code>DLX</code>); initial cleaning status verified physically before day 1</td></tr>
+    <tr><td><strong>Staff Accounts Invited</strong></td><td>1 <code>owner</code>, 1 <code>property_manager</code>, 2 <code>front_desk</code>, 2 <code>housekeeping</code>, 1 <code>accounting</code> (all emails confirmed)</td></tr>
+    <tr><td><strong>Known Gaps Agreed</strong></td><td>Invoices/advances/GST handled externally until Phase 3; stay extensions &amp; cross-type moves noted for Slice 2c-2; register legality confirmed by hotel's CA/lawyer</td></tr>
+  </tbody>
+</table>
+
+<h2>8.4 Hotel-Specific Implementation Checklist</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Go-Live Step</th>
+      <th>Verification Proof Required</th>
+      <th>Done</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Complete Pilot-Readiness Checklist (Vol 1 Ch. 8)</td><td>Deployed HTTPS app, prod Supabase DB, backups, custom SMTP, monitoring, known bugs fixed.</td><td>[ ]</td></tr>
+    <tr><td>2</td><td>Create org, property, and <code>hotel_settings</code></td><td>Verified <code>code</code>, <code>timezone</code>, <code>turnaround_minutes</code>, and prefixes match Ch. 6 Req Doc.</td><td>[ ]</td></tr>
+    <tr><td>3</td><td>Create room types and bulk-add numbered rooms</td><td>Counts and rupee rates verified by Owner; zero placeholder rooms left.</td><td>[ ]</td></tr>
+    <tr><td>4</td><td>Send <code>/staff</code> invite links and verify confirmations</td><td>All 6 role boundaries tested using Vol 2 Test T13 with staff present.</td><td>[ ]</td></tr>
+    <tr><td>5</td><td>Enter upcoming confirmed bookings cleanly</td><td>No overlapping rooms; verify against <code>/reservations/availability</code>.</td><td>[ ]</td></tr>
+    <tr><td>6</td><td>Train Reception &amp; Housekeeping + test A4 Print</td><td>Each shift completes walk-in, check-in, check-out, cleaning cycle, and register print.</td><td>[ ]</td></tr>
+    <tr><td>7</td><td>Run 7-day parallel check alongside existing books</td><td>Zero missing bookings, zero double-bookings, Owner approves cutover.</td><td>[ ]</td></tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why should a hotel keep its paper or existing process running alongside the software during Week 1 (parallel run)?</li>
+          <li>Why must property <code>code</code>, <code>timezone</code>, and <code>currency_code</code> be double-checked before clicking Submit on <code>/onboarding</code>?</li>
+          <li>Which six documents sit between the initial discovery visit and go-live?</li>
+          <li>In the Sample Hotel Onboarding Report, why are GST invoices and stay extensions listed under <em>Known Gaps Agreed</em>?</li>
+          <li>What test from Volume 2 confirms that role boundaries work for Sample Hotel's actual invited staff?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

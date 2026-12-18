@@ -50,7 +50,7 @@ describe("Phase 2b-1 Utility, Search, Availability & Security Checks", () => {
     expect(inj.nameLikePattern).toBe("%test,status.eq.cancelled%");
   });
 
-  it("normalizes 10-digit Indian mobile numbers to +91 while supporting lookup variants", () => {
+  it("normalizes 10-digit Indian mobile numbers to +91 and strips spaces/dashes while supporting lookup variants", () => {
     expect(normalizeIndianMobile("9876543210").normalized).toBe(
       "+919876543210"
     );
@@ -63,9 +63,12 @@ describe("Phase 2b-1 Utility, Search, Availability & Security Checks", () => {
     expect(normalizeIndianMobile("+919876543210").lookupVariants).toContain(
       "9876543210"
     );
-    expect(normalizeIndianMobile("+44 7700 900077").normalized).toBe(
-      "+44 7700 900077"
-    );
+    expect(normalizeIndianMobile("+44 7700-900077")).toMatchObject({
+      normalized: "+447700900077",
+      isValid: true,
+    });
+    expect(normalizeIndianMobile("5876543210").isValid).toBe(false);
+    expect(normalizeIndianMobile("98765abc10").isValid).toBe(false);
   });
 
   it("formats timestamps in 12-hour property timezone and computes IST day boundaries cleanly", () => {

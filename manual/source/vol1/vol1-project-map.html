@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hotel Management System — Volume 1: Project Map</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 20mm;
+      @bottom-center {
+        content: "Vol 1 - " string(chaptitle) " - Page " counter(page) " of " counter(pages);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #000000;
+      }
+    }
+    @page :first {
+      @bottom-center {
+        content: none;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+      color: #000000;
+      background: #ffffff;
+    }
+    h1 {
+      string-set: chaptitle content();
+      font-size: 18pt;
+      line-height: 1.25;
+      margin: 0 0 10pt 0;
+      padding-bottom: 4pt;
+      border-bottom: 1.5pt solid #000000;
+      break-before: page;
+      page-break-before: always;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h1.cover-title {
+      break-before: avoid;
+      page-break-before: avoid;
+      font-size: 22pt;
+      margin-top: 24mm;
+      margin-bottom: 14pt;
+    }
+    h2 {
+      font-size: 13pt;
+      line-height: 1.3;
+      margin: 14pt 0 6pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11.5pt;
+      line-height: 1.3;
+      margin: 10pt 0 4pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    p {
+      margin: 0 0 7pt 0;
+      orphans: 3;
+      widows: 3;
+    }
+    ul, ol {
+      margin: 0 0 8pt 0;
+      padding-left: 18pt;
+    }
+    li {
+      margin-bottom: 3pt;
+    }
+    code, pre {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    code {
+      font-size: 9.5pt;
+    }
+    pre {
+      font-size: 8.5pt;
+      line-height: 1.35;
+      border: 0.75pt solid #000000;
+      padding: 6pt 8pt;
+      margin: 6pt 0 10pt 0;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6pt 0 10pt 0;
+      font-size: 9.5pt;
+      line-height: 1.35;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 0.75pt solid #000000;
+      padding: 4pt 6pt;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background-color: #eeeeee;
+      font-weight: 700;
+    }
+    table.check-box {
+      border: 1pt solid #000000;
+    }
+    table.check-box td {
+      padding: 8pt 10pt;
+      background: #ffffff;
+    }
+    table.check-box ol {
+      margin: 0;
+      padding-left: 16pt;
+    }
+    table.notes-table {
+      border-collapse: collapse;
+    }
+    table.notes-table td {
+      border: none;
+      border-bottom: 0.75pt solid #000000;
+      height: 7.5mm;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+<h1 class="cover-title">Hotel Management System — Technical Reference Manual</h1>
+<p><strong>Volume 1: Project Map</strong></p>
+<p><strong>Sample project:</strong> Hotel Management System (Multi-Tenant SaaS Starter)</p>
+<p><strong>Audience:</strong> Student developer onboarding guide (B.Com background, plain language)</p>
+<p><strong>Generation date:</strong> 2026-12-17</p>
+<p><strong>Repository head verified:</strong> Commit <code>ca7c902</code> (clean working tree) <strong>[VERIFIED]</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Evidence Tag</th>
+      <th>What It Means in This Volume</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>[VERIFIED]</code></td>
+      <td>Checked directly in repository source files, migrations, tests, or commands executed during this audit.</td>
+    </tr>
+    <tr>
+      <td><code>[REPORTED]</code></td>
+      <td>Taken from earlier verified session outputs (dated inline), not re-run in this read-only audit.</td>
+    </tr>
+    <tr>
+      <td><code>[NOT VERIFIED]</code></td>
+      <td>Requires live browser testing on <code>hms-dev</code>, a separate deployment check, or future implementation.</td>
+    </tr>
+  </tbody>
+</table>
+<p><strong>Legal and tax disclaimer:</strong> This manual does not state any law, GST rate, tax rule, or government/police register requirement. Wherever legal or tax rules apply, confirm with the hotel and a CA or lawyer.</p>
+
+<h1>How to Use This Volume and Print It</h1>
+<h2>How to Study With This Book</h2>
+<p>Volume 1 maps the entire software system as it exists right now. You do not need to memorize every line of code. Start by reading Chapters 1 and 2 to understand what the software does and how requests move from a browser button to the PostgreSQL database. Keep Chapter 3 (Routes) and Chapter 4 (Database Tables) nearby as lookup tables when reading code, and use Chapter 6 whenever a technical word feels unfamiliar.</p>
+<p>Every chapter ends with two study tools: a <strong>Check yourself</strong> box containing five recall questions, and a <strong>My notes</strong> writing block with eight ruled lines for handwritten notes while reading on paper.</p>
+
+<h2>Recommended Print Settings</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Setting</th>
+      <th>Value to Choose</th>
+      <th>Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Paper size</td>
+      <td>A4 (Portrait)</td>
+      <td>Matches the 20 mm page margins and ASCII diagram widths in this stylesheet.</td>
+    </tr>
+    <tr>
+      <td>Double-sided</td>
+      <td>On (flip on long edge)</td>
+      <td>Saves half the paper; chapters start cleanly on a new page.</td>
+    </tr>
+    <tr>
+      <td>Color mode</td>
+      <td>Black and white / Grayscale</td>
+      <td>No dark fills are used; headers use light grey (<code>#eeeeee</code>) and thin black borders.</td>
+    </tr>
+    <tr>
+      <td>Margins</td>
+      <td>Default (Browser PDF save)</td>
+      <td>The page CSS already applies 20 mm margins on every side.</td>
+    </tr>
+    <tr>
+      <td>Headers and footers</td>
+      <td>OFF (unchecked)</td>
+      <td>Prevents browser timestamps/file paths from covering the built-in page footer.</td>
+    </tr>
+    <tr>
+      <td>Background graphics</td>
+      <td>OFF (unchecked)</td>
+      <td>Keeps printing crisp and ink-friendly; borders remain visible either way.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>How to Export PDF From Browser</h2>
+<p>Open <code>manual/source/vol1/vol1-project-map.html</code> in Firefox or Chrome/Edge, press <code>Ctrl+P</code>, pick <strong>Save as PDF</strong>, apply the settings above, and save to <code>manual/pdf/Vol1-Project-Map.pdf</code>. Full steps are saved in <code>manual/README-PRINT-FIRST.txt</code>.</p>
+
+<h1>Table of Contents</h1>
+<table>
+  <thead>
+    <tr>
+      <th>Chapter</th>
+      <th>Title &amp; Sections Covered</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Chapter 1</td>
+      <td><strong>What This Project Is</strong> — Purpose, 6 staff roles, automated vs. manual/unbuilt work, tech stack</td>
+    </tr>
+    <tr>
+      <td>Chapter 2</td>
+      <td><strong>Architecture</strong> — Folder map, request flow, authentication, 3-layer authorization, <code>hms-test</code> vs. <code>hms-dev</code></td>
+    </tr>
+    <tr>
+      <td>Chapter 3</td>
+      <td><strong>Navigation Tree per Role</strong> — Every real route, buttons, server actions/RPCs, role-by-page matrix</td>
+    </tr>
+    <tr>
+      <td>Chapter 4</td>
+      <td><strong>Database Reference</strong> — ER diagram, all 17 tables, constraints, triggers, RLS policies, all 13 RPCs</td>
+    </tr>
+    <tr>
+      <td>Chapter 5</td>
+      <td><strong>Key Flows Step by Step</strong> — Onboarding, invites, booking concurrency, check-in/out, cleaning, audit, rolling 24h</td>
+    </tr>
+    <tr>
+      <td>Chapter 6</td>
+      <td><strong>25 Technical Concepts Through This Repo</strong> — Plain definitions tied to exact files and failure modes</td>
+    </tr>
+    <tr>
+      <td>Chapter 7</td>
+      <td><strong>Tests and Quality</strong> — 21 unit files, 4 RLS files, mutation checks, verified &amp; reported outputs, gaps</td>
+    </tr>
+    <tr>
+      <td>Chapter 8</td>
+      <td><strong>Completion Report</strong> — Module status table, estimate rubric, Pilot-Readiness Checklist</td>
+    </tr>
+    <tr>
+      <td>Chapter 9</td>
+      <td><strong>Known Bugs, Risks, and Gaps</strong> — Open redirects dropped, origin header trust, broad INSERT grants, audit PII, fonts</td>
+    </tr>
+    <tr>
+      <td>Chapter 10</td>
+      <td><strong>Glossary</strong> — 40 software and hotel terms with one concrete repo example each</td>
+    </tr>
+    <tr>
+      <td>Chapter 11</td>
+      <td><strong>Next Five Tasks in Order</strong> — Practical engineering roadmap and reasons</td>
+    </tr>
+  </tbody>
+</table>
+<h1>1. What This Project Is</h1>
+
+<h2>1.1 Purpose of the System</h2>
+<p>This repository (<code>/home/kj/projects/hotel-hms</code>) is a <strong>multi-tenant Hotel Management System (HMS)</strong> built as a web application. <strong>Multi-tenant</strong> means one shared codebase and one shared database hold records for many separate hotel organizations at the same time, while database rules keep Sample Hotel's rooms, staff, guests, and bookings completely invisible to every other hotel organization <strong>[VERIFIED: <code>AGENTS.md</code>, <code>supabase/migrations/0001_phase1_foundation.sql</code>]</strong>.</p>
+<p>At commit <code>ca7c902</code>, the project covers Phase 1 (organization setup, staff invitations, hotel settings, audit history) and Slices 2a, 2b-1, and 2c-1 of Phase 2 (room types, physical rooms, cleaning status workflow, maintenance blocks, guest records, rolling-24-hour bookings, check-in, check-out, stay guests, occupancy badges, and a printable daily guest register) <strong>[VERIFIED: <code>supabase/migrations/0001_phase1_foundation.sql</code> through <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</p>
+
+<h2>1.2 The Six Fixed Staff Roles</h2>
+<p>Every staff user receives a role in the <code>staff_memberships</code> table (defined in <code>supabase/migrations/0001_phase1_foundation.sql</code> and enforced in TypeScript by <code>lib/staff/permissions.ts</code>, <code>lib/rooms/permissions.ts</code>, and <code>lib/reservations/permissions.ts</code>). One user can belong to more than one organization or property <strong>[VERIFIED: <code>lib/auth/membership.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong>.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Role Key</th>
+      <th>Scope</th>
+      <th>Plain-Words Responsibility in Current Code</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>owner</code></td>
+      <td>Organization-wide (<code>property_id IS NULL</code>)</td>
+      <td>Full control across all properties of the organization: can invite/edit/deactivate any role (including creating or editing another Owner), deactivate properties, edit settings, view org-wide audit logs, manage rooms, and run bookings/check-ins. <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>org_admin</code></td>
+      <td>Organization-wide (<code>property_id IS NULL</code>)</td>
+      <td>Same operational access as Owner across properties, <strong>except</strong> cannot create, invite, promote to, edit, or deactivate an <code>owner</code>. <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>, <code>0002_phase1_staff_hardening.sql</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>property_manager</code></td>
+      <td>Assigned property only</td>
+      <td>Manages staff (<code>property_manager</code>, <code>front_desk</code>, <code>housekeeping</code>, <code>accounting</code> only), property settings (cannot change property <code>is_active</code>, <code>code</code>, <code>timezone</code>, or <code>currency_code</code>), property audit logs, room types/rooms/blocks, reservations, overrides at check-in, and daily register. <strong>[VERIFIED: <code>0003_phase1_settings_hardening.sql</code>, <code>lib/staff/permissions.ts</code>, <code>lib/reservations/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>front_desk</code></td>
+      <td>Assigned property only</td>
+      <td>Receptionist role: views <code>/rooms</code> and <code>/rooms/types</code>, moves rooms through <code>cleaned -&gt; inspected -&gt; available -&gt; dirty</code>, searches/creates guests, books reservations, cancels/marks no-show, checks guests in/out (without manager overrides), updates active stay guests, and prints the daily register. Sees <em>Access restricted</em> on <code>/staff</code>, <code>/settings</code>, and <code>/audit-logs</code>. <strong>[VERIFIED: <code>lib/rooms/permissions.ts</code>, <code>lib/reservations/permissions.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>housekeeping</code></td>
+      <td>Assigned property only</td>
+      <td>Views <code>/rooms</code> and room occupancy badges (without guest names or bookings), moves rooms through <code>dirty -&gt; cleaning -&gt; cleaned</code> only. Has zero access to <code>guests</code>, <code>guest_identities</code>, <code>reservations</code>, <code>stay_guests</code>, <code>/rooms/types</code>, <code>/staff</code>, <code>/settings</code>, and <code>/audit-logs</code>. <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>accounting</code></td>
+      <td>Assigned property only</td>
+      <td>Read-only viewer across <code>/rooms</code>, <code>/rooms/types</code>, <code>/reservations</code>, and <code>/reservations/[id]</code> (bookings and before-tax rates only). Has zero access to <code>guest_identities</code>, <code>stay_guests</code>, or <code>/reservations/register</code>, and cannot write to any operational table. Sees <em>Access restricted</em> on <code>/staff</code>, <code>/settings</code>, and <code>/audit-logs</code>. <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>lib/reservations/permissions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>1.3 What Is Automated vs. What Remains Manual or Unbuilt</h2>
+<p>Before visiting Sample Hotel, be completely clear about what the software already automates versus what staff must still handle manually because later phases are <strong>NOT IMPLEMENTED YET</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Area</th>
+      <th>Automated Today</th>
+      <th>Manual or NOT IMPLEMENTED YET</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Multi-tenant setup &amp; invites</td>
+      <td>Atomic org + first property creation, profile auto-creation on sign-up, SHA-256 invite token links, last-owner and last-property guards <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>, <code>0003_phase1_settings_hardening.sql</code>]</strong>.</td>
+      <td>Sending invite emails automatically (links are copied and shared manually) <strong>[VERIFIED: <code>components/staff/staff-management.tsx</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td>Rooms &amp; housekeeping</td>
+      <td>Room types, single/bulk room creation (up to 100), cleaning status history, OOS/OOO maintenance blocks, double-block prevention, occupancy badges, automatic <code>dirty</code> status on check-out <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+      <td>Lost-and-found, minibar stock, or housekeeping shift assignments (<strong>NOT IMPLEMENTED YET</strong>).</td>
+    </tr>
+    <tr>
+      <td>Bookings &amp; front desk</td>
+      <td>Rolling 24-hour calculation, double-booking exclusion constraint, idempotency replay protection, rate snapshot before tax, server-timed check-in/out, same-type room swap at check-in, overdue room blocking, printable register <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+      <td>Manual phone/walk-in communication; rate overrides (Slice 2b-2), stay extensions, cross-type room moves, time corrections, and fixed check-out policy (Slice 2c-2) are <strong>NOT IMPLEMENTED YET</strong> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td>Money, taxes &amp; legal registers</td>
+      <td>Money stored in integer paise and displayed as before-tax rupees; overstay minutes recorded at check-out <strong>[VERIFIED: <code>lib/reservations/pricing.ts</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</td>
+      <td>Advances, payment ledger, receipts, GST slabs, tax invoices, overstay billing (Phase 3: <strong>NOT IMPLEMENTED YET</strong>). For tax rates, invoices, and police/guest register rules: <em>Confirm with the hotel and a CA or lawyer.</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>1.4 The Tech Stack and Why Each Piece Is Used Here</h2>
+<p>All package versions below are verified in <code>package.json</code> <strong>[VERIFIED]</strong>:</p>
+<ul>
+  <li><strong>Next.js 16.5.1 (App Router) &amp; React 19.3.1:</strong> Renders pages on the server close to the database, handles form submissions via Server Actions (<code>app/*/actions.ts</code>), and intercepts navigation through <code>proxy.ts</code> (Next.js 16 replaces the older <code>middleware.ts</code> file convention with <code>proxy.ts</code>) <strong>[VERIFIED: <code>package.json</code>, <code>proxy.ts</code>]</strong>.</li>
+  <li><strong>TypeScript 5 (strict check via <code>tsc --noEmit</code>):</strong> Catches mismatched variable types—such as mixing integer paise numbers with rupee strings—before the app runs <strong>[VERIFIED: <code>package.json</code>, <code>tsconfig.json</code>]</strong>.</li>
+  <li><strong>Tailwind CSS 4.3.3 (<code>@tailwindcss/turbopack</code>):</strong> Styles mobile-friendly tap targets (minimum <code>min-h-11</code> buttons on reception phones/tablets) and print-only visibility classes (<code>print:hidden</code>) without writing large CSS files <strong>[VERIFIED: <code>package.json</code>, <code>app/globals.css</code>, <code>components/reservations/guest-register-view.tsx</code>]</strong>.</li>
+  <li><strong>Supabase (PostgreSQL + Auth + Row-Level Security via <code>@supabase/supabase-js</code> 2.120.0 &amp; <code>@supabase/ssr</code> 0.12.7):</strong> Provides user login, cookie-based sessions, database storage, transactional RPC functions, and database-enforced tenant isolation so security does not rely only on UI code <strong>[VERIFIED: <code>package.json</code>, <code>lib/supabase/server.ts</code>]</strong>.</li>
+  <li><strong>Zod 4.6.7:</strong> Validates and cleans every form input on the server (such as mobile normalization, UUID checks, and GSTIN pattern format) before hitting PostgreSQL <strong>[VERIFIED: <code>package.json</code>, <code>lib/validation/*.ts</code>]</strong>.</li>
+  <li><strong>Vitest 5.1.2 &amp; <code>pg</code> 8.23.1:</strong> Runs both mocked unit tests (<code>tests/unit/</code>) and live PostgreSQL security/concurrency tests (<code>tests/rls/</code>) and database mutation checks (<code>scripts/*.mjs</code>) <strong>[VERIFIED: <code>package.json</code>, <code>vitest.config.mts</code>, <code>vitest.rls.config.mts</code>]</strong>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Which file defines the permissions separating <code>org_admin</code> from <code>owner</code> in TypeScript, and what is the main action an <code>org_admin</code> cannot do?</li>
+          <li>Why can <code>accounting</code> view a reservation on <code>/reservations/[id]</code> but never open <code>/reservations/register</code>?</li>
+          <li>Can a receptionist mark a reservation as "paid" or generate a GST invoice in the software today? Why or why not?</li>
+          <li>What unit does the codebase store money in, and which file holds the before-tax calculation helper?</li>
+          <li>Why does this Next.js 16 project use <code>proxy.ts</code> instead of <code>middleware.ts</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>2. Architecture</h1>
+
+<h2>2.1 Repository Folder Map</h2>
+<p>Every folder inside <code>/home/kj/projects/hotel-hms</code> has one clear job <strong>[VERIFIED: directory listing]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Folder / File</th>
+      <th>Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>app/</code></td>
+      <td>Next.js App Router pages (<code>page.tsx</code>), API/callback route (<code>auth/callback/route.ts</code>), Server Actions (<code>actions.ts</code>), and route CSS (<code>globals.css</code>, <code>reservations/register/register-print.css</code>). <strong>[VERIFIED: <code>app/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>components/</code></td>
+      <td>Interactive React Client Components (<code>"use client"</code>) grouped by feature (<code>auth</code>, <code>invite</code>, <code>onboarding</code>, <code>staff</code>, <code>settings</code>, <code>audit</code>, <code>rooms</code>, <code>reservations</code>). <strong>[VERIFIED: <code>components/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>lib/</code></td>
+      <td>Shared business logic, Zod schemas (<code>lib/validation/</code>), permission rules (<code>staff</code>, <code>rooms</code>, <code>reservations</code>), Supabase client factories (<code>lib/supabase/</code>), cookie/tenant resolution (<code>lib/auth/</code>), pricing, dates, and error mapping. <strong>[VERIFIED: <code>lib/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>supabase/migrations/</code></td>
+      <td>Ordered SQL migration files <code>0001</code> through <code>0006</code> defining tables, indexes, CHECK constraints, triggers, RLS policies, grants, and RPC functions. <strong>[VERIFIED: <code>supabase/migrations/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>tests/unit/</code> &amp; <code>tests/rls/</code></td>
+      <td>Mocked Vitest unit suites (21 files) and live-DB Row-Level Security &amp; concurrency suites (4 files) plus <code>tests/setup-env.ts</code>. <strong>[VERIFIED: <code>tests/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>scripts/</code></td>
+      <td>Mutation-check runners (<code>mutation-checks.mjs</code>, <code>mutation-checks-2c1.mjs</code>) and DB privilege backlog (<code>hardening-backlog.md</code>). <strong>[VERIFIED: <code>scripts/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>proxy.ts</code> &amp; <code>next.config.ts</code></td>
+      <td>Request gateway refreshing Supabase sessions, protecting routes on GET/HEAD, and setting invite security headers. <strong>[VERIFIED: <code>proxy.ts</code>, <code>next.config.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.2 Request Flow From Browser to Database</h2>
+<p>Unlike older websites where the browser calls the database directly with raw queries, this app runs sensitive checks inside Next.js Server Components and Server Actions first, then relies on PostgreSQL Row-Level Security as the final lock <strong>[VERIFIED: <code>lib/supabase/server.ts</code>, <code>app/reservations/actions.ts</code>]</strong>:</p>
+<pre>
++------------------+       HTTP Request (Cookies + FormData)       +--------------------+
+|  User Browser    | --------------------------------------------&gt; |  Next.js proxy.ts  |
+| (Client Comp.)   |                                               | Refreshes session; |
++------------------+                                               | redirects unauth   |
+         ^                                                         | GET to /auth/sign-in
+         |                                                         +--------------------+
+         | Rendered HTML / ActionResult JSON                                 |
+         |                                                                   v
++------------------+     Typed RPC / SQL over HTTPS     +-------------------------------+
+|  Supabase DB     | &lt;--------------------------------- | Server Component / Action     |
+| (PostgreSQL)     |   anon key + user JWT cookie       | 1. auth.getUser()             |
+| 1. Grants        |                                    | 2. getTenantContext()         |
+| 2. RLS Policies  |                                    | 3. Role permission helper     |
+| 3. Triggers      |                                    | 4. Zod schema validation      |
+| 4. CHECKs / Gist |                                    +-------------------------------+
++------------------+
+</pre>
+<p>Notice one subtle rule inside <code>lib/supabase/server.ts</code>: every server Supabase client starts with <code>await io()</code> before calling <code>cookies()</code>, preventing Next.js 16 Cache Components from treating time-dependent SDK code as prerenderable <strong>[VERIFIED: <code>lib/supabase/server.ts</code>]</strong>.</p>
+
+<h2>2.3 Authentication Flow</h2>
+<p>Supabase Auth issues signed session cookies. Here is how identity is established and refreshed without storing passwords in application tables <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>app/auth/callback/route.ts</code>, <code>proxy.ts</code>]</strong>:</p>
+<pre>
+1. Sign Up / Sign In (/auth/sign-up or /auth/sign-in)
+   -&gt; auth.signUp() or auth.signInWithPassword()
+   -&gt; On signup, DB trigger on_auth_user_created inserts a row into profiles
+   -&gt; Confirmation / reset links redirect to GET /auth/callback?code=...
+2. Email Callback (app/auth/callback/route.ts)
+   -&gt; Exchanges ?code= (exchangeCodeForSession) or ?token_hash= (verifyOtp)
+   -&gt; Calls auth.getUser() -&gt; checks memberships -&gt; sets httpOnly cookies
+   -&gt; Routes to /onboarding (if no org) or /dashboard (or /invite/&lt;token&gt;)
+3. Every Request Afterward (proxy.ts)
+   -&gt; Calls supabase.auth.getUser() to validate and refresh cookies
+   -&gt; On GET/HEAD without user: redirects /dashboard, /rooms, etc. to /auth/sign-in
+   -&gt; On POST (Server Action): passes through so action returns clean JSON/redirect
+</pre>
+<p>PostgreSQL RPCs (<code>create_org_with_owner</code> and <code>accept_invitation</code>) also re-check <code>auth.users.email_confirmed_at IS NOT NULL</code> inside the database so unconfirmed accounts cannot create organizations or accept invites even if someone bypasses the UI <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>]</strong>.</p>
+
+<h2>2.4 Three-Layer Authorization Model</h2>
+<p>Never trust just the browser UI or a cookie. Sample Hotel data is protected by three independent security layers <strong>[VERIFIED: <code>proxy.ts</code>, <code>lib/auth/tenant-context.ts</code>, <code>supabase/migrations/0001_phase1_foundation.sql</code>–<code>0006_phase2c1_checkin_checkout.sql</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Layer</th>
+      <th>Where It Lives</th>
+      <th>What It Enforces</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Layer 1: Edge Proxy</strong></td>
+      <td><code>proxy.ts</code></td>
+      <td>Refreshes JWT cookies on every request; blocks anonymous <code>GET</code>/<code>HEAD</code> requests to <code>/dashboard</code>, <code>/onboarding</code>, <code>/staff</code>, <code>/settings</code>, <code>/audit-logs</code>, <code>/rooms</code>, and <code>/reservations</code>; applies <code>no-referrer</code>, <code>no-store</code>, and <code>noindex</code> headers to <code>/invite/*</code>. <strong>[VERIFIED: <code>proxy.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Layer 2: Server &amp; Cookies</strong></td>
+      <td><code>lib/auth/tenant-context.ts</code>, <code>lib/auth/membership.ts</code>, <code>app/*/actions.ts</code>, <code>lib/validation/*.ts</code></td>
+      <td>Active org and property IDs come from <code>httpOnly</code> cookies (<code>hms_active_org_id</code>, <code>hms_active_property_id</code>), and <code>resolveActiveMembership</code> verifies them against active <code>staff_memberships</code> rows on <strong>every request</strong>—<code>profiles.org_id</code> is never trusted for access. Every Server Action calls <code>auth.getUser()</code> and Zod validation before touching Supabase. <strong>[VERIFIED: <code>lib/auth/cookies.ts</code>, <code>lib/auth/membership.ts</code>, <code>tests/unit/actions-unauth.test.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Layer 3: PostgreSQL RLS &amp; Grants</strong></td>
+      <td><code>supabase/migrations/0001</code>–<code>0006</code></td>
+      <td>Row-Level Security policies filter every <code>SELECT</code>/<code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> using <code>auth.uid()</code> and helper functions (<code>is_org_member</code>, <code>is_property_manager</code>, <code>get_property_access_role</code>). Column-level grants restrict which columns <code>authenticated</code> may modify, triggers lock immutable columns and write audit rows, and <code>anon</code> has zero table privileges. <strong>[VERIFIED: <code>0001</code>–<code>0006</code>, <code>tests/rls/*.rls.test.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.5 Environments: <code>hms-test</code> vs. <code>hms-dev</code></h2>
+<p>The codebase intentionally separates automated test credentials from local development app credentials <strong>[VERIFIED: <code>vitest.config.mts</code>, <code>vitest.rls.config.mts</code>, <code>tests/setup-env.ts</code>, env key names]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Environment</th>
+      <th>File Loaded</th>
+      <th>Variable Names Present</th>
+      <th>Safety Rule</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>hms-dev</code> (Next.js app)</td>
+      <td><code>.env.local</code></td>
+      <td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code></td>
+      <td>No <code>SUPABASE_SERVICE_ROLE_KEY</code> and no <code>SUPABASE_DB_URL</code>; client and Next.js server only hold the public anon key. Migrations are applied manually by the owner. <strong>[VERIFIED: <code>.env.local</code> keys, <code>lib/supabase/env.ts</code>, <code>AGENTS.md</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>hms-test</code> (Vitest &amp; scripts)</td>
+      <td><code>.env.test.local</code></td>
+      <td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>SUPABASE_DB_URL</code></td>
+      <td>Loaded via <code>tests/setup-env.ts</code>. Mutation scripts enforce that <code>SUPABASE_DB_URL</code> belongs to <code>.env.test.local</code> and matches <code>NEXT_PUBLIC_SUPABASE_URL</code>, refusing to run against <code>hms-dev</code>. <strong>[VERIFIED: <code>tests/unit/mutation-guard.test.ts</code>, <code>scripts/mutation-checks.mjs</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does <code>lib/auth/membership.ts</code> refuse to trust <code>profiles.org_id</code> or unverified cookies on their own?</li>
+          <li>Why does <code>proxy.ts</code> allow <code>POST</code> requests through instead of returning a 307 redirect when a user is signed out?</li>
+          <li>Which three headers are applied to every <code>/invite/*</code> response in both <code>proxy.ts</code> and <code>next.config.ts</code>?</li>
+          <li>Which environment file holds <code>SUPABASE_SERVICE_ROLE_KEY</code>, and why is that key absent from <code>.env.local</code>?</li>
+          <li>What does <code>await io()</code> inside <code>lib/supabase/server.ts</code> prevent in Next.js 16?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>3. Navigation Tree per Role</h1>
+
+<h2>3.1 Public and Authentication Routes</h2>
+<p>Every path below exists in <code>app/</code> <strong>[VERIFIED: directory listing, <code>proxy.ts</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/</code></td>
+      <td>Anyone</td>
+      <td>Checks <code>getTenantContext()</code>: redirects unauthenticated callers to <code>/auth/sign-in</code>, signed-in users without active membership to <code>/onboarding</code>, and ready staff to <code>/dashboard</code>. <strong>[VERIFIED: <code>app/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/sign-in</code></td>
+      <td>Signed-out visitors (signed-in GET redirects via <code>proxy.ts</code>)</td>
+      <td>Email/password form calling <code>signInAction</code> (<code>supabase.auth.signInWithPassword</code>). Displays callback error hints and resend option when expired/denied. Links to <code>/auth/sign-up</code> and <code>/auth/forgot-password</code>. <strong>[VERIFIED: <code>app/auth/sign-in/page.tsx</code>, <code>app/auth/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/sign-up</code></td>
+      <td>Signed-out visitors</td>
+      <td>Name/email/password form calling <code>signUpAction</code> (<code>supabase.auth.signUp</code> with callback redirect). DB trigger <code>on_auth_user_created</code> creates the row in <code>profiles</code>. <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/forgot-password</code></td>
+      <td>Signed-out visitors</td>
+      <td>Email form calling <code>forgotPasswordAction</code> (<code>resetPasswordForEmail</code> targeting <code>/auth/callback?next=/auth/reset-password</code>). <strong>[VERIFIED: <code>app/auth/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/reset-password</code></td>
+      <td>Signed-in recovery session</td>
+      <td>New password + confirm form calling <code>resetPasswordAction</code> (<code>supabase.auth.updateUser</code>); returns error if session is missing. <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>tests/unit/actions-unauth.test.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/callback</code></td>
+      <td>Redirect target from auth emails</td>
+      <td>HTTP <code>GET</code> route handler exchanging <code>code</code> or verifying <code>token_hash</code>, resolving tenant cookies, and routing to <code>/auth/reset-password</code>, <code>/invite/&lt;token&gt;</code>, <code>/onboarding</code>, or <code>/dashboard</code>. <strong>[VERIFIED: <code>app/auth/callback/route.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/invite/[token]</code></td>
+      <td>Anyone holding the 43-char token</td>
+      <td>Validates token format (<code>INVITE_TOKEN_REGEX</code>). If unauthenticated, links to sign-in/sign-up preserving <code>?next=/invite/...</code>. If confirmed, renders <code>AcceptInviteCard</code> whose button calls <code>acceptInvitationAction</code> -&gt; RPC <code>accept_invitation</code>. Sends <code>Referrer-Policy: no-referrer</code>, <code>Cache-Control: no-store</code>, <code>X-Robots-Tag: noindex</code>. <strong>[VERIFIED: <code>app/invite/[token]/page.tsx</code>, <code>app/invite/[token]/actions.ts</code>, <code>proxy.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.2 Organization Setup &amp; Home Workspace</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Allowed Roles</th>
+      <th>Buttons, Actions, Tables &amp; Behaviour</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/onboarding</code></td>
+      <td>Any authenticated user (<code>proxy.ts</code> protects GET)</td>
+      <td>Displays org name, slug, property name, code, fixed IANA timezone dropdown, currency. Submit calls <code>createOrganizationAction</code> -&gt; RPC <code>create_org_with_owner</code>, sets <code>httpOnly</code> tenant cookies, redirects to <code>/dashboard</code>. Requires confirmed email. Also has Back to dashboard (if ready) and Sign out (<code>signOutAction</code>). <strong>[VERIFIED: <code>app/onboarding/page.tsx</code>, <code>app/onboarding/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/dashboard</code></td>
+      <td>All 6 active roles</td>
+      <td>Shows active org, active property (or inactive-property warning), and verified <code>staff_memberships</code> role. Role-filtered nav buttons link to permitted modules (never shows <code>/staff</code>, <code>/settings</code>, or <code>/audit-logs</code> to <code>front_desk</code>/<code>housekeeping</code>/<code>accounting</code>; never shows <code>/reservations</code> or <code>/rooms/types</code> to <code>housekeeping</code>). If multi-org/multi-property, tenant switcher form calls <code>switchTenantAction</code>. Sign out button calls <code>signOutAction</code>. <strong>[VERIFIED: <code>app/dashboard/page.tsx</code>, <code>app/dashboard/actions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.3 Administration Routes (Owner, Org Admin, Property Manager)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/staff</code></td>
+      <td><code>canViewStaffPage</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code>. Others see <em>Access restricted</em>.</td>
+      <td>Lists scoped <code>staff_memberships</code> and pending <code>staff_invitations</code> (never selects <code>token_hash</code>). Forms/buttons: <strong>Create invitation</strong> (<code>createInvitationAction</code> -&gt; <code>staff_invitations</code> insert, returns copyable raw link once; handles duplicate pending invite <code>23505</code>), <strong>Change role</strong> (<code>updateMemberRoleAction</code> -&gt; updates <code>role</code>; self disabled), <strong>Deactivate/Reactivate</strong> (<code>toggleMemberActiveAction</code> -&gt; updates <code>is_active</code>; self disabled), <strong>Revoke invite</strong> (<code>revokeInvitationAction</code> -&gt; deletes unaccepted row). <strong>[VERIFIED: <code>app/staff/page.tsx</code>, <code>app/staff/actions.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/settings</code></td>
+      <td><code>canViewSettingsPage</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code>. Others see <em>Access restricted</em>.</td>
+      <td>Shows <code>properties</code> profile (with read-only <code>code</code>, <code>timezone</code>, <code>currency_code</code>), <code>hotel_settings</code> (legal name, GSTIN format check, check-in/out times, cutoff, prefixes, date format, <code>stay_policy</code> with <code>fixed_checkout</code> disabled, <code>turnaround_minutes</code>, <code>release_room_on_early_checkout</code>), and last-updated timestamp/actor. Actions: <code>updateHotelSettingsAction</code> (optimistic <code>updated_at</code> check, empty -&gt; <code>NULL</code>), <code>updatePropertyProfileAction</code>, and <strong>Activate/Deactivate property</strong> (<code>togglePropertyActiveAction</code>, visible to <code>owner</code>/<code>org_admin</code> only). <strong>[VERIFIED: <code>app/settings/page.tsx</code>, <code>app/settings/actions.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/audit-logs</code></td>
+      <td><code>canViewAuditLogsPage</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code> (manager sees own property only). Others see <em>Access restricted</em>.</td>
+      <td>Queries <code>audit_logs</code> (plus actor list from visible rows and org <code>properties</code> for org-wide roles) with property-timezone date filter, actor/action/property filters, microsecond-safe keyset cursor Next/Previous pagination, and escaped redacted metadata display (strips secrets like <code>token_hash</code>). Read-only. <strong>[VERIFIED: <code>app/audit-logs/page.tsx</code>, <code>lib/audit/query.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.4 Rooms &amp; Inventory Routes</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/rooms</code></td>
+      <td>All 6 roles (if active property exists)</td>
+      <td>Queries <code>room_types</code>, <code>rooms</code>, <code>room_allocations</code> (<code>kind = 'block'</code> only), <code>hotel_settings</code>, and RPC <code>list_room_occupancy</code> (occupancy badges without guest PII). Buttons: status transition buttons call <code>transitionRoomStatusAction</code> -&gt; RPC <code>transition_room_status</code> (cycle limited per role); <strong>History</strong> opens drawer calling <code>fetchRoomStatusHistoryAction</code> (<code>room_status_logs</code>). Manager roles (<code>canManageRoomInventory</code>) also see <strong>Add room</strong> (<code>createRoomAction</code>), <strong>Bulk add</strong> (<code>bulkCreateRoomsAction</code> -&gt; RPC <code>bulk_create_rooms</code>), <strong>Edit/Retire room</strong> (<code>updateRoomAction</code>, <code>toggleRoomActiveAction</code>), <strong>Create block</strong> (<code>createRoomBlockAction</code>), and <strong>Release block</strong> (<code>releaseRoomBlockAction</code>). <code>accounting</code> is read-only. <strong>[VERIFIED: <code>app/rooms/page.tsx</code>, <code>app/rooms/actions.ts</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/rooms/types</code></td>
+      <td><code>canViewRoomTypesPage</code>: all except <code>housekeeping</code> (sees <em>Access restricted</em>).</td>
+      <td>Lists property <code>room_types</code> with capacities, amenities, and rupee rates (stored as paise). Manager roles see <strong>Create</strong> (<code>createRoomTypeAction</code>), <strong>Edit</strong> (<code>updateRoomTypeAction</code>), and <strong>Deactivate/Activate</strong> (<code>toggleRoomTypeActiveAction</code>). <code>front_desk</code> and <code>accounting</code> are read-only. <strong>[VERIFIED: <code>app/rooms/types/page.tsx</code>, <code>app/rooms/actions.ts</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.5 Reservations, Check-In/Out &amp; Daily Register Routes</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/reservations</code></td>
+      <td><code>canViewReservationsPage</code>: all except <code>housekeeping</code> (sees <em>Access restricted</em>).</td>
+      <td>Lists bookings from <code>reservations</code>, <code>guests</code>, and <code>reservation_rooms</code> with search (code, guest name, mobile via escaped parameterized queries) and view tabs (Today &amp; In-House, Arrivals, Departures, Checked In, Upcoming, All Reserved, Closed). Shows <strong>Check in</strong> link for <code>reserved</code> and <strong>Check out</strong> link for <code>checked_in</code> when <code>canCheckInOrOutReservation</code> is true (hidden for <code>accounting</code>). Header links to <code>/reservations/new</code>, <code>/reservations/register</code> (non-accounting), and <code>/reservations/availability</code>. <strong>[VERIFIED: <code>app/reservations/page.tsx</code>, <code>components/reservations/reservations-board.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/new</code></td>
+      <td><code>canViewReservationsPage</code> (creation limited to <code>canManageReservations</code>; accounting cannot create).</td>
+      <td>Reads <code>room_types</code>, <code>hotel_settings</code>, and RPC <code>list_available_rooms</code>. Supports Guest search (<code>findGuestsByMobileAction</code>), inline guest registration (<code>createGuestInlineAction</code>), live room refresh (<code>fetchAvailableRoomsAction</code>), before-tax rate preview, <strong>Confirm reservation</strong> (<code>createReservationAction</code> -&gt; RPC <code>create_reservation</code>), and Walk-in <strong>Reserve and check in now</strong> (<code>createWalkInAndCheckInAction</code> -&gt; two RPCs with separate idempotency keys). <strong>[VERIFIED: <code>app/reservations/new/page.tsx</code>, <code>app/reservations/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/[id]</code></td>
+      <td><code>canViewReservationsPage</code> (non-housekeeping; UUID verified, else 404).</td>
+      <td>Shows planned vs. actual stay window, snapshot rates, history, and guest summary. <strong>Privacy split:</strong> skips fetching <code>guest_identities</code>, <code>stay_guests</code>, and swap rooms for <code>accounting</code>. Editable roles (<code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code>) get <strong>Check-in panel</strong> (<code>checkInReservationAction</code> -&gt; <code>check_in_reservation</code>, with overrides hidden from <code>front_desk</code>), <strong>Stay guest editor</strong> (<code>updateStayGuestsAction</code>), <strong>Check-out dialog</strong> (<code>checkOutReservationAction</code>), <strong>Cancel</strong> (<code>cancelReservationAction</code>), <strong>No-show</strong> (<code>markNoShowAction</code>, only after arrival time), and <strong>Save notes</strong> (<code>updateReservationNotesAction</code>). <strong>[VERIFIED: <code>app/reservations/[id]/page.tsx</code>, <code>app/reservations/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/availability</code></td>
+      <td><code>canViewReservationsPage</code> (non-housekeeping).</td>
+      <td>7-day or 14-day room-by-date grid built from a single batch query on <code>rooms</code>, active <code>room_allocations</code>, and <code>reservations</code>. Empty cells link to <code>/reservations/new</code> prefilled; booked cells link to <code>/reservations/[id]</code>. <strong>[VERIFIED: <code>app/reservations/availability/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/register</code></td>
+      <td><code>canViewDailyRegister</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code>. <code>accounting</code> and <code>housekeeping</code> see <em>Access restricted</em>.</td>
+      <td>A4 landscape print page filtering <code>checked_in</code>/<code>checked_out</code> stays overlapping the chosen date (in property timezone). Lists S.No, booking code, guest names, mobile, ID type &amp; last 4 (<code>ID missing</code> tag if absent), rooms, persons, actual check-in/out times, Print button, and notice: <em>&ldquo;Confirm with the hotel and local rules whether a printed register is accepted.&rdquo;</em> <strong>[VERIFIED: <code>app/reservations/register/page.tsx</code>, <code>components/reservations/guest-register-view.tsx</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.6 Role-by-Page Access Matrix</h2>
+<p>Legend: <strong>RW</strong> = Read &amp; Write/Act, <strong>R</strong> = Read-only, <strong>Cycle</strong> = Cleaning transitions only, <strong>No</strong> = <em>Access restricted</em> card (plus hidden menu link) <strong>[VERIFIED: <code>lib/*/permissions.ts</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Route</th>
+      <th>Owner</th>
+      <th>Org Admin</th>
+      <th>Prop Mgr</th>
+      <th>Front Desk</th>
+      <th>Housekeeping</th>
+      <th>Accounting</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/dashboard</code> &amp; <code>/onboarding</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+    </tr>
+    <tr>
+      <td><code>/staff</code></td>
+      <td>RW (all)</td>
+      <td>RW (no owner)</td>
+      <td>RW (prop only)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><code>/settings</code></td>
+      <td>RW (all)</td>
+      <td>RW (all)</td>
+      <td>RW (no status/keys)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><code>/audit-logs</code></td>
+      <td>R (org)</td>
+      <td>R (org)</td>
+      <td>R (prop only)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><code>/rooms</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>Cycle (clean+)</td>
+      <td>Cycle (dirty-&gt;cleaned)</td>
+      <td>R (incl. occupancy)</td>
+    </tr>
+    <tr>
+      <td><code>/rooms/types</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>R</td>
+      <td>No</td>
+      <td>R</td>
+    </tr>
+    <tr>
+      <td><code>/reservations</code> &amp; <code>/availability</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>No</td>
+      <td>R (no IDs)</td>
+    </tr>
+    <tr>
+      <td><code>/reservations/[id]</code></td>
+      <td>RW + Override</td>
+      <td>RW + Override</td>
+      <td>RW + Override</td>
+      <td>RW (no override)</td>
+      <td>No</td>
+      <td>R (no IDs/stay guests)</td>
+    </tr>
+    <tr>
+      <td><code>/reservations/register</code></td>
+      <td>R (print)</td>
+      <td>R (print)</td>
+      <td>R (print)</td>
+      <td>R (print)</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Which three routes render an <em>Access restricted</em> card for <code>front_desk</code> and hide their dashboard links?</li>
+          <li>When <code>accounting</code> visits <code>/reservations/[id]</code>, which two tables are skipped completely on the server?</li>
+          <li>Which role can open <code>/rooms</code> but sees <em>Access restricted</em> on <code>/rooms/types</code>?</li>
+          <li>What is the difference between what <code>owner</code> and <code>property_manager</code> can change on <code>/settings</code>?</li>
+          <li>Who can open <code>/reservations/register</code>, and what timezone determines its date filter?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>4. Database Reference (Migrations 0001 to 0006)</h1>
+
+<h2>4.1 Entity-Relationship Overview (17 Tables)</h2>
+<p>Every tenant table carries <code>org_id</code> (and <code>property_id</code> for property-scoped tables), uses composite foreign keys <code>(org_id, property_id)</code> referencing <code>properties(org_id, id)</code> with <code>ON DELETE RESTRICT</code>, and enables Row-Level Security (RLS). Anonymous users (<code>anon</code>) have zero table privileges <strong>[VERIFIED: <code>supabase/migrations/0001</code>–<code>0006</code>]</strong>:</p>
+<pre>
+organizations (1) ----&lt; properties (N) [unique (org_id, id)]
+     |                       |
+     +--&lt; staff_memberships  +--&lt; hotel_settings (1:1 per property)
+     +--&lt; staff_invitations  +--&lt; audit_logs (append-only)
+     +--&lt; profiles (1:1      +--&lt; room_types ----&lt; rooms ----&lt; room_status_logs
+          auth.users)        |                     |
+                             |                     +--&lt; room_allocations (GIST)
+                             +--&lt; guests ----&lt; guest_identities (1:1 per guest)
+                                    |
+                                    +--&lt; reservations ----&lt; reservation_rooms
+                                               |                   |
+                                               +--&lt; reservation_history
+                                               +-------------------&lt; stay_guests
+</pre>
+
+<h2>4.2 Tables: Phase 1 Foundation (0001–0003)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Table</th>
+      <th>Key Columns &amp; Types (Plain Words)</th>
+      <th>Constraints, Triggers &amp; Indexes</th>
+      <th>RLS Rules (Plain Words)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>organizations</code></td>
+      <td><code>id</code> (uuid PK), <code>name</code> (text &le;120), <code>slug</code> (unique lowercase-hyphen), timestamps.</td>
+      <td><code>trg_organizations_updated_at</code>. Update grant: <code>name</code> only (<code>0003</code>).</td>
+      <td>Members select own org; only <code>owner</code>/<code>org_admin</code> can update <code>name</code> (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>profiles</code></td>
+      <td><code>id</code> (PK FK to <code>auth.users</code>), advisory <code>org_id</code>, <code>email</code> (unique), <code>full_name</code>, <code>avatar_url</code>, timestamps.</td>
+      <td><code>on_auth_user_created</code> inserts row on signup; <code>idx_profiles_org_id</code>. Update grant: <code>full_name</code>, <code>avatar_url</code> only.</td>
+      <td>Users select/update own profile or view profiles sharing an active org (<code>shares_org_with</code>).</td>
+    </tr>
+    <tr>
+      <td><code>properties</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>name</code>, <code>code</code>, <code>timezone</code>, <code>currency_code</code> (3 caps), address/phone/email, <code>is_active</code>.</td>
+      <td>Unique <code>(org_id, code)</code> and <code>(org_id, id)</code>; triggers lock <code>org_id</code>, <code>code</code>, <code>timezone</code>, <code>currency_code</code>, and block deactivating the last active property (<code>0003</code>).</td>
+      <td>Members with org/property access read active properties; <code>owner</code>/<code>org_admin</code> manage all, <code>property_manager</code> edits profile fields only (not <code>is_active</code>).</td>
+    </tr>
+    <tr>
+      <td><code>staff_memberships</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code> (nullable), <code>user_id</code>, <code>role</code> (6 enums), <code>is_active</code>.</td>
+      <td>Unique org-wide <code>(org_id, user_id)</code> and per-property <code>(org_id, property_id, user_id)</code>; <code>trg_guard_last_active_owner</code> prevents removing last active owner; <code>INSERT</code> revoked, <code>UPDATE</code> granted on <code>role</code>, <code>is_active</code> only (<code>0002</code>).</td>
+      <td>Org-wide roles see all org rows; <code>property_manager</code> sees only non-org-wide rows on managed properties; staff see own row. Only <code>owner</code> edits owners.</td>
+    </tr>
+    <tr>
+      <td><code>staff_invitations</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>email</code>, <code>role</code>, <code>token_hash</code> (64-hex SHA-256), <code>invited_by</code>, <code>expires_at</code>, <code>accepted_at</code>, <code>created_at</code>.</td>
+      <td>Partial unique pending indexes per org/property email (<code>0002</code>); <code>created_at</code> pinned by trigger (<code>0003</code>); <code>UPDATE</code> revoked.</td>
+      <td>Managers see scoped invites; insert requires caller as <code>invited_by</code>, expiry &le;30d, unaccepted, valid hash; only <code>owner</code> inserts/deletes <code>owner</code> invites.</td>
+    </tr>
+    <tr>
+      <td><code>hotel_settings</code></td>
+      <td><code>property_id</code> (PK), <code>org_id</code>, <code>legal_name</code>, <code>gstin</code>, check-in/out times, cutoff hours, prefixes, <code>date_format</code>, <code>stay_policy</code>, <code>turnaround_minutes</code> (0–240), <code>release_room_on_early_checkout</code>, <code>updated_by</code>.</td>
+      <td>CHECKs for GSTIN regex, uppercase prefixes, date format, policy enum (<code>fixed_checkout</code> blocked by trigger in <code>0005</code>); triggers lock keys, set <code>updated_by := auth.uid()</code>, and audit prefix changes (<code>0003</code>).</td>
+      <td>Property-accessible staff select; <code>owner</code>, <code>org_admin</code>, and assigned <code>property_manager</code> insert/update granted columns.</td>
+    </tr>
+    <tr>
+      <td><code>audit_logs</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>actor_user_id</code>, <code>action</code>, <code>entity_type</code>, <code>entity_id</code>, <code>metadata</code> (jsonb), <code>created_at</code>.</td>
+      <td>Three indexes on org/prop/actor + created_at; <code>trg_audit_logs_immutable</code> blocks all updates/deletes.</td>
+      <td>Org-wide roles read org logs; <code>property_manager</code> reads own property logs. Direct client writes blocked; written via triggers &amp; <code>write_audit_log</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4.3 Tables: Phase 2a, 2b-1 &amp; 2c-1 (0004–0006)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Table</th>
+      <th>Key Columns &amp; Types</th>
+      <th>Constraints, Triggers &amp; Indexes</th>
+      <th>RLS Rules (Plain Words)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>room_types</code> (<code>0004</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>code</code> (immutable), <code>name</code>, occupancies (1–20), <code>base_rate_paise</code>, extra adult/child paise, <code>amenities</code> (jsonb &le;30 items &le;40 chars).</td>
+      <td>Unique <code>(org_id, property_id, code)</code>; cannot deactivate while active rooms use it; audited via trigger.</td>
+      <td>Non-housekeeping property staff select; <code>property_manager</code>+ insert/update granted columns.</td>
+    </tr>
+    <tr>
+      <td><code>rooms</code> (<code>0004</code>, <code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>room_type_id</code>, <code>room_number</code>, <code>floor</code>, <code>wing</code>, <code>notes</code>, <code>status</code> (5 cleaning states), <code>is_active</code>.</td>
+      <td>Unique case-insensitive trimmed <code>room_number</code> per property (retired numbers cannot be reused); triggers guard role-scoped updates &amp; log status changes. Direct <code>UPDATE</code> on <code>status</code> revoked (must use RPC or check-out flag).</td>
+      <td>All property staff select; <code>property_manager</code>+ insert and update room profile fields.</td>
+    </tr>
+    <tr>
+      <td><code>room_status_logs</code> (<code>0004</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>room_id</code>, <code>from_status</code>, <code>to_status</code>, <code>changed_by</code>, <code>note</code>, <code>created_at</code>.</td>
+      <td>Append-only (<code>trg_room_status_logs_immutable</code>); written only by <code>trg_rooms_log_status</code>.</td>
+      <td>All property staff select; zero client writes.</td>
+    </tr>
+    <tr>
+      <td><code>room_allocations</code> (<code>0004</code>, <code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>room_id</code>, <code>kind</code> (<code>block</code> | <code>stay</code>), <code>block_type</code>, <code>reservation_id</code>, <code>reservation_room_id</code>, <code>starts_at</code>, <code>ends_at</code>, <code>status</code> (<code>active</code> | <code>released</code> | <code>cancelled</code>).</td>
+      <td>GIST exclusion constraint <code>excl_room_allocations_active</code> prevents overlapping <code>[starts_at, ends_at)</code> per room where <code>status = 'active'</code>. Window &le;366 days; allocation keys immutable.</td>
+      <td><code>housekeeping</code> sees <code>kind = 'block'</code> only; other roles see stays &amp; blocks; <code>property_manager</code>+ manage blocks; stays written by RPCs only.</td>
+    </tr>
+    <tr>
+      <td><code>guests</code> (<code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>full_name</code>, non-unique <code>mobile</code> (<code>^\+?[0-9]{8,15}$</code>), <code>email</code>, <code>city</code>, <code>company_name</code>, <code>notes</code>, <code>is_active</code>.</td>
+      <td>Indexes on mobile and lower(name); <code>trg_audit_guests</code> writes metadata changes.</td>
+      <td>All except <code>housekeeping</code> select; <code>front_desk</code> and managers insert/update; <code>accounting</code> read-only.</td>
+    </tr>
+    <tr>
+      <td><code>guest_identities</code> (<code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>guest_id</code>, <code>id_type</code> (6 enums), <code>id_last4</code> (4 alphanumeric chars).</td>
+      <td>Unique <code>(org_id, property_id, guest_id)</code>; privacy trigger logs <code>id_type</code> &amp; boolean change flag, <strong>never</strong> <code>id_last4</code>.</td>
+      <td><code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code> only. <code>accounting</code> and <code>housekeeping</code> have zero access.</td>
+    </tr>
+    <tr>
+      <td><code>reservations</code> (<code>0005</code>, <code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_code</code> (8 unambiguous chars), <code>guest_id</code>, <code>booking_source</code>, <code>status</code> (5 states), <code>stay_policy</code>, <code>turnaround_minutes</code>, planned <code>arrival_at</code>/<code>days</code>/<code>departure_at</code>, actual <code>checked_in_at</code>/<code>due_out_at</code>/<code>checked_out_at</code>, <code>overstay_minutes</code>, override reasons, 3 idempotency key/hash pairs.</td>
+      <td>Triggers verify 24h departure math, immutability of lifecycle fields unless internal flag <code>hms.allow_res_lifecycle_write</code> is <code>'on'</code>; unique idempotency indexes. Direct <code>UPDATE</code> granted only on <code>booking_source</code>, <code>special_requests</code>, <code>internal_notes</code>.</td>
+      <td>All except <code>housekeeping</code> select; <code>front_desk</code> and managers update notes; lifecycle changes via RPCs only.</td>
+    </tr>
+    <tr>
+      <td><code>reservation_rooms</code> (<code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_id</code>, <code>room_id</code>, <code>room_type_id</code>, <code>adults</code>, <code>children</code>, <code>currency_code</code>, 4 immutable snapshot rate/occupancy integers.</td>
+      <td>Unique <code>(org_id, property_id, reservation_id, room_id)</code>; snapshot rates &amp; keys locked by trigger (except room/adults/children under check-in flag).</td>
+      <td>All except <code>housekeeping</code> select; zero direct client writes.</td>
+    </tr>
+    <tr>
+      <td><code>reservation_history</code> (<code>0005</code>, <code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_id</code>, <code>event_type</code> (8 events), <code>from_status</code>, <code>to_status</code>, <code>reason</code>, <code>details</code> (jsonb), <code>actor_user_id</code>.</td>
+      <td>Append-only (<code>trg_reservation_history_immutable</code>); written by RPCs.</td>
+      <td>All except <code>housekeeping</code> select; zero client writes.</td>
+    </tr>
+    <tr>
+      <td><code>stay_guests</code> (<code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_id</code>, <code>reservation_room_id</code>, <code>full_name</code>, <code>guest_kind</code> (<code>adult</code>|<code>child</code>), <code>is_primary</code>, <code>is_active</code>, paired <code>id_type</code>/<code>id_last4</code>.</td>
+      <td>Unique partial index ensures 1 primary per reservation; privacy trigger omits <code>id_last4</code> from <code>audit_logs</code>; write trigger requires internal RPC flag.</td>
+      <td><code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code> select only; <code>accounting</code> and <code>housekeeping</code> blocked. Zero direct writes.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4.4 RPC Functions Reference (<code>SECURITY DEFINER</code>)</h2>
+<p>Every RPC revokes execute from <code>PUBLIC</code> and <code>anon</code>, grants only to <code>authenticated</code>, sets <code>search_path</code> safely, and runs atomically inside one database transaction <strong>[VERIFIED: <code>0001</code>–<code>0006</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>RPC &amp; Signature</th>
+      <th>What It Enforces &amp; Key Error SQLSTATEs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>create_org_with_owner(_org_name, _org_slug, _property_name, _property_code, _timezone, _currency_code)</code></td>
+      <td>Requires confirmed email; inserts org, first property, owner membership, and default <code>hotel_settings</code>. Returns <code>23505</code> on duplicate slug, <code>P0001</code> if unconfirmed (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>accept_invitation(_token)</code></td>
+      <td>Requires confirmed email matching invite email, unexpired unaccepted SHA-256 hash; inserts/updates membership without restoring deactivated owner role. Fails with <code>P0001</code> on mismatch/expired/used (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>write_audit_log(_org_id, _property_id, _action, _entity_type, _entity_id, _metadata)</code></td>
+      <td>Validates actor belongs to org (or property) before inserting into <code>audit_logs</code> (<code>42501</code> if denied) (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>transition_room_status(_room_id, _expected_status, _to_status, _note)</code></td>
+      <td>Checks role cycle permission (managers full cycle, <code>front_desk</code> <code>cleaned-&gt;inspected-&gt;available-&gt;dirty</code>, <code>housekeeping</code> <code>dirty-&gt;cleaning-&gt;cleaned</code>) and optimistic <code>_expected_status</code>; writes <code>room_status_logs</code> via trigger. Returns <code>P0001</code> on race or invalid step, <code>42501</code> on denied role (<code>0004</code>).</td>
+    </tr>
+    <tr>
+      <td><code>bulk_create_rooms(_property_id, _room_type_id, _floor, _prefix, _start_number, _end_number, _pad_width, _wing, _initial_status)</code></td>
+      <td><code>property_manager</code>+ only; validates active property/room type, 1–100 rooms, pattern checks, and <code>dirty</code>/<code>available</code> start status; inserts all in one transaction (<code>23505</code> if number exists) (<code>0004</code>).</td>
+    </tr>
+    <tr>
+      <td><code>list_available_rooms(_property_id, _arrival_at, _days)</code></td>
+      <td><code>front_desk</code>+ only (<code>42501</code> otherwise); returns active rooms of active types with no active allocation overlapping <code>[arrival, arrival + days*24h + turnaround)</code> and no overdue <code>checked_in</code> stay (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>create_reservation(_property_id, _guest_id, _booking_source, _arrival_at, _days, _rooms, _idempotency_key, _special_requests, _internal_notes)</code></td>
+      <td><code>front_desk</code>+ only; verifies payload hash idempotency (replays or raises <code>23505</code>), bounds arrival (-24h to +366d), snapshots catalog rates, blocks if overdue stay overlaps (<code>23P01</code>), inserts <code>stay</code> allocations (<code>23P01</code> on concurrent booking) and history (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>cancel_reservation(_reservation_id, _reason)</code> &amp; <code>mark_reservation_no_show(_reservation_id, _reason)</code></td>
+      <td><code>front_desk</code>+ only; operates on <code>reserved</code> bookings only; cancel requires reason; no-show requires <code>now() &gt;= arrival_at</code>; marks allocations <code>cancelled</code> (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>check_in_reservation(_reservation_id, _idempotency_key, _room_assignments, _primary_id_type, _primary_id_last4, _allow_dirty_override, _allow_missing_id_override, _allow_early_checkin_override, _keep_planned_due_out, _override_reason)</code></td>
+      <td><code>front_desk</code>+ (overrides require manager + reason); idempotent via hash; enforces 12h arrival window, room <code>available</code> status, primary guest ID, &ge;1 adult/room, same-type room swaps only, and overdue/collision checks (<code>23P01</code> naming booking code); upserts <code>guest_identities</code>, replaces allocations, creates <code>stay_guests</code>, and writes history (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>update_stay_guests(_reservation_room_id, _guests, _note)</code></td>
+      <td><code>front_desk</code>+ only while <code>checked_in</code> (<code>P0001</code> after check-out); preserves ID when key omitted, clears on explicit JSON <code>null</code>, enforces &ge;1 active adult and primary remains active (<code>23514</code>) (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>check_out_reservation(_reservation_id, _idempotency_key)</code></td>
+      <td><code>front_desk</code>+ only; idempotent; computes <code>overstay_minutes</code>, respects <code>release_room_on_early_checkout</code>, flips rooms to <code>dirty</code> via <code>hms.allow_checkout_dirty</code> flag, and records history (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>list_room_occupancy(_property_id)</code></td>
+      <td>All active property staff (including <code>housekeeping</code> and <code>accounting</code>); returns <code>room_id</code> and state only (<code>vacant</code>, <code>arrival_today</code>, <code>occupied</code>, <code>due_out_today</code>, <code>overdue</code>) with zero guest PII (<code>0006</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why do property tables use <code>ON DELETE RESTRICT</code> instead of <code>ON DELETE CASCADE</code>?</li>
+          <li>Which constraint in <code>room_allocations</code> stops two bookings from overlapping on the same room?</li>
+          <li>What is the difference between omitting <code>id_type</code> vs. passing JSON <code>null</code> in <code>update_stay_guests</code>?</li>
+          <li>Why is direct client <code>UPDATE</code> on <code>rooms.status</code> revoked even though staff change cleaning status from <code>/rooms</code>?</li>
+          <li>How does <code>guest_identities</code> audit logging avoid leaking <code>id_last4</code> digits into <code>audit_logs</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>5. Key Flows Step by Step</h1>
+
+<h2>5.1 Sign-Up and Onboarding</h2>
+<ol>
+  <li><strong>Account creation:</strong> On <code>/auth/sign-up</code>, <code>signUpAction</code> (<code>app/auth/actions.ts</code>) validates name, email, and password with <code>signUpSchema</code>, then calls <code>supabase.auth.signUp</code> with <code>emailRedirectTo</code> pointing to <code>/auth/callback</code>. PostgreSQL trigger <code>on_auth_user_created</code> runs <code>handle_new_user()</code> to insert a matching row into <code>profiles</code> <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong>.</li>
+  <li><strong>Email confirmation:</strong> Clicking the inbox link hits <code>GET /auth/callback</code> (<code>app/auth/callback/route.ts</code>), which calls <code>exchangeCodeForSession</code> (or <code>verifyOtp</code>), resolves memberships via <code>fetchResolvedTenantForUser</code>, and redirects to <code>/onboarding</code> when no active membership exists <strong>[VERIFIED: <code>app/auth/callback/route.ts</code>]</strong>.</li>
+  <li><strong>Creating the first hotel:</strong> On <code>/onboarding</code>, <code>createOrganizationAction</code> (<code>app/onboarding/actions.ts</code>) validates inputs with <code>onboardingSchema</code> (using the fixed timezone list from <code>lib/validation/onboarding.ts</code>) and calls RPC <code>create_org_with_owner</code>. Inside one transaction, Postgres checks <code>email_confirmed_at IS NOT NULL</code>, inserts <code>organizations</code>, <code>properties</code>, an <code>owner</code> row in <code>staff_memberships</code> (<code>property_id IS NULL</code>), and default <code>hotel_settings</code>. Next.js stores <code>httpOnly</code> cookies via <code>setActiveTenantCookies</code> and redirects to <code>/dashboard</code> <strong>[VERIFIED: <code>app/onboarding/actions.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong>.</li>
+</ol>
+
+<h2>5.2 Staff Invitation Flow</h2>
+<ol>
+  <li><strong>Generating the invite:</strong> On <code>/staff</code>, <code>createInvitationAction</code> (<code>app/staff/actions.ts</code>) verifies role scope via <code>canInviteRole</code> (for instance, <code>org_admin</code> cannot invite <code>owner</code>), generates a random 43-character URL-safe token (<code>generateRawInviteToken</code> in <code>lib/staff/tokens.ts</code>), computes its SHA-256 hex digest (<code>hashInviteToken</code>), and inserts into <code>staff_invitations</code> with a fixed 7-day expiry. If an expired pending invite blocks the unique index (<code>23505</code>), the action deletes the expired row first and retries; if an unexpired pending invite exists, it returns a plain duplicate message. The raw URL (<code>/invite/&lt;token&gt;</code>) is shown once with a Copy button and never stored or logged <strong>[VERIFIED: <code>app/staff/actions.ts</code>, <code>lib/staff/tokens.ts</code>, <code>0002_phase1_staff_hardening.sql</code>]</strong>.</li>
+  <li><strong>Accepting the invite:</strong> Opening <code>/invite/[token]</code> sends <code>Referrer-Policy: no-referrer</code>, <code>Cache-Control: no-store</code>, and <code>X-Robots-Tag: noindex</code>. Clicking Accept runs <code>acceptInvitationAction</code> -&gt; RPC <code>accept_invitation</code>, which verifies confirmed email, exact email match, non-expiry, and unused status, inserts/updates <code>staff_memberships</code> (without restoring a deactivated owner), sets tenant cookies, and redirects to <code>/dashboard</code> <strong>[VERIFIED: <code>app/invite/[token]/actions.ts</code>, <code>0001_phase1_foundation.sql</code>, <code>proxy.ts</code>]</strong>.</li>
+</ol>
+
+<h2>5.3 Creating a Reservation and Double-Booking Prevention</h2>
+<ol>
+  <li><strong>Guest lookup &amp; inline create:</strong> On <code>/reservations/new</code>, <code>findGuestsByMobileAction</code> normalizes 10-digit Indian numbers to <code>+91...</code> (<code>normalizeIndianMobile</code>) and escapes <code>%</code>/<code>_</code> wildcards safely without string interpolation. If multiple guests share a number, all matches appear. <code>createGuestInlineAction</code> creates a new guest (with empty optional fields stored as <code>NULL</code>) and optionally inserts <code>guest_identities</code> (ID type + last 4 only) <strong>[VERIFIED: <code>app/reservations/actions.ts</code>, <code>lib/reservations/search.ts</code>]</strong>.</li>
+  <li><strong>Availability &amp; pricing:</strong> Changing arrival time or days triggers <code>fetchAvailableRoomsAction</code> -&gt; RPC <code>list_available_rooms</code>. Rate previews use <code>computeRoomChargePaise</code> in <code>lib/reservations/pricing.ts</code> (integer paise, labeled <em>before tax</em>) <strong>[VERIFIED: <code>lib/reservations/pricing.ts</code>]</strong>.</li>
+  <li><strong>Concurrency &amp; idempotency:</strong> The form creates one <code>idempotencyKey</code> UUID per mount. Submitting calls <code>createReservationAction</code> -&gt; RPC <code>create_reservation</code>. Postgres computes a SHA-256 hash of the payload:
+    <ul>
+      <li><strong>Double-tap replay:</strong> Same key + same payload hash returns the existing reservation (<code>out_was_replay = true</code>). Same key + changed payload raises <code>23505</code>, mapped in <code>lib/reservations/errors.ts</code> to check the list first <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/unit/reservations-actions.test.ts</code>]</strong>.</li>
+      <li><strong>Two Receptionists racing:</strong> Both call <code>create_reservation</code> for Room 101 at overlapping times. One commits an active <code>stay</code> row into <code>room_allocations</code>; the second hits exclusion constraint <code>excl_room_allocations_active</code> (<code>23P01</code>), mapped to <em>&ldquo;That room was just booked by someone else. Pick another.&rdquo;</em> and refreshes available rooms <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/rls/phase2b1_reservations.rls.test.ts</code>]</strong>.</li>
+    </ul>
+  </li>
+</ol>
+
+<h2>5.4 Check-In With Overrides &amp; Walk-In Two-Step</h2>
+<ul>
+  <li><strong>Standard check-in:</strong> From <code>/reservations/[id]#check-in</code>, <code>CheckInPanel</code> pre-fills Guest A as the primary adult in Room 1, requires at least 1 named adult per room, allows swapping to a free and physically <code>available</code> room of the <strong>same room type</strong>, and submits <code>checkInReservationAction</code> -&gt; RPC <code>check_in_reservation</code>. Postgres sets <code>checked_in_at := now()</code>, computes <code>due_out_at := now() + days * 24h</code>, upserts <code>guest_identities</code>, replaces old planned allocations with <code>[checked_in_at, due_out_at + turnaround)</code>, inserts <code>stay_guests</code>, and writes <code>reservation_history</code> <strong>[VERIFIED: <code>components/reservations/check-in-panel.tsx</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</li>
+  <li><strong>Manager overrides &amp; collisions:</strong> Only <code>owner</code>, <code>org_admin</code>, and <code>property_manager</code> may enable <code>allowDirtyOverride</code>, <code>allowMissingIdOverride</code>, <code>allowEarlyCheckinOverride</code> (&gt;12h before arrival), or <code>keepPlannedDueOut</code> (when extending from <code>now()</code> collides with the next booking, whose code is shown in the <code>23P01</code> error), always requiring <code>overrideReason</code>. Non-managers are blocked in both <code>checkInReservationAction</code> and SQL <strong>[VERIFIED: <code>app/reservations/actions.ts</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/unit/reservations-actions.test.ts</code>]</strong>.</li>
+  <li><strong>Walk-in combo:</strong> Selecting <em>Walk-in -&gt; Reserve and check in now</em> submits <code>createWalkInAndCheckInAction</code> using two distinct idempotency keys (Step 1: <code>create_reservation</code>, Step 2: <code>check_in_reservation</code>). If Step 2 fails (e.g., dirty room or missing ID), it returns <code>partialSuccess: true</code> with a direct link to <code>/reservations/[id]#check-in</code> so the saved booking is never lost <strong>[VERIFIED: <code>app/reservations/actions.ts</code>, <code>components/reservations/new-reservation-form.tsx</code>]</strong>.</li>
+</ul>
+
+<h2>5.5 Check-Out and the Dirty Handoff</h2>
+<p>Submitting the check-out dialog calls <code>checkOutReservationAction</code> -&gt; RPC <code>check_out_reservation</code>. Inside one transaction, Postgres records <code>checked_out_at := now()</code> and <code>overstay_minutes</code> (<code>0</code> if checked out on time; billing is Phase 3), keeps or releases remaining allocation time depending on <code>hotel_settings.release_room_on_early_checkout</code>, sets internal flag <code>hms.allow_checkout_dirty = 'on'</code>, updates assigned rooms to <code>status = 'dirty'</code> from any cleaning state (which logs to <code>room_status_logs</code>), freezes <code>stay_guests</code>, and writes <code>reservation_history</code> <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code>]</strong>.</p>
+
+<h2>5.6 Cancel and No-Show</h2>
+<p>For <code>reserved</code> bookings only, <code>cancelReservationAction</code> requires a reason and runs <code>cancel_reservation</code>, while <code>markNoShowAction</code> runs <code>mark_reservation_no_show</code> (only permitted once <code>now() &gt;= arrival_at</code>). Both mark <code>room_allocations.status = 'cancelled'</code> to free the room while preserving the reservation row permanently and recording history <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>components/reservations/reservation-detail.tsx</code>]</strong>.</p>
+
+<h2>5.7 Physical Room Cleaning Cycle</h2>
+<pre>
+  +-------+   HK    +----------+   HK    +---------+
+  | dirty | ------&gt; | cleaning | ------&gt; | cleaned |
+  +-------+         +----------+         +---------+
+      ^                                       |
+      | FD / Mgr                              | FD / Mgr
+  +-----------+    FD / Mgr     +-----------+ |
+  | available | &lt;-------------- | inspected |&lt;+
+  +-----------+                 +-----------+
+  (HK = housekeeping; FD = front_desk; Mgr = owner/org_admin/property_manager)
+</pre>
+<p>Staff click transition buttons on <code>/rooms</code>, invoking <code>transitionRoomStatusAction</code> -&gt; RPC <code>transition_room_status</code> with <code>_expected_status</code>. If two staff tap concurrently, only the first matches <code>_expected_status</code>; the second receives <em>&ldquo;Someone already changed this room, please reload&rdquo;</em> <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>lib/rooms/permissions.ts</code>, <code>lib/rooms/errors.ts</code>]</strong>.</p>
+
+<h2>5.8 Guest ID Privacy &amp; Audit Logging</h2>
+<ul>
+  <li><strong>No full ID numbers or photos:</strong> Only <code>id_type</code> and 4-character <code>id_last4</code> are stored in <code>guest_identities</code> and <code>stay_guests</code> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</li>
+  <li><strong>Role blindness:</strong> <code>accounting</code> and <code>housekeeping</code> receive zero rows in RLS on <code>guest_identities</code> and <code>stay_guests</code>, and <code>app/reservations/[id]/page.tsx</code> skips querying those tables when <code>accounting</code> views a booking <strong>[VERIFIED: <code>app/reservations/[id]/page.tsx</code>, <code>tests/rls/phase2b1_reservations.rls.test.ts</code>, <code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code>]</strong>.</li>
+  <li><strong>Trigger-safe auditing:</strong> Dedicated triggers <code>audit_guest_identity_changes</code> and <code>audit_stay_guest_changes</code> log only boolean change flags and <code>id_type</code>, never copying <code>id_last4</code> into <code>audit_logs</code>. UI viewing in <code>/audit-logs</code> passes metadata through <code>redactAuditMetadata</code> and validates keyset cursors strictly with <code>parseAuditCursor</code> (keeping microsecond strings instead of JS <code>Date</code> round-trips) <strong>[VERIFIED: <code>0005</code>, <code>0006</code>, <code>lib/audit/query.ts</code>, <code>tests/unit/audit-query.test.ts</code>]</strong>.</li>
+</ul>
+
+<h2>5.9 Rolling 24-Hour Stay Model &amp; Overdue-Room Rule</h2>
+<p>Planned departure is computed strictly as <code>arrival_at + (days * interval '24 hours')</code> regardless of daylight-saving timezones (verified in <code>computeRolling24hWindow</code> in <code>lib/reservations/pricing.ts</code> and trigger <code>guard_reservations_insert</code> in <code>0005</code>). Any active <code>checked_in</code> stay that has passed <code>due_out_at</code> (<code>due_out_at &lt; now()</code>) and has not checked out automatically marks the room <code>overdue</code> in <code>list_room_occupancy</code> and blocks <code>list_available_rooms</code>, <code>create_reservation</code> (within the next 12 hours), and <code>check_in_reservation</code> on that room until check-out completes <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code>]</strong>.</p>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does <code>NewReservationForm</code> generate its <code>idempotencyKey</code> once on mount instead of on every button click?</li>
+          <li>What happens when two receptionists click Confirm Reservation on the same room for overlapping times?</li>
+          <li>If Step 1 succeeds and Step 2 fails in <code>createWalkInAndCheckInAction</code>, how does the UI prevent a duplicate booking?</li>
+          <li>Why does an overdue <code>checked_in</code> stay block new walk-ins on that room even if its original <code>room_allocations</code> window already ended?</li>
+          <li>Why does <code>/audit-logs</code> keep <code>created_at</code> as an exact database string instead of converting it through JavaScript <code>Date</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>6. Technical Concepts Through This Repo</h1>
+<p>Every software term below is explained in plain words using one exact file from this codebase <strong>[VERIFIED: referenced source and migration files]</strong>.</p>
+
+<h2>6.1 Web &amp; Application Concepts (1–13)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Concept</th>
+      <th>Definition &amp; Why It Exists</th>
+      <th>Repo Location &amp; Concrete Example</th>
+      <th>What Breaks If Done Wrong</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Route</strong></td>
+      <td>A URL path mapped to a server file so visiting that web address runs specific code.</td>
+      <td><code>app/rooms/page.tsx</code> renders <code>/rooms</code>; <code>app/auth/callback/route.ts</code> handles HTTP <code>GET /auth/callback</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Missing dynamic check or allowlist lets invalid IDs crash pages or redirect to untrusted sites.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Component</strong></td>
+      <td>A reusable UI block in React (Server Components fetch DB rows; Client Components handle button clicks).</td>
+      <td><code>components/reservations/check-in-panel.tsx</code> renders the check-in form inside <code>app/reservations/[id]/page.tsx</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Fetching secret data inside a Client Component leaks credentials or queries to the browser.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Server Action</strong></td>
+      <td>A server-only async function (marked <code>"use server"</code>) called directly when a form submits.</td>
+      <td><code>createReservationAction</code> in <code>app/reservations/actions.ts</code> validates input and calls Postgres <strong>[VERIFIED]</strong>.</td>
+      <td>Skipping <code>auth.getUser()</code> inside the action lets unauthenticated <code>POST</code> callers run writes.</td>
+    </tr>
+    <tr>
+      <td><strong>4. RPC (Remote Procedure Call)</strong></td>
+      <td>Calling a named PostgreSQL function across the network so complex multi-step logic runs inside the database.</td>
+      <td><code>supabase.rpc("check_out_reservation", ...)</code> updates status, allocations, and room status together (<code>0006</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Running multiple separate client inserts leaves half-finished stays if the network drops mid-way.</td>
+    </tr>
+    <tr>
+      <td><strong>5. HTTP Request &amp; Response</strong></td>
+      <td>The message pair between browser (method, URL, cookies, form body) and server (status, headers, HTML/JSON).</td>
+      <td><code>app/auth/callback/route.ts</code> reads query params from <code>NextRequest</code> and returns a <code>NextResponse.redirect</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Omitting <code>Referrer-Policy: no-referrer</code> on <code>/invite/[token]</code> leaks the invite token to third-party links.</td>
+    </tr>
+    <tr>
+      <td><strong>6. JSON</strong></td>
+      <td>Text format (<code>{"key": "value"}</code>) used to pass structured arrays/objects over HTTP and store metadata.</td>
+      <td><code>checkInReservationAction</code> parses <code>roomAssignmentsJson</code> and sends <code>_room_assignments</code> jsonb to <code>0006</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Unchecked <code>JSON.parse</code> throws unhandled runtime errors on malformed payloads instead of clean field errors.</td>
+    </tr>
+    <tr>
+      <td><strong>7. Zod Validation</strong></td>
+      <td>A TypeScript schema library that checks types, lengths, formats, and bounds at runtime before saving.</td>
+      <td><code>lib/validation/reservations.ts</code> trims strings, checks 4-char IDs, and pairs <code>idType</code> with <code>idLast4</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Relying on HTML <code>maxLength</code> alone fails because attackers can send raw requests bypassing the browser.</td>
+    </tr>
+    <tr>
+      <td><strong>8. Cookie &amp; Session</strong></td>
+      <td>Small browser-stored tokens sent automatically on requests to remember login and selected tenant.</td>
+      <td><code>lib/auth/cookies.ts</code> sets <code>httpOnly</code> <code>hms_active_org_id</code> and <code>hms_active_property_id</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Trusting a cookie without re-checking <code>staff_memberships</code> lets a deactivated user keep access.</td>
+    </tr>
+    <tr>
+      <td><strong>9. <code>proxy.ts</code></strong></td>
+      <td>Next.js 16 edge gatekeeper running before routes render to refresh auth sessions and guard GET pages.</td>
+      <td><code>proxy.ts</code> redirects unauthenticated <code>GET /settings</code> to <code>/auth/sign-in</code> and allows <code>POST</code> through <strong>[VERIFIED]</strong>.</td>
+      <td>Redirecting Server Action <code>POST</code> requests causes <em>&ldquo;unexpected response from server&rdquo;</em> errors on stale tabs.</td>
+    </tr>
+    <tr>
+      <td><strong>10. Environment Variable</strong></td>
+      <td>Deployment-specific configuration kept outside source code (URLs, keys) in <code>.env*</code> files.</td>
+      <td><code>lib/supabase/env.ts</code> reads <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Prefixing <code>SUPABASE_SERVICE_ROLE_KEY</code> with <code>NEXT_PUBLIC_</code> exposes admin DB access to every visitor.</td>
+    </tr>
+    <tr>
+      <td><strong>11. Migration</strong></td>
+      <td>A numbered, immutable SQL script that upgrades database structure safely in order.</td>
+      <td><code>supabase/migrations/0001</code> through <code>0006</code> build Phase 1 through Slice 2c-1 step by step <strong>[VERIFIED]</strong>.</td>
+      <td>Editing an already-applied migration causes <code>hms-dev</code> and <code>hms-test</code> schemas to drift apart.</td>
+    </tr>
+    <tr>
+      <td><strong>12. Row-Level Security (RLS)</strong></td>
+      <td>Database rules attached to tables that automatically filter which rows a user can read or write.</td>
+      <td><code>audit_select</code> in <code>0001</code> lets <code>property_manager</code> read only logs matching their property <strong>[VERIFIED]</strong>.</td>
+      <td>Enforcing permissions only in React pages lets any signed-in user query Sample Hotel rows via REST API.</td>
+    </tr>
+    <tr>
+      <td><strong>13. Foreign Key (FK)</strong></td>
+      <td>A database rule linking a child column to a parent row so orphan or cross-tenant links cannot exist.</td>
+      <td><code>fk_reservations_guest</code> references <code>guests(org_id, property_id, id)</code> with <code>ON DELETE RESTRICT</code> (<code>0005</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Single-column FKs allow linking Org A reservation to Org B room; <code>CASCADE</code> deletes audit history.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>6.2 Database, Concurrency &amp; Engineering Concepts (14–25)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Concept</th>
+      <th>Definition &amp; Why It Exists</th>
+      <th>Repo Location &amp; Concrete Example</th>
+      <th>What Breaks If Done Wrong</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>14. Transaction</strong></td>
+      <td>An all-or-nothing database block: either every step succeeds, or everything rolls back cleanly.</td>
+      <td><code>create_org_with_owner</code> (<code>0001</code>) inserts org, property, owner membership, and settings together <strong>[VERIFIED]</strong>.</td>
+      <td>Partial failure creates an org with zero owner, locking everyone out permanently.</td>
+    </tr>
+    <tr>
+      <td><strong>15. Idempotency</strong></td>
+      <td>Sending the same operation twice produces the exact same result without creating duplicate records.</td>
+      <td><code>create_reservation</code> stores <code>idempotency_key</code> + SHA-256 <code>idempotency_hash</code> in <code>reservations</code> (<code>0005</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Slow hotel Wi-Fi causes double-taps that book or charge Guest A twice.</td>
+    </tr>
+    <tr>
+      <td><strong>16. Mutation Check</strong></td>
+      <td>Temporarily breaking one security rule on <code>hms-test</code> to prove the test suite catches the bug, then restoring it.</td>
+      <td><code>scripts/mutation-checks-2c1.mjs</code> drops <code>guard_rooms_update</code> check and verifies test fails <strong>[VERIFIED]</strong>.</td>
+      <td>Tautological tests look green forever even when the underlying DB guard is deleted or broken.</td>
+    </tr>
+    <tr>
+      <td><strong>17. Column-Level Grant</strong></td>
+      <td>Allowing a role to <code>INSERT</code> or <code>UPDATE</code> only specific safe columns instead of the entire table row.</td>
+      <td><code>0002</code> grants <code>UPDATE (role, is_active)</code> only on <code>staff_memberships</code> to <code>authenticated</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Table-wide UPDATE lets an attacker change <code>user_id</code> or <code>org_id</code> if a trigger is absent.</td>
+    </tr>
+    <tr>
+      <td><strong>18. Trigger</strong></td>
+      <td>Automatic database code firing <code>BEFORE</code> or <code>AFTER</code> an insert/update/delete, regardless of which client wrote.</td>
+      <td><code>trg_guard_last_active_owner</code> (<code>0001</code>) locks owner rows so the last owner cannot deactivate <strong>[VERIFIED]</strong>.</td>
+      <td>Checking business invariants only in Next.js fails when concurrent requests or RPCs race.</td>
+    </tr>
+    <tr>
+      <td><strong>19. Concurrency</strong></td>
+      <td>Two users acting at the exact same millisecond, tested via simultaneous <code>Promise.all</code> calls.</td>
+      <td>Two receptionists booking Room 101 simultaneously hit <code>excl_room_allocations_active</code>; one wins, one gets <code>23P01</code> <strong>[VERIFIED: <code>phase2b1_reservations.rls.test.ts</code>]</strong>.</td>
+      <td>Check-then-insert code in JavaScript allows double-bookings under simultaneous clicks.</td>
+    </tr>
+    <tr>
+      <td><strong>20. CRUD</strong></td>
+      <td>Create, Read, Update, Delete—the four basic record operations (here Delete is replaced by soft <code>is_active</code>/<code>status</code>).</td>
+      <td><code>room_types</code> allows Create/Read/Update and <code>is_active = false</code> instead of SQL <code>DELETE</code> (<code>0004</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>Hard-deleting a room type breaks historical reservation snapshots and financial audit trails.</td>
+    </tr>
+    <tr>
+      <td><strong>21. <code>npm</code> &amp; <code>package.json</code></strong></td>
+      <td>Node package manager and manifest listing dependencies and standard scripts (<code>lint</code>, <code>typecheck</code>, <code>test</code>).</td>
+      <td><code>package.json</code> defines <code>"test:rls": "vitest run tests/rls --config vitest.rls.config.mts"</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Unlisted packages or unpinned versions break builds on another developer laptop.</td>
+    </tr>
+    <tr>
+      <td><strong>22. Build</strong></td>
+      <td>Compiling TypeScript and bundling Next.js pages into production output to verify zero compile/prerender errors.</td>
+      <td><code>npm run build</code> compiles all 22 App Router routes <strong>[REPORTED 2026-12-16]</strong>.</td>
+      <td>Shipping unbuilt code can hide Next.js 16 Cache Components prerender blockers until production.</td>
+    </tr>
+    <tr>
+      <td><strong>23. Git Commit</strong></td>
+      <td>A saved snapshot in version control tracking exact changes cleanly across phases.</td>
+      <td>Commit <code>ca7c902</code> captures Phase 2c-1; <code>7f7e06d</code> tags Phase 2b-1 <strong>[VERIFIED: <code>git log</code>]</strong>.</td>
+      <td>Working without commits makes rolling back broken experiments nearly impossible.</td>
+    </tr>
+    <tr>
+      <td><strong>24. Status Codes</strong></td>
+      <td>Standard HTTP codes (e.g., <code>307</code> redirect, <code>404</code> not found) and Postgres SQLSTATEs (<code>42501</code>, <code>23P01</code>, <code>23505</code>, <code>23514</code>, <code>23503</code>).</td>
+      <td><code>lib/reservations/errors.ts</code> maps Postgres <code>23P01</code> to plain hotel wording; invalid UUID gives <code>notFound()</code> (404) <strong>[VERIFIED]</strong>.</td>
+      <td>Showing raw <code>23503 foreign key</code> errors confuses hotel receptionists and leaks schema names.</td>
+    </tr>
+    <tr>
+      <td><strong>25. Index</strong></td>
+      <td>A database lookup structure (B-tree or GIST) making searches fast and enforcing uniqueness or non-overlap.</td>
+      <td><code>idx_guests_prop_mobile</code> speeds guest phone lookup; <code>excl_room_allocations_active</code> uses GIST to prevent overlaps <strong>[VERIFIED]</strong>.</td>
+      <td>Missing indexes slow searches as bookings grow; missing unique indexes allow duplicate room numbers.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why can two separate Next.js <code>insert</code> calls not replace a database transaction?</li>
+          <li>What is the difference between a Postgres <code>42501</code> error and a <code>23P01</code> error in this repo?</li>
+          <li>Why does <code>0004</code> use soft deactivation (<code>is_active = false</code>) instead of <code>DELETE</code> on rooms?</li>
+          <li>What does a mutation check prove that passing unit tests alone cannot prove?</li>
+          <li>Why is <code>excl_room_allocations_active</code> built using a GIST index instead of a normal unique index?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>7. Tests and Quality</h1>
+
+<h2>7.1 Unit Test Suites (21 Files, 111 Tests)</h2>
+<p>Unit tests run in Vitest with mocked Supabase clients to verify form validation, role permission matrices, currency/date math, error mapping, and unauthenticated refusal <strong>[VERIFIED: <code>tests/unit/*.test.ts</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>File (<code>tests/unit/</code>)</th>
+      <th>Count</th>
+      <th>What It Proves</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>actions-unauth.test.ts</code></td>
+      <td>9</td>
+      <td>Onboarding, dashboard, auth, staff, invite, and settings Server Actions + callback refuse anonymous callers before touching DB/cookies <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>audit-query.test.ts</code></td>
+      <td>4</td>
+      <td>Microsecond-safe audit cursor parsing, tampered cursor rejection, keyset pagination, and metadata secret redaction <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>auth-errors.test.ts</code></td>
+      <td>2</td>
+      <td>Expired OTP / callback error classification and rate-limit error messages <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>invite-headers.test.ts</code></td>
+      <td>2</td>
+      <td><code>proxy.ts</code> invite security headers (<code>no-referrer</code>, <code>no-store</code>, <code>noindex</code>) and <code>/staff</code> unauthenticated redirect <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>membership.test.ts</code></td>
+      <td>6</td>
+      <td><code>resolveActiveMembership</code> resolves active org/property from <code>staff_memberships</code> and rejects deactivated/foreign cookies <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>mutation-guard.test.ts</code></td>
+      <td>5</td>
+      <td>Mutation script guard rejects missing <code>.env.test.local</code> or host mismatch with <code>hms-dev</code> <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-2c1.test.ts</code></td>
+      <td>4</td>
+      <td><code>/reservations/register</code> allowlist, 2c-1 role permissions, DB error mapping, and stay-guest clear/checkout schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-actions.test.ts</code></td>
+      <td>10</td>
+      <td>Unauthenticated/unauthorized refusal across all 11 reservation actions, mobile normalization, <code>23P01</code>/<code>23505</code> mapping, manager override guard, walk-in partial success, stay-guest clear/preserve, checkout overstay <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-pricing.test.ts</code></td>
+      <td>6</td>
+      <td>Integer-paise room charge math, extra adults/children, rolling 24h window math, and 2b-1 permissions <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-utils.test.ts</code></td>
+      <td>7</td>
+      <td>Search wildcard escaping, Indian mobile normalization, timezone boundaries, availability grid cell builder <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>reservations-validation.test.ts</code></td>
+      <td>7</td>
+      <td>Guest, guest identity (last 4 only), reservation, stay policy, and cancel/no-show Zod schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-actions.test.ts</code></td>
+      <td>5</td>
+      <td>Unauthenticated refusal across all 11 room actions, timezone block conversion, and status transition RPC forwarding <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-format.test.ts</code></td>
+      <td>4</td>
+      <td>Rupees-to-paise parsing/formatting, timezone local conversion, and room DB error mapping <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-permissions.test.ts</code></td>
+      <td>2</td>
+      <td>Role transition limits across cleaning cycle and <code>/rooms/types</code> restriction for housekeeping <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>rooms-validation.test.ts</code></td>
+      <td>5</td>
+      <td>Room type, single/bulk room, amenities count/length, and block window Zod schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>settings-actions.test.ts</code></td>
+      <td>4</td>
+      <td>Unauthenticated refusal, column-scoped updates, missing settings row insert, and optimistic concurrency conflict <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>settings-validation.test.ts</code></td>
+      <td>3</td>
+      <td>GSTIN pattern, uppercase prefixes, date formats, and <code>releaseRoomOnEarlyCheckout</code> schema <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>staff-actions.test.ts</code></td>
+      <td>8</td>
+      <td>Invite creation role guards, expired duplicate cleanup, self-edit/demote guards, and callback next forwarding <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>staff-permissions.test.ts</code></td>
+      <td>8</td>
+      <td><code>sanitizeNextPath</code> edge cases, invite token hashing, full staff role matrix, and timezone formatting <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>staff-validation.test.ts</code></td>
+      <td>2</td>
+      <td>Staff invitation and role/status update Zod schemas <strong>[VERIFIED]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>validation.test.ts</code></td>
+      <td>8</td>
+      <td>Auth forms and fixed IANA timezone list (contains <code>Asia/Kolkata</code>, zero duplicates) <strong>[VERIFIED]</strong>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7.2 Database RLS Suites (4 Files, 76 Tests) &amp; Mutation Scripts</h2>
+<table>
+  <thead>
+    <tr>
+      <th>File</th>
+      <th>Count</th>
+      <th>What It Proves Against Live PostgreSQL (<code>hms-test</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>tests/rls/foundation.rls.test.ts</code></td>
+      <td>38</td>
+      <td>Anon blocks, Org A vs. Org B and Property A1 vs. A2 isolation, 6-role matrix, owner protection, last-owner concurrency race, unconfirmed-email DB checks, audit immutability, <code>0002</code>/<code>0003</code> hardening, last-active-property guard <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>tests/rls/phase2a_inventory.rls.test.ts</code></td>
+      <td>12</td>
+      <td>Inventory column grants, active room-type/room guards, retired room numbers, concurrent status transitions, amenities CHECKs, atomic bulk create, GIST overlap concurrency, audit triggers <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>tests/rls/phase2b1_reservations.rls.test.ts</code></td>
+      <td>14</td>
+      <td>Accounting/housekeeping isolation, composite FK mismatch, rolling-24h DST departure trigger, arrival bounds, no-show timing, <code>list_available_rooms</code> agreement, concurrent booking race (<code>23P01</code>), idempotency, identity audit redaction <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code></td>
+      <td>12</td>
+      <td><code>stay_guests</code> &amp; session flag isolation, <code>list_room_occupancy</code> zero-PII check, early window/ID/readiness overrides, returning guest upsert, overdue stay blocking, same-day turnover, guest freeze after checkout, checkout dirty handoff, and all 4 <code>Promise.all</code> concurrency races <strong>[VERIFIED file, [REPORTED 2026-12-16] run]</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>scripts/mutation-checks.mjs</code> &amp; <code>mutation-checks-2c1.mjs</code></td>
+      <td>10 checks in 2c-1; multi in 2b-1</td>
+      <td>Temporarily break specific triggers/clauses on <code>hms-test</code>, assert the matching RLS test fails, restore SQL, and re-verify <strong>[VERIFIED scripts, [REPORTED 2026-12-16] run; checks 6–10 in <code>2c1</code> not re-run after adding <code>/\b1 failed\b/</code> guard]</strong>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7.3 Command Results</h2>
+<pre>
+[VERIFIED 2026-12-17] npm --prefix /home/kj/projects/hotel-hms run typecheck
+&gt; tsc --noEmit
+-&gt; Exited with code 0 (Duration: 1m10s)
+
+[VERIFIED 2026-12-17] npm --prefix /home/kj/projects/hotel-hms run lint
+&gt; eslint
+-&gt; Exited with code 0 (0 errors, 0 warnings, Duration: 1m11s)
+
+[VERIFIED 2026-12-17] npm --prefix /home/kj/projects/hotel-hms test
+&gt; vitest run tests/unit
+-&gt; Exited with code 0: Test Files 21 passed (21), Tests 111 passed (111), Duration 26.03s
+
+[REPORTED 2026-12-16] npm --prefix /home/kj/projects/hotel-hms run test:rls
+&gt; vitest run tests/rls --config vitest.rls.config.mts
+-&gt; Exited with code 0: Test Files 4 passed (4), Tests 76 passed (76), Duration 313.21s
+
+[REPORTED 2026-12-16] npm --prefix /home/kj/projects/hotel-hms run build
+&gt; next build (run with network access for Google Fonts)
+-&gt; Exited with code 0: Compiled in 2.8s, TypeScript 22.8s, 22 static/dynamic pages
+</pre>
+
+<h2>7.4 What Has No Tests Yet</h2>
+<ul>
+  <li><strong>Browser end-to-end tests:</strong> No Playwright test files or <code>@playwright/test</code> package exist in <code>package.json</code> <strong>[VERIFIED]</strong>.</li>
+  <li><strong>Production deployment &amp; DNS/HTTPS:</strong> Hosting, environment secrets rotation, and custom domain setup have not been configured or tested <strong>[NOT VERIFIED]</strong>.</li>
+  <li><strong>Live email delivery:</strong> Confirmation, reset, and rate-limit emails rely on Supabase Auth SMTP; no automated email-delivery tests exist <strong>[NOT VERIFIED]</strong>.</li>
+  <li><strong>Database backups &amp; disaster restore:</strong> Scheduled backups and restore drills have not been tested <strong>[NOT VERIFIED]</strong>.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>How many unit tests and how many RLS tests currently exist in the repository?</li>
+          <li>Why are RLS test files configured to run sequentially in <code>vitest.rls.config.mts</code>?</li>
+          <li>Which two checks were quoted as <code>[REPORTED]</code> rather than re-run during this read-only documentation audit?</li>
+          <li>Which file proves that <code>scripts/mutation-checks.mjs</code> cannot accidentally mutate <code>hms-dev</code>?</li>
+          <li>Name four production areas that currently have zero automated tests.</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>8. Completion Report</h1>
+
+<h2>8.1 Module Status Table</h2>
+<p>Status definitions used below: <strong>Complete</strong> = built and verified across code and DB tests; <strong>Not verified</strong> = built and unit/DB-tested, but browser flow not yet verified on <code>hms-dev</code>; <strong>Partially complete</strong> = core exists while planned extensions remain; <strong>Not started</strong> = future migration/module <strong>[VERIFIED: repo structure &amp; tests]</strong>.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Module</th>
+      <th>Status</th>
+      <th>Evidence</th>
+      <th>Remaining</th>
+      <th>Priority</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Auth, Onboarding &amp; Tenant Switching</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/auth/*</code>, <code>app/onboarding/*</code>, <code>0001</code>, <code>actions-unauth.test.ts</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Fix dropped <code>next</code> redirect paths on sign-in/sign-up; pin <code>NEXT_PUBLIC_APP_URL</code> <strong>[VERIFIED]</strong>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Staff &amp; Invitations</td>
+      <td><strong>Complete</strong></td>
+      <td><code>app/staff/*</code>, <code>app/invite/[token]/*</code>, <code>0001</code>–<code>0002</code>, <code>foundation.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Tighten table-wide <code>INSERT</code> on <code>staff_invitations</code> (<code>hardening-backlog.md</code>).</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Settings &amp; Property Governance</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/settings/*</code>, <code>0003</code>, <code>0005</code>, <code>0006</code>, <code>settings-actions.test.ts</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Browser-check new <code>release_room_on_early_checkout</code> toggle on <code>hms-dev</code>; narrow <code>hotel_settings</code>/<code>properties</code> <code>INSERT</code> grants <strong>[NOT VERIFIED]</strong>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Audit Log Viewer</td>
+      <td><strong>Complete</strong></td>
+      <td><code>app/audit-logs/page.tsx</code>, <code>lib/audit/query.ts</code>, <code>audit-query.test.ts</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Evaluate PII retention for guest names/mobiles in <code>audit_logs</code>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Rooms, Types &amp; Blocks (2a)</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/rooms/*</code>, <code>0004</code>, <code>phase2a_inventory.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Browser-verify new occupancy badges from 2c-1 on <code>hms-dev</code> <strong>[NOT VERIFIED]</strong>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Guests &amp; Reservations (2b-1)</td>
+      <td><strong>Partially complete</strong></td>
+      <td><code>app/reservations/*</code>, <code>0005</code>, <code>phase2b1_reservations.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Slice 2b-2 rate overrides &amp; date edits (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Check-In, Check-Out &amp; Register (2c-1)</td>
+      <td><strong>Not verified</strong></td>
+      <td><code>0006</code>, <code>check-in-panel.tsx</code>, <code>stay-guests-editor.tsx</code>, <code>register/page.tsx</code>, <code>phase2c1_checkin_checkout.rls.test.ts</code> <strong>[VERIFIED / REPORTED 2026-12-16]</strong>.</td>
+      <td>Apply <code>0006</code> on <code>hms-dev</code>, browser-test check-in/out/print register, re-run mutation checks 6–10 <strong>[NOT VERIFIED]</strong>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Extensions, Cross-Type Moves, Time Fixes (2c-2)</td>
+      <td><strong>Not started</strong></td>
+      <td>Deferred error in <code>0006</code> line 1768 (cross-type move); <code>fixed_checkout</code> blocked by trigger in <code>0005</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Full Slice 2c-2 design, migration, UI, and tests (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Billing, Payments, Advances, GST, Invoices (Phase 3)</td>
+      <td><strong>Not started</strong></td>
+      <td><code>hotel_settings</code> prefixes exist; <code>check_out_reservation</code> only records <code>overstay_minutes</code> with <em>&ldquo;billing comes in Phase 3&rdquo;</em> <strong>[VERIFIED]</strong>.</td>
+      <td>Payment ledger, configurable tax rules, invoice/receipt PDFs &amp; numbering (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>Critical</td>
+    </tr>
+    <tr>
+      <td>Playwright Browser E2E Suite</td>
+      <td><strong>Not started</strong></td>
+      <td>Listed in <code>AGENTS.md</code>; absent from <code>package.json</code> <strong>[VERIFIED]</strong>.</td>
+      <td>Install/configure Playwright and write smoke journeys (<strong>NOT IMPLEMENTED YET</strong>).</td>
+      <td>High</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8.2 Rough Completion Estimate (~57% — Estimate Only)</h2>
+<p>This number is a rough engineering estimate based on dividing the intended SaaS hotel scope from <code>AGENTS.md</code> and migrations <code>0001</code>–<code>0006</code> into weighted milestones (assuming Phase 3 covers billing/payments/invoices, and before any later reporting/POS phases):</p>
+<table>
+  <thead>
+    <tr>
+      <th>Milestone Group</th>
+      <th>Weight</th>
+      <th>Estimated Progress</th>
+      <th>Contribution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Phase 1 (Foundation, Staff, Settings, Audit)</td>
+      <td>25%</td>
+      <td>100%</td>
+      <td>25.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2a (Room Types, Rooms, Cleaning, Blocks)</td>
+      <td>10%</td>
+      <td>100%</td>
+      <td>10.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2b-1 (Guests, Reservations, Availability)</td>
+      <td>12%</td>
+      <td>100%</td>
+      <td>12.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2c-1 (Check-In/Out, Stay Guests, Register)</td>
+      <td>10%</td>
+      <td>100%</td>
+      <td>10.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 2b-2 &amp; 2c-2 (Overrides, Extensions, Moves, Time Fixes, Fixed Checkout)</td>
+      <td>8%</td>
+      <td>0%</td>
+      <td>0.0%</td>
+    </tr>
+    <tr>
+      <td>Phase 3 (Payments, Advances, GST, Invoices, Receipts)</td>
+      <td>25%</td>
+      <td>0%</td>
+      <td>0.0%</td>
+    </tr>
+    <tr>
+      <td>DB Grant Hardening + Playwright E2E + Prod Ops</td>
+      <td>10%</td>
+      <td>0%</td>
+      <td>0.0%</td>
+    </tr>
+    <tr>
+      <td><strong>Total Estimated Completion</strong></td>
+      <td><strong>100%</strong></td>
+      <td>—</td>
+      <td><strong>57.0% (Estimate)</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8.3 Pilot-Readiness Checklist (Before Any Real Hotel Trial)</h2>
+<p>Do <strong>not</strong> run Sample Hotel live operations on this codebase until every item below is completed and checked off <strong>[VERIFIED / NOT VERIFIED]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Readiness Item</th>
+      <th>Current Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td><strong>Deployed app:</strong> Host Next.js app over HTTPS with self-hosted/offline-safe fonts and verified env config.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td><strong>Production database project:</strong> Separate Supabase production project with migrations <code>0001</code>–<code>0006</code>+ applied cleanly and <code>Confirm email</code> turned ON.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td><strong>Backups:</strong> Automated daily Postgres backups + tested point-in-time restore drill.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td><strong>Email provider:</strong> Custom SMTP configured in Supabase Auth (avoiding default shared rate limits).</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td><strong>Rate limiting:</strong> Brute-force / abuse protection on sign-in, guest lookup, and RPC endpoints.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td><strong>Error monitoring:</strong> Server/client error tracking without logging raw tokens or PII.</td>
+      <td>Not started <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td><strong>Invoices &amp; payments:</strong> Phase 3 ledger, receipts, and configurable tax slabs built. <em>Confirm with the hotel and a CA or lawyer.</em></td>
+      <td>NOT IMPLEMENTED YET <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td><strong>Time corrections &amp; undo:</strong> Manager-audited check-in/out time fixes and undo flows (Slice 2c-2).</td>
+      <td>NOT IMPLEMENTED YET <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td><strong>Browser end-to-end tests:</strong> Automated Playwright tests across desktop &amp; budget Android viewport.</td>
+      <td>NOT IMPLEMENTED YET <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td><strong>Legal confirmation of register &amp; invoice fields:</strong> <em>Confirm with the hotel and a CA or lawyer</em> whether printed <code>/reservations/register</code> and invoice/GST fields meet local rules.</td>
+      <td>Manual external step <strong>[NOT VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>11</td>
+      <td><strong>Privacy plan for guest data:</strong> Decide retention/redaction rules for guest names/mobiles stored in <code>audit_logs</code> (Chapter 9).</td>
+      <td>Open gap <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>12</td>
+      <td><strong>Known bugs fixed:</strong> Resolve <code>next</code> redirect drop after sign-in, set <code>NEXT_PUBLIC_APP_URL</code>, and finish DB grant hardening.</td>
+      <td>Open bugs <strong>[VERIFIED]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why is Slice 2c-1 marked <em>Not verified</em> for the UI even though its RLS and unit tests pass?</li>
+          <li>How much weight does Phase 3 billing carry in the 57% estimate, and why?</li>
+          <li>Before a hotel can legally rely on the printed guest register or invoice numbers, what must happen?</li>
+          <li>Why must a custom SMTP email provider be configured before piloting with real staff?</li>
+          <li>What two Slice 2c-2 capabilities are missing if a receptionist accidentally checks in the wrong room or needs to switch room types?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>9. Known Bugs, Risks and Gaps</h1>
+
+<h2>9.1 Confirmed Code Bug: Sign-In Drops Most Requested Pages</h2>
+<p>When an unauthenticated user tries to open a protected page such as <code>/reservations/register</code>, <code>/rooms</code>, or <code>/settings</code>, <code>proxy.ts</code> redirects them to <code>/auth/sign-in?next=%2F...</code>. Furthermore, <code>sanitizeNextPath</code> in <code>lib/auth/next-path.ts</code> explicitly permits all safe app routes (<code>/staff</code>, <code>/settings</code>, <code>/audit-logs</code>, <code>/rooms</code>, <code>/rooms/types</code>, <code>/reservations</code>, <code>/reservations/new</code>, <code>/reservations/availability</code>, <code>/reservations/register</code>, and UUID detail paths) <strong>[VERIFIED: <code>proxy.ts</code>, <code>lib/auth/next-path.ts</code>]</strong>.</p>
+<p><strong>The bug:</strong> Inside <code>signInAction</code> (<code>app/auth/actions.ts</code> line 145) and <code>signUpAction</code> (line 81), the redirect line says <code>redirect(nextPath === "/staff" ? "/staff" : "/dashboard")</code>. Similarly, <code>proxy.ts</code> lines 77–78 only preserve <code>/invite/*</code> for already-signed-in visitors on auth pages. Any valid <code>nextPath</code> other than <code>/invite/*</code> or <code>/staff</code> is silently dropped back to <code>/dashboard</code> <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>proxy.ts</code>]</strong>.</p>
+
+<h2>9.2 Header-Trust Risk: <code>getRequestOrigin()</code> When <code>NEXT_PUBLIC_APP_URL</code> Is Unset</h2>
+<p>Inside <code>lib/auth/origin.ts</code> (lines 3–16), <code>getRequestOrigin()</code> builds callback links for <code>signUpAction</code> and <code>forgotPasswordAction</code>. When <code>process.env.NEXT_PUBLIC_APP_URL</code> is not set, it falls back to trusting request headers (<code>origin</code>, <code>x-forwarded-host</code>, or <code>host</code>) without comparing them against an allowlist <strong>[VERIFIED: <code>lib/auth/origin.ts</code>, <code>app/auth/actions.ts</code>]</strong>.</p>
+<p><strong>Risk:</strong> Behind a misconfigured reverse proxy, an attacker could supply spoofed <code>Origin</code> or <code>X-Forwarded-Host</code> headers to alter the generated confirmation/reset URL (though Supabase Auth rejects redirect targets absent from its own Redirect URL allowlist). Production deployments must set <code>NEXT_PUBLIC_APP_URL</code> explicitly and validate fallback hosts <strong>[VERIFIED: <code>lib/auth/origin.ts</code>]</strong>.</p>
+
+<h2>9.3 Security Hardening Gap: Broad Table-Wide <code>INSERT</code> Grants</h2>
+<p>As audited on <code>hms-test</code> and documented in <code>scripts/hardening-backlog.md</code>, three Phase 1 tables still have table-wide <code>INSERT</code> granted to <code>authenticated</code> <strong>[VERIFIED: <code>scripts/hardening-backlog.md</code>, <code>0001</code>–<code>0003</code>]</strong>:</p>
+<ul>
+  <li><code>public.hotel_settings</code> exposes <code>updated_by</code>, <code>updated_at</code>, and <code>extra_settings</code> on client <code>INSERT</code> (triggers overwrite <code>updated_by</code> on <code>UPDATE</code>, not <code>INSERT</code>).</li>
+  <li><code>public.properties</code> exposes <code>id</code>, <code>created_at</code>, <code>updated_at</code>, and <code>is_active</code> on client <code>INSERT</code>.</li>
+  <li><code>public.staff_invitations</code> exposes <code>id</code>, <code>created_at</code>, and <code>accepted_at</code> on client <code>INSERT</code> (mitigated today by <code>0002</code> RLS checking <code>accepted_at IS NULL</code> and <code>0003</code> trigger pinning <code>created_at</code>).</li>
+</ul>
+
+<h2>9.4 Privacy Risk: Guest Names and Mobiles Copied Into <code>audit_logs</code></h2>
+<p>Migration <code>0005_phase2b1_reservations.sql</code> deliberately replaced generic audit logging on <code>guest_identities</code> (and <code>0006</code> did the same on <code>stay_guests</code>) with privacy-safe triggers so <code>id_last4</code> never enters <code>audit_logs</code> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</p>
+<p>However, <code>trg_audit_guests</code> on <code>public.guests</code> (<code>0005</code> lines 661–663) still uses the shared <code>audit_table_changes()</code> function, which copies full <code>to_jsonb(OLD)</code> and <code>to_jsonb(NEW)</code> snapshots—including <code>full_name</code>, <code>mobile</code>, <code>email</code>, <code>city</code>, and <code>company_name</code>—into immutable <code>audit_logs.metadata</code> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0001_phase1_foundation.sql</code>]</strong>. Because <code>audit_logs</code> cannot be edited or deleted, removing or anonymizing stale guest contact details later would conflict with the append-only trigger unless a privacy-safe audit trigger or archival strategy is adopted. Before live rollout, agree on guest data retention and confirm privacy obligations with the hotel and a CA or lawyer.</p>
+
+<h2>9.5 Operations Gap: Test Data Piling Up in <code>hms-test</code></h2>
+<p>Each run of the four RLS suites creates fresh timestamped organizations, properties, auth users, rooms, guests, and bookings. Because tables use <code>ON DELETE RESTRICT</code> and <code>foundation.rls.test.ts</code> only deletes <code>createdInviteIds</code> in <code>afterAll</code> (while <code>phase2b1</code> cancels/releases test locks without deleting parent rows), test data accumulates on <code>hms-test</code> over time <strong>[VERIFIED: <code>tests/rls/foundation.rls.test.ts</code>, <code>tests/rls/phase2b1_reservations.rls.test.ts</code>]</strong>. Over dozens of runs, stale rows consume free-tier database storage and require periodic cleanup or project reset.</p>
+
+<h2>9.6 Build Risk: External Google Fonts Network Dependency</h2>
+<p><code>app/layout.tsx</code> imports <code>Geist</code> and <code>Geist_Mono</code> via <code>next/font/google</code> <strong>[VERIFIED: <code>app/layout.tsx</code>]</strong>. During offline or network-sandboxed environments, <code>next build</code> fails trying to download fonts from <code>fonts.googleapis.com</code> <strong>[REPORTED 2026-12-16]</strong>. Self-hosting font files (via <code>next/font/local</code>) or keeping build environments online avoids CI/build failures.</p>
+
+<h2>9.7 Summary Risk Matrix</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Issue</th>
+      <th>Severity</th>
+      <th>Where Observed</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>next</code> redirect parameter dropped on sign-in/sign-up</td>
+      <td>Medium (UX bug)</td>
+      <td><code>app/auth/actions.ts</code>, <code>proxy.ts</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td><code>getRequestOrigin()</code> header fallback without host allowlist</td>
+      <td>Medium (Security)</td>
+      <td><code>lib/auth/origin.ts</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Table-wide <code>INSERT</code> on 3 Phase 1 tables</td>
+      <td>Medium (Defense-in-depth)</td>
+      <td><code>scripts/hardening-backlog.md</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Guest contact PII copied into immutable <code>audit_logs</code></td>
+      <td>Medium (Privacy/Retention)</td>
+      <td><code>0005_phase2b1_reservations.sql</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>No Playwright E2E tests &amp; 2c-1 unverified on <code>hms-dev</code></td>
+      <td>High (Release risk)</td>
+      <td><code>package.json</code>, Ch. 8 <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Test records accumulating in <code>hms-test</code></td>
+      <td>Low (Ops hygiene)</td>
+      <td><code>tests/rls/*.rls.test.ts</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Google Fonts network fetch required at build time</td>
+      <td>Low (Build portability)</td>
+      <td><code>app/layout.tsx</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does signing in from <code>/auth/sign-in?next=%2Frooms</code> currently land on <code>/dashboard</code> instead of <code>/rooms</code>?</li>
+          <li>Which environment variable makes <code>getRequestOrigin()</code> ignore untrusted HTTP host headers?</li>
+          <li>Which three tables still allow table-wide <code>INSERT</code> for <code>authenticated</code> users?</li>
+          <li>Why is storing <code>guests.mobile</code> in <code>audit_logs</code> harder to clean up than storing it only in <code>guests</code>?</li>
+          <li>Why did offline <code>next build</code> fail on <code>app/layout.tsx</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>10. Glossary (40 Terms)</h1>
+<p>Plain-language definitions of 40 technical and hotel terms, each tied to one real file or mechanism in this repository <strong>[VERIFIED: referenced codebase paths]</strong>.</p>
+
+<h2>10.1 Software &amp; Database Terms (1–20)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Term</th>
+      <th>Plain-Language Meaning &amp; Project Example</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td><strong>Anon Key</strong></td><td>Public Supabase API key safe for browsers (only accesses what RLS allows). Used in <code>lib/supabase/env.ts</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>2</td><td><strong>App Router</strong></td><td>Next.js routing folder where each subfolder's <code>page.tsx</code> becomes a web page, such as <code>app/staff/page.tsx</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>3</td><td><strong>Audit Log</strong></td><td>Append-only record of who changed what and when. Stored in <code>audit_logs</code> (<code>0001</code>) and viewed at <code>/audit-logs</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>4</td><td><strong><code>CHECK</code> Constraint</strong></td><td>Database rule rejecting bad numbers/text even if app code forgets. Example: <code>chk_guests_mobile_format</code> in <code>0005</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>5</td><td><strong>Composite Foreign Key</strong></td><td>Multi-column link ensuring child rows match both <code>org_id</code> and <code>property_id</code> of parent rows (<code>0005</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>6</td><td><strong>Concurrency Race</strong></td><td>Two users hitting the server simultaneously; tested with <code>Promise.all</code> in <code>phase2c1_checkin_checkout.rls.test.ts</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>7</td><td><strong>Edge Proxy (<code>proxy.ts</code>)</strong></td><td>Request filter running before pages render to refresh auth cookies and redirect unauthenticated GETs (<code>proxy.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>8</td><td><strong>Exclusion Constraint</strong></td><td>PostgreSQL GIST constraint (<code>excl_room_allocations_active</code> in <code>0004</code>) preventing overlapping active time ranges on one room <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>9</td><td><strong>Foreign Key</strong></td><td>Database link forbidding orphan records; here paired with <code>ON DELETE RESTRICT</code> so parent history cannot be wiped (<code>0001</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>10</td><td><strong><code>httpOnly</code> Cookie</strong></td><td>Browser cookie hidden from JavaScript to prevent script theft; stores active org/property in <code>lib/auth/cookies.ts</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>11</td><td><strong>Idempotency Key</strong></td><td>Unique request ID per form mount so double-clicks replay safely without creating duplicate stays (<code>createReservationAction</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>12</td><td><strong>Immutability Trigger</strong></td><td>Trigger blocking changes to fixed columns like <code>org_id</code>, audit rows, or snapshot rates (<code>0001</code>, <code>0005</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>13</td><td><strong>Keyset Pagination</strong></td><td>Next/Previous paging using the last seen <code>(created_at, id)</code> cursor instead of slow page offsets (<code>lib/audit/query.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>14</td><td><strong>Multi-Tenant</strong></td><td>One deployment serving multiple isolated organizations keyed by <code>org_id</code> (<code>lib/auth/membership.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>15</td><td><strong>Optimistic Concurrency</strong></td><td>Sending back the loaded <code>updated_at</code> or <code>_expected_status</code> so stale tabs fail safely instead of overwriting newer edits (<code>app/settings/actions.ts</code>, <code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>16</td><td><strong>Redaction</strong></td><td>Replacing secret values (like <code>token_hash</code>) before showing logs; implemented in <code>redactAuditMetadata</code> (<code>lib/audit/query.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>17</td><td><strong>RLS (Row-Level Security)</strong></td><td>Database-level row filtering checking <code>auth.uid()</code> on every table query (<code>supabase/migrations/0001</code>–<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>18</td><td><strong><code>SECURITY DEFINER</code></strong></td><td>SQL function privilege mode running as the creator role so an RPC can safely update restricted tables after checking caller role (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>19</td><td><strong>Service-Role Key</strong></td><td>Full-admin Supabase key bypassing RLS; kept strictly out of <code>.env.local</code> and allowed only in <code>.env.test.local</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>20</td><td><strong>Session Flag (<code>hms.*</code>)</strong></td><td>Transaction-local Postgres setting (<code>set_config('hms.allow_checkout_dirty', 'on', true)</code>) letting triggers allow writes only inside trusted RPCs (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+  </tbody>
+</table>
+
+<h2>10.2 Hotel &amp; Business Domain Terms (21–40)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Term</th>
+      <th>Plain-Language Meaning &amp; Project Example</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>21</td><td><strong>Adult / Child Count</strong></td><td>Guest occupancy per room checked against <code>room_types</code> capacity caps (<code>max_adults</code>, <code>max_children</code>, <code>max_occupancy</code>) (<code>0004</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>22</td><td><strong>Amenities</strong></td><td>Room features stored as up to 30 short JSON strings in <code>room_types.amenities</code> (<code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>23</td><td><strong>Availability Grid</strong></td><td>Room-by-date matrix showing Free, Reserved, and Blocked slots for 7 or 14 days at <code>/reservations/availability</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>24</td><td><strong>Before-Tax Rate</strong></td><td>Room charge excluding GST/taxes; labeled <em>before tax</em> in <code>lib/reservations/pricing.ts</code> because tax billing is Phase 3 <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>25</td><td><strong>Cancellation Cutoff</strong></td><td>Informational hotel policy hours stored in <code>hotel_settings.cancellation_cutoff_hours</code> (<code>0001</code>, <code>/settings</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>26</td><td><strong>Check-In</strong></td><td>Transitioning a <code>reserved</code> booking to <code>checked_in</code> at server <code>now()</code> with primary ID and stay guests (<code>check_in_reservation</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>27</td><td><strong>Check-Out</strong></td><td>Ending a <code>checked_in</code> stay at server <code>now()</code>, recording <code>overstay_minutes</code> and moving rooms to <code>dirty</code> (<code>check_out_reservation</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>28</td><td><strong>Cleaning Cycle</strong></td><td>Five physical room states: <code>dirty -&gt; cleaning -&gt; cleaned -&gt; inspected -&gt; available</code> (<code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>29</td><td><strong>Daily Guest Register</strong></td><td>Printable A4 sheet listing checked-in/out guests, IDs (last 4), rooms, and times at <code>/reservations/register</code>. <em>Confirm with the hotel and a CA or lawyer</em> before relying on it legally <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>30</td><td><strong>Due-Out Time</strong></td><td>Target check-out timestamp computed at real check-in as <code>checked_in_at + days * 24h</code> (or kept at planned departure via override) (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>31</td><td><strong>Early Checkout Release</strong></td><td>Property toggle (<code>release_room_on_early_checkout</code> in <code>0006</code>) deciding whether leaving early frees the remaining stay window immediately <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>32</td><td><strong>Extra Person Charge</strong></td><td>Per-24h rupee/paise rate added for adults/children above <code>base_occupancy</code> in <code>computeRoomChargePaise</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>33</td><td><strong>GSTIN &amp; Invoice Prefix</strong></td><td>Tax registration text format-checked only (<code>/settings</code>) and document prefixes for future Phase 3 invoices. <em>Confirm with the hotel and a CA or lawyer</em> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>34</td><td><strong>Guest Identity (Last 4)</strong></td><td>Only ID category (<code>aadhaar</code>, <code>passport</code>, etc.) and final 4 characters stored in <code>guest_identities</code>/<code>stay_guests</code>; full numbers and photos are never stored (<code>0005</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>35</td><td><strong>No-Show</strong></td><td>Marking an unarrived booking as <code>no_show</code> once <code>arrival_at</code> passes, freeing its room allocation (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>36</td><td><strong>Out of Order / Service (OOO/OOS)</strong></td><td>Active maintenance <code>room_allocations</code> of <code>kind = 'block'</code> preventing sale without changing physical cleaning status (<code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>37</td><td><strong>Overdue Stay</strong></td><td>A <code>checked_in</code> booking past <code>due_out_at</code> that still blocks new check-ins and walk-ins on that room (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>38</td><td><strong>Overstay Minutes</strong></td><td>Minutes elapsed after <code>due_out_at</code> recorded on check-out (charging is deferred to Phase 3) (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>39</td><td><strong>Paise (Integer Money)</strong></td><td>1 Rupee = 100 Paise; stored as exact integers (e.g., <code>250000</code> paise) to avoid decimal rounding errors (<code>AGENTS.md</code>, <code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>40</td><td><strong>Rate Snapshot &amp; Rolling 24h</strong></td><td>Locking catalog rates on <code>reservation_rooms</code> at booking time while measuring each booked day as an exact 24-hour block (<code>0005</code>) <strong>[VERIFIED]</strong>.</td></tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does the system store money in integer paise instead of decimal rupees?</li>
+          <li>What is the difference between a room being <code>dirty</code> versus having an active <code>out_of_order</code> allocation?</li>
+          <li>Why does a <code>stay</code> snapshot copy rates into <code>reservation_rooms</code> instead of reading <code>room_types.base_rate_paise</code> later?</li>
+          <li>What does <code>httpOnly</code> protect against on tenant selection cookies?</li>
+          <li>How does <code>overdue</code> affect availability differently from a normal future booking?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>11. Next Five Tasks in Order</h1>
+
+<h2>11.1 Recommended Engineering Sequence</h2>
+<p>Based on what is verified, what has known bugs, and what is blocking a real hotel pilot (Chapter 8 and Chapter 9), complete the next five tasks in this exact order <strong>[VERIFIED]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Order</th>
+      <th>Task</th>
+      <th>Why This Order Makes Sense</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1</strong></td>
+      <td><strong>Apply <code>0006</code> on <code>hms-dev</code>, browser-verify Slice 2c-1, and re-run <code>mutation-checks-2c1.mjs</code></strong></td>
+      <td>Slice 2c-1 UI and screens exist in commit <code>ca7c902</code>, but live browser flows on <code>hms-dev</code> are still <code>[NOT VERIFIED]</code>, and checks 6–10 in <code>scripts/mutation-checks-2c1.mjs</code> were not re-run after adding the regex safeguard. Verify what is already written before adding new code.</td>
+    </tr>
+    <tr>
+      <td><strong>2</strong></td>
+      <td><strong>Fix auth redirect bug (<code>next</code> path), pin <code>NEXT_PUBLIC_APP_URL</code>, and ship DB grant hardening migration (<code>0007</code>)</strong></td>
+      <td>Fixing <code>app/auth/actions.ts</code> (lines 81 &amp; 145) and <code>proxy.ts</code> (lines 77–78) so all valid <code>sanitizeNextPath</code> routes resume cleanly removes daily receptionist friction; adding host validation / <code>NEXT_PUBLIC_APP_URL</code> and closing the 3 broad <code>INSERT</code> grants in <code>scripts/hardening-backlog.md</code> (plus evaluating privacy-safe audit logging on <code>guests</code>) hardens security before building financial tables.</td>
+    </tr>
+    <tr>
+      <td><strong>3</strong></td>
+      <td><strong>Implement Slice 2b-2 &amp; Slice 2c-2 (Rate Overrides, Extensions, Cross-Type Moves, Time Fixes)</strong></td>
+      <td>Real receptionists at Sample Hotel regularly extend stays, fix an accidental check-in click time, move Guest A to a higher/different room type, or apply a manager-approved room discount with reason. Completing 2b-2 and 2c-2 gives Phase 3 billing clean, accurate operational inputs without hacks.</td>
+    </tr>
+    <tr>
+      <td><strong>4</strong></td>
+      <td><strong>Build Phase 3 (Advances, Payments Ledger, Configurable Tax/GST Slabs, Invoices &amp; Receipts)</strong></td>
+      <td>A hotel cannot run live operations on software without tracking advance payments, balances, overstay charges, receipts, and invoices. Keep all amounts in integer paise with idempotent DB transactions (<code>AGENTS.md</code>), configurable tax rules per property, and <em>confirm all tax/invoice fields with the hotel and a CA or lawyer</em>.</td>
+    </tr>
+    <tr>
+      <td><strong>5</strong></td>
+      <td><strong>Add Playwright E2E Suite, Self-Host Fonts &amp; Complete Pilot-Readiness Checklist</strong></td>
+      <td>Replacing Google Fonts with local fonts fixes offline builds (<code>app/layout.tsx</code>), adding Playwright E2E tests catches browser regressions across mobile/desktop, and setting up production Supabase backups, custom SMTP, rate limiting, and error monitoring makes a real Sample Hotel pilot safe.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>11.2 How Each Task Connects Back to Volume 2 and Volume 3</h2>
+<ul>
+  <li><strong>Task 1</strong> directly matches the hands-on walkthrough tests you will practice in <strong>Volume 2 (Training Workbook)</strong>.</li>
+  <li><strong>Task 3 and Task 4</strong> depend on real policy answers gathered during hotel discovery visits using <strong>Volume 3 (Hotel Discovery Kit)</strong>—such as how Sample Hotel rounds extra hours or collects advances.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why should Slice 2c-1 be browser-tested on <code>hms-dev</code> before writing any new features?</li>
+          <li>Which three security/bug items belong in Task 2 before financial tables are built?</li>
+          <li>Why should Slice 2b-2 (rate overrides) and Slice 2c-2 (extensions/room moves) be ready alongside or before final Phase 3 invoicing?</li>
+          <li>What external review must happen before launching Phase 3 invoices or relying on printed guest registers?</li>
+          <li>What build issue does replacing <code>next/font/google</code> with local fonts solve?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

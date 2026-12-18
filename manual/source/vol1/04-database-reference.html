@@ -1,0 +1,241 @@
+<h1>4. Database Reference (Migrations 0001 to 0006)</h1>
+
+<h2>4.1 Entity-Relationship Overview (17 Tables)</h2>
+<p>Every tenant table carries <code>org_id</code> (and <code>property_id</code> for property-scoped tables), uses composite foreign keys <code>(org_id, property_id)</code> referencing <code>properties(org_id, id)</code> with <code>ON DELETE RESTRICT</code>, and enables Row-Level Security (RLS). Anonymous users (<code>anon</code>) have zero table privileges <strong>[VERIFIED: <code>supabase/migrations/0001</code>–<code>0006</code>]</strong>:</p>
+<pre>
+organizations (1) ----&lt; properties (N) [unique (org_id, id)]
+     |                       |
+     +--&lt; staff_memberships  +--&lt; hotel_settings (1:1 per property)
+     +--&lt; staff_invitations  +--&lt; audit_logs (append-only)
+     +--&lt; profiles (1:1      +--&lt; room_types ----&lt; rooms ----&lt; room_status_logs
+          auth.users)        |                     |
+                             |                     +--&lt; room_allocations (GIST)
+                             +--&lt; guests ----&lt; guest_identities (1:1 per guest)
+                                    |
+                                    +--&lt; reservations ----&lt; reservation_rooms
+                                               |                   |
+                                               +--&lt; reservation_history
+                                               +-------------------&lt; stay_guests
+</pre>
+
+<h2>4.2 Tables: Phase 1 Foundation (0001–0003)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Table</th>
+      <th>Key Columns &amp; Types (Plain Words)</th>
+      <th>Constraints, Triggers &amp; Indexes</th>
+      <th>RLS Rules (Plain Words)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>organizations</code></td>
+      <td><code>id</code> (uuid PK), <code>name</code> (text &le;120), <code>slug</code> (unique lowercase-hyphen), timestamps.</td>
+      <td><code>trg_organizations_updated_at</code>. Update grant: <code>name</code> only (<code>0003</code>).</td>
+      <td>Members select own org; only <code>owner</code>/<code>org_admin</code> can update <code>name</code> (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>profiles</code></td>
+      <td><code>id</code> (PK FK to <code>auth.users</code>), advisory <code>org_id</code>, <code>email</code> (unique), <code>full_name</code>, <code>avatar_url</code>, timestamps.</td>
+      <td><code>on_auth_user_created</code> inserts row on signup; <code>idx_profiles_org_id</code>. Update grant: <code>full_name</code>, <code>avatar_url</code> only.</td>
+      <td>Users select/update own profile or view profiles sharing an active org (<code>shares_org_with</code>).</td>
+    </tr>
+    <tr>
+      <td><code>properties</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>name</code>, <code>code</code>, <code>timezone</code>, <code>currency_code</code> (3 caps), address/phone/email, <code>is_active</code>.</td>
+      <td>Unique <code>(org_id, code)</code> and <code>(org_id, id)</code>; triggers lock <code>org_id</code>, <code>code</code>, <code>timezone</code>, <code>currency_code</code>, and block deactivating the last active property (<code>0003</code>).</td>
+      <td>Members with org/property access read active properties; <code>owner</code>/<code>org_admin</code> manage all, <code>property_manager</code> edits profile fields only (not <code>is_active</code>).</td>
+    </tr>
+    <tr>
+      <td><code>staff_memberships</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code> (nullable), <code>user_id</code>, <code>role</code> (6 enums), <code>is_active</code>.</td>
+      <td>Unique org-wide <code>(org_id, user_id)</code> and per-property <code>(org_id, property_id, user_id)</code>; <code>trg_guard_last_active_owner</code> prevents removing last active owner; <code>INSERT</code> revoked, <code>UPDATE</code> granted on <code>role</code>, <code>is_active</code> only (<code>0002</code>).</td>
+      <td>Org-wide roles see all org rows; <code>property_manager</code> sees only non-org-wide rows on managed properties; staff see own row. Only <code>owner</code> edits owners.</td>
+    </tr>
+    <tr>
+      <td><code>staff_invitations</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>email</code>, <code>role</code>, <code>token_hash</code> (64-hex SHA-256), <code>invited_by</code>, <code>expires_at</code>, <code>accepted_at</code>, <code>created_at</code>.</td>
+      <td>Partial unique pending indexes per org/property email (<code>0002</code>); <code>created_at</code> pinned by trigger (<code>0003</code>); <code>UPDATE</code> revoked.</td>
+      <td>Managers see scoped invites; insert requires caller as <code>invited_by</code>, expiry &le;30d, unaccepted, valid hash; only <code>owner</code> inserts/deletes <code>owner</code> invites.</td>
+    </tr>
+    <tr>
+      <td><code>hotel_settings</code></td>
+      <td><code>property_id</code> (PK), <code>org_id</code>, <code>legal_name</code>, <code>gstin</code>, check-in/out times, cutoff hours, prefixes, <code>date_format</code>, <code>stay_policy</code>, <code>turnaround_minutes</code> (0–240), <code>release_room_on_early_checkout</code>, <code>updated_by</code>.</td>
+      <td>CHECKs for GSTIN regex, uppercase prefixes, date format, policy enum (<code>fixed_checkout</code> blocked by trigger in <code>0005</code>); triggers lock keys, set <code>updated_by := auth.uid()</code>, and audit prefix changes (<code>0003</code>).</td>
+      <td>Property-accessible staff select; <code>owner</code>, <code>org_admin</code>, and assigned <code>property_manager</code> insert/update granted columns.</td>
+    </tr>
+    <tr>
+      <td><code>audit_logs</code></td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>actor_user_id</code>, <code>action</code>, <code>entity_type</code>, <code>entity_id</code>, <code>metadata</code> (jsonb), <code>created_at</code>.</td>
+      <td>Three indexes on org/prop/actor + created_at; <code>trg_audit_logs_immutable</code> blocks all updates/deletes.</td>
+      <td>Org-wide roles read org logs; <code>property_manager</code> reads own property logs. Direct client writes blocked; written via triggers &amp; <code>write_audit_log</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4.3 Tables: Phase 2a, 2b-1 &amp; 2c-1 (0004–0006)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Table</th>
+      <th>Key Columns &amp; Types</th>
+      <th>Constraints, Triggers &amp; Indexes</th>
+      <th>RLS Rules (Plain Words)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>room_types</code> (<code>0004</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>code</code> (immutable), <code>name</code>, occupancies (1–20), <code>base_rate_paise</code>, extra adult/child paise, <code>amenities</code> (jsonb &le;30 items &le;40 chars).</td>
+      <td>Unique <code>(org_id, property_id, code)</code>; cannot deactivate while active rooms use it; audited via trigger.</td>
+      <td>Non-housekeeping property staff select; <code>property_manager</code>+ insert/update granted columns.</td>
+    </tr>
+    <tr>
+      <td><code>rooms</code> (<code>0004</code>, <code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>room_type_id</code>, <code>room_number</code>, <code>floor</code>, <code>wing</code>, <code>notes</code>, <code>status</code> (5 cleaning states), <code>is_active</code>.</td>
+      <td>Unique case-insensitive trimmed <code>room_number</code> per property (retired numbers cannot be reused); triggers guard role-scoped updates &amp; log status changes. Direct <code>UPDATE</code> on <code>status</code> revoked (must use RPC or check-out flag).</td>
+      <td>All property staff select; <code>property_manager</code>+ insert and update room profile fields.</td>
+    </tr>
+    <tr>
+      <td><code>room_status_logs</code> (<code>0004</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>room_id</code>, <code>from_status</code>, <code>to_status</code>, <code>changed_by</code>, <code>note</code>, <code>created_at</code>.</td>
+      <td>Append-only (<code>trg_room_status_logs_immutable</code>); written only by <code>trg_rooms_log_status</code>.</td>
+      <td>All property staff select; zero client writes.</td>
+    </tr>
+    <tr>
+      <td><code>room_allocations</code> (<code>0004</code>, <code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>room_id</code>, <code>kind</code> (<code>block</code> | <code>stay</code>), <code>block_type</code>, <code>reservation_id</code>, <code>reservation_room_id</code>, <code>starts_at</code>, <code>ends_at</code>, <code>status</code> (<code>active</code> | <code>released</code> | <code>cancelled</code>).</td>
+      <td>GIST exclusion constraint <code>excl_room_allocations_active</code> prevents overlapping <code>[starts_at, ends_at)</code> per room where <code>status = 'active'</code>. Window &le;366 days; allocation keys immutable.</td>
+      <td><code>housekeeping</code> sees <code>kind = 'block'</code> only; other roles see stays &amp; blocks; <code>property_manager</code>+ manage blocks; stays written by RPCs only.</td>
+    </tr>
+    <tr>
+      <td><code>guests</code> (<code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>full_name</code>, non-unique <code>mobile</code> (<code>^\+?[0-9]{8,15}$</code>), <code>email</code>, <code>city</code>, <code>company_name</code>, <code>notes</code>, <code>is_active</code>.</td>
+      <td>Indexes on mobile and lower(name); <code>trg_audit_guests</code> writes metadata changes.</td>
+      <td>All except <code>housekeeping</code> select; <code>front_desk</code> and managers insert/update; <code>accounting</code> read-only.</td>
+    </tr>
+    <tr>
+      <td><code>guest_identities</code> (<code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>guest_id</code>, <code>id_type</code> (6 enums), <code>id_last4</code> (4 alphanumeric chars).</td>
+      <td>Unique <code>(org_id, property_id, guest_id)</code>; privacy trigger logs <code>id_type</code> &amp; boolean change flag, <strong>never</strong> <code>id_last4</code>.</td>
+      <td><code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code> only. <code>accounting</code> and <code>housekeeping</code> have zero access.</td>
+    </tr>
+    <tr>
+      <td><code>reservations</code> (<code>0005</code>, <code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_code</code> (8 unambiguous chars), <code>guest_id</code>, <code>booking_source</code>, <code>status</code> (5 states), <code>stay_policy</code>, <code>turnaround_minutes</code>, planned <code>arrival_at</code>/<code>days</code>/<code>departure_at</code>, actual <code>checked_in_at</code>/<code>due_out_at</code>/<code>checked_out_at</code>, <code>overstay_minutes</code>, override reasons, 3 idempotency key/hash pairs.</td>
+      <td>Triggers verify 24h departure math, immutability of lifecycle fields unless internal flag <code>hms.allow_res_lifecycle_write</code> is <code>'on'</code>; unique idempotency indexes. Direct <code>UPDATE</code> granted only on <code>booking_source</code>, <code>special_requests</code>, <code>internal_notes</code>.</td>
+      <td>All except <code>housekeeping</code> select; <code>front_desk</code> and managers update notes; lifecycle changes via RPCs only.</td>
+    </tr>
+    <tr>
+      <td><code>reservation_rooms</code> (<code>0005</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_id</code>, <code>room_id</code>, <code>room_type_id</code>, <code>adults</code>, <code>children</code>, <code>currency_code</code>, 4 immutable snapshot rate/occupancy integers.</td>
+      <td>Unique <code>(org_id, property_id, reservation_id, room_id)</code>; snapshot rates &amp; keys locked by trigger (except room/adults/children under check-in flag).</td>
+      <td>All except <code>housekeeping</code> select; zero direct client writes.</td>
+    </tr>
+    <tr>
+      <td><code>reservation_history</code> (<code>0005</code>, <code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_id</code>, <code>event_type</code> (8 events), <code>from_status</code>, <code>to_status</code>, <code>reason</code>, <code>details</code> (jsonb), <code>actor_user_id</code>.</td>
+      <td>Append-only (<code>trg_reservation_history_immutable</code>); written by RPCs.</td>
+      <td>All except <code>housekeeping</code> select; zero client writes.</td>
+    </tr>
+    <tr>
+      <td><code>stay_guests</code> (<code>0006</code>)</td>
+      <td><code>id</code>, <code>org_id</code>, <code>property_id</code>, <code>reservation_id</code>, <code>reservation_room_id</code>, <code>full_name</code>, <code>guest_kind</code> (<code>adult</code>|<code>child</code>), <code>is_primary</code>, <code>is_active</code>, paired <code>id_type</code>/<code>id_last4</code>.</td>
+      <td>Unique partial index ensures 1 primary per reservation; privacy trigger omits <code>id_last4</code> from <code>audit_logs</code>; write trigger requires internal RPC flag.</td>
+      <td><code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code> select only; <code>accounting</code> and <code>housekeeping</code> blocked. Zero direct writes.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4.4 RPC Functions Reference (<code>SECURITY DEFINER</code>)</h2>
+<p>Every RPC revokes execute from <code>PUBLIC</code> and <code>anon</code>, grants only to <code>authenticated</code>, sets <code>search_path</code> safely, and runs atomically inside one database transaction <strong>[VERIFIED: <code>0001</code>–<code>0006</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>RPC &amp; Signature</th>
+      <th>What It Enforces &amp; Key Error SQLSTATEs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>create_org_with_owner(_org_name, _org_slug, _property_name, _property_code, _timezone, _currency_code)</code></td>
+      <td>Requires confirmed email; inserts org, first property, owner membership, and default <code>hotel_settings</code>. Returns <code>23505</code> on duplicate slug, <code>P0001</code> if unconfirmed (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>accept_invitation(_token)</code></td>
+      <td>Requires confirmed email matching invite email, unexpired unaccepted SHA-256 hash; inserts/updates membership without restoring deactivated owner role. Fails with <code>P0001</code> on mismatch/expired/used (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>write_audit_log(_org_id, _property_id, _action, _entity_type, _entity_id, _metadata)</code></td>
+      <td>Validates actor belongs to org (or property) before inserting into <code>audit_logs</code> (<code>42501</code> if denied) (<code>0001</code>).</td>
+    </tr>
+    <tr>
+      <td><code>transition_room_status(_room_id, _expected_status, _to_status, _note)</code></td>
+      <td>Checks role cycle permission (managers full cycle, <code>front_desk</code> <code>cleaned-&gt;inspected-&gt;available-&gt;dirty</code>, <code>housekeeping</code> <code>dirty-&gt;cleaning-&gt;cleaned</code>) and optimistic <code>_expected_status</code>; writes <code>room_status_logs</code> via trigger. Returns <code>P0001</code> on race or invalid step, <code>42501</code> on denied role (<code>0004</code>).</td>
+    </tr>
+    <tr>
+      <td><code>bulk_create_rooms(_property_id, _room_type_id, _floor, _prefix, _start_number, _end_number, _pad_width, _wing, _initial_status)</code></td>
+      <td><code>property_manager</code>+ only; validates active property/room type, 1–100 rooms, pattern checks, and <code>dirty</code>/<code>available</code> start status; inserts all in one transaction (<code>23505</code> if number exists) (<code>0004</code>).</td>
+    </tr>
+    <tr>
+      <td><code>list_available_rooms(_property_id, _arrival_at, _days)</code></td>
+      <td><code>front_desk</code>+ only (<code>42501</code> otherwise); returns active rooms of active types with no active allocation overlapping <code>[arrival, arrival + days*24h + turnaround)</code> and no overdue <code>checked_in</code> stay (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>create_reservation(_property_id, _guest_id, _booking_source, _arrival_at, _days, _rooms, _idempotency_key, _special_requests, _internal_notes)</code></td>
+      <td><code>front_desk</code>+ only; verifies payload hash idempotency (replays or raises <code>23505</code>), bounds arrival (-24h to +366d), snapshots catalog rates, blocks if overdue stay overlaps (<code>23P01</code>), inserts <code>stay</code> allocations (<code>23P01</code> on concurrent booking) and history (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>cancel_reservation(_reservation_id, _reason)</code> &amp; <code>mark_reservation_no_show(_reservation_id, _reason)</code></td>
+      <td><code>front_desk</code>+ only; operates on <code>reserved</code> bookings only; cancel requires reason; no-show requires <code>now() &gt;= arrival_at</code>; marks allocations <code>cancelled</code> (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>check_in_reservation(_reservation_id, _idempotency_key, _room_assignments, _primary_id_type, _primary_id_last4, _allow_dirty_override, _allow_missing_id_override, _allow_early_checkin_override, _keep_planned_due_out, _override_reason)</code></td>
+      <td><code>front_desk</code>+ (overrides require manager + reason); idempotent via hash; enforces 12h arrival window, room <code>available</code> status, primary guest ID, &ge;1 adult/room, same-type room swaps only, and overdue/collision checks (<code>23P01</code> naming booking code); upserts <code>guest_identities</code>, replaces allocations, creates <code>stay_guests</code>, and writes history (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>update_stay_guests(_reservation_room_id, _guests, _note)</code></td>
+      <td><code>front_desk</code>+ only while <code>checked_in</code> (<code>P0001</code> after check-out); preserves ID when key omitted, clears on explicit JSON <code>null</code>, enforces &ge;1 active adult and primary remains active (<code>23514</code>) (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>check_out_reservation(_reservation_id, _idempotency_key)</code></td>
+      <td><code>front_desk</code>+ only; idempotent; computes <code>overstay_minutes</code>, respects <code>release_room_on_early_checkout</code>, flips rooms to <code>dirty</code> via <code>hms.allow_checkout_dirty</code> flag, and records history (<code>0006</code>).</td>
+    </tr>
+    <tr>
+      <td><code>list_room_occupancy(_property_id)</code></td>
+      <td>All active property staff (including <code>housekeeping</code> and <code>accounting</code>); returns <code>room_id</code> and state only (<code>vacant</code>, <code>arrival_today</code>, <code>occupied</code>, <code>due_out_today</code>, <code>overdue</code>) with zero guest PII (<code>0006</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why do property tables use <code>ON DELETE RESTRICT</code> instead of <code>ON DELETE CASCADE</code>?</li>
+          <li>Which constraint in <code>room_allocations</code> stops two bookings from overlapping on the same room?</li>
+          <li>What is the difference between omitting <code>id_type</code> vs. passing JSON <code>null</code> in <code>update_stay_guests</code>?</li>
+          <li>Why is direct client <code>UPDATE</code> on <code>rooms.status</code> revoked even though staff change cleaning status from <code>/rooms</code>?</li>
+          <li>How does <code>guest_identities</code> audit logging avoid leaking <code>id_last4</code> digits into <code>audit_logs</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

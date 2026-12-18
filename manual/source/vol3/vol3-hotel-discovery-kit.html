@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hotel Management System — Volume 3: Hotel Discovery Kit</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 20mm;
+      @bottom-center {
+        content: "Vol 3 - " string(chaptitle) " - Page " counter(page) " of " counter(pages);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #000000;
+      }
+    }
+    @page :first {
+      @bottom-center {
+        content: none;
+      }
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 11pt;
+      line-height: 1.45;
+      color: #000000;
+      background: #ffffff;
+    }
+    h1 {
+      string-set: chaptitle content();
+      font-size: 18pt;
+      line-height: 1.25;
+      margin: 0 0 10pt 0;
+      padding-bottom: 4pt;
+      border-bottom: 1.5pt solid #000000;
+      break-before: page;
+      page-break-before: always;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h1.cover-title {
+      break-before: avoid;
+      page-break-before: avoid;
+      font-size: 22pt;
+      margin-top: 24mm;
+      margin-bottom: 14pt;
+    }
+    h2 {
+      font-size: 13pt;
+      line-height: 1.3;
+      margin: 14pt 0 6pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    h2.form-page {
+      break-before: page;
+      page-break-before: always;
+    }
+    h3 {
+      font-size: 11.5pt;
+      line-height: 1.3;
+      margin: 10pt 0 4pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    p {
+      margin: 0 0 7pt 0;
+      orphans: 3;
+      widows: 3;
+    }
+    ul, ol {
+      margin: 0 0 8pt 0;
+      padding-left: 18pt;
+    }
+    li {
+      margin-bottom: 3pt;
+    }
+    code, pre {
+      font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    code {
+      font-size: 9.5pt;
+    }
+    pre {
+      font-size: 8.5pt;
+      line-height: 1.35;
+      border: 0.75pt solid #000000;
+      padding: 6pt 8pt;
+      margin: 6pt 0 10pt 0;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6pt 0 10pt 0;
+      font-size: 9.5pt;
+      line-height: 1.35;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 0.75pt solid #000000;
+      padding: 4pt 6pt;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background-color: #eeeeee;
+      font-weight: 700;
+    }
+    table.check-box {
+      border: 1pt solid #000000;
+    }
+    table.check-box td {
+      padding: 8pt 10pt;
+      background: #ffffff;
+    }
+    table.check-box ol {
+      margin: 0;
+      padding-left: 16pt;
+    }
+    table.notes-table {
+      border-collapse: collapse;
+    }
+    table.notes-table td {
+      border: none;
+      border-bottom: 0.75pt solid #000000;
+      height: 7.5mm;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+<h1 class="cover-title">Hotel Management System — Hotel Discovery Kit</h1>
+<p><strong>Volume 3: Hotel Discovery Kit</strong></p>
+<p><strong>Sample project:</strong> Hotel Management System (Discovery, Field Form, Module Fit &amp; Go-Live Kit)</p>
+<p><strong>Audience:</strong> Student developer visiting real small and mid-size hotels (A4 paper field workbook)</p>
+<p><strong>Generation date:</strong> 2026-12-17</p>
+<p><strong>Software capability baseline:</strong> Commit <code>ca7c902</code> <strong>[VERIFIED]</strong></p>
+<p><strong>Legal and tax disclaimer:</strong> This kit makes no claim about any law, GST rate, tax rule, or police/registration requirement. Wherever tax, invoices, or guest register acceptance arise, always write and say: <em>Confirm with the hotel and a CA or lawyer.</em></p>
+
+<h1>How to Use This Volume and Print It</h1>
+<h2>Field Rules Before Any Visit</h2>
+<p>Read Chapters 1–3 before stepping into any hotel. Print Chapter 4 single-sided or double-sided thoughtfully: every section in Chapter 4 starts on its own A4 page so you can carry clean sheets on a clipboard and handwrite answers directly on paper.</p>
+<p>Never promise features our software does not support yet (such as billing, advances, GST invoices, stay extensions, or time corrections). Use Chapter 5 to classify every owner request honestly against verified modules.</p>
+
+<h2>Recommended Print Settings</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Setting</th>
+      <th>Value to Choose</th>
+      <th>Note</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Paper size &amp; layout</td><td>A4 Portrait, Margins: Default</td><td>Open <code>manual/source/vol3/vol3-hotel-discovery-kit.html</code>, press <code>Ctrl+P</code>, Save as PDF to <code>manual/pdf/Vol3-Hotel-Discovery-Kit.pdf</code>.</td></tr>
+    <tr><td>Headers / Background</td><td>Headers and footers: OFF; Background graphics: OFF</td><td>Light grey <code>#eeeeee</code> table headers and thin black borders print sharply in B&amp;W.</td></tr>
+  </tbody>
+</table>
+
+<h1>Table of Contents</h1>
+<table>
+  <thead>
+    <tr>
+      <th>Chapter</th>
+      <th>Title &amp; Sections Covered</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Chapter 1</td><td><strong>How to Study a Hotel Before Selling Software</strong> — Understanding operations first; essential vs. optional details</td></tr>
+    <tr><td>Chapter 2</td><td><strong>Discovery Questionnaire (10 Groups)</strong> — Questions, why asked, module fit, mandatory/optional, follow-ups, Telugu-in-English phrasing</td></tr>
+    <tr><td>Chapter 3</td><td><strong>14-Step Hotel Visit Workflow</strong> — Preparation through recap, plus realistic sample conversation with Owner and Receptionist</td></tr>
+    <tr><td>Chapter 4</td><td><strong>Printable A4 Requirements Form</strong> — 14 per-page field sheets with tick boxes and handwriting lines</td></tr>
+    <tr><td>Chapter 5</td><td><strong>Module Mapping Template &amp; Filled Table</strong> — Blank template + code-verified mapping against current modules</td></tr>
+    <tr><td>Chapter 6</td><td><strong>Turning Answers Into a Requirements Doc</strong> — 10-section structure with a worked Sample Hotel example</td></tr>
+    <tr><td>Chapter 7</td><td><strong>Privacy &amp; Responsible Data Collection</strong> — Field rules, never collecting real IDs/passwords, and safe migration checklist</td></tr>
+    <tr><td>Chapter 8</td><td><strong>Visit to Go-Live Flow</strong> — Transition workflow, documents, Sample Hotel onboarding report, and rollout checklist</td></tr>
+    <tr><td>Chapter 9</td><td><strong>Four Role-Play Scenarios &amp; Answer Key</strong> — Lodge, register+old software, Excel, multi-receptionist + full Answer Key</td></tr>
+  </tbody>
+</table>
+<h1>1. How to Study a Hotel Before Selling Software</h1>
+
+<h2>1.1 Listen to the Hotel Before Showing Any Screen</h2>
+<p>Most student developers fail during their first hotel visit because they open their laptop too quickly and try to prove how clever the software is. A hotel Owner or Receptionist does not buy software features—they want fewer evening mistakes, zero double-booked rooms, faster handovers with housekeeping, and clear daily accountability.</p>
+<p>Your first goal is to watch and learn how Sample Hotel actually runs on a slow Tuesday morning and a busy Saturday evening. Only after understanding their room rules, shift problems, and paper habits should you map what our current HMS supports versus what is <strong>NOT IMPLEMENTED YET</strong> <strong>[VERIFIED: Vol 1 Ch. 8]</strong>.</p>
+
+<h2>1.2 Three Lenses for Studying Any Small or Mid-Size Hotel</h2>
+<ul>
+  <li><strong>Money &amp; Clock Rules:</strong> How does the hotel count one stay day (rolling 24 hours from check-in, or a fixed noon/11 AM check-out)? How does it round extra hours? Remember our codebase supports <code>rolling_24h</code> only today, while <code>fixed_checkout</code> and billing/taxes belong to future phases <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>]</strong>.</li>
+  <li><strong>People &amp; Trust Boundaries:</strong> Who handles front desk shifts, who cleans rooms, who audits accounts, and who owns the property? Seeing how staff swap keys tells you which of our 6 fixed roles map cleanly to real staff <strong>[VERIFIED: <code>lib/staff/permissions.ts</code>]</strong>.</li>
+  <li><strong>Paper &amp; External Obligations:</strong> Observe every register book, bill pad, WhatsApp note, and whiteboard currently on the desk. Never give tax or legal opinions—for invoices, taxes, or guest registers, always note: <em>Confirm with the hotel and a CA or lawyer.</em></li>
+</ul>
+
+<h2>1.3 Essential Information vs. Optional Information</h2>
+<p>Do not exhaust an Owner with 50 questions if they only have 15 minutes. Separate <strong>must-have facts</strong> from <strong>nice-to-have facts</strong> before walking in:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Essential (Must Collect on Visit 1)</th>
+      <th>Optional (Collect Later or on Visit 2)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Biggest daily pain point (why they agreed to meet you).</td>
+      <td>Room amenities list (up to 30 short tags in <code>0004</code>) and floor/wing labels.</td>
+    </tr>
+    <tr>
+      <td>Total room count, room types, base occupancy, max capacity, and rack tariff before tax.</td>
+      <td>Seasonal discount habits or corporate tie-up company names.</td>
+    </tr>
+    <tr>
+      <td>Stay clock model (rolling 24-hour vs. fixed check-out time vs. hourly stays).</td>
+      <td>Historic Excel formats from previous years (do not import PII early).</td>
+    </tr>
+    <tr>
+      <td>Booking sources (walk-in, phone, WhatsApp, OTA websites) and frequency of room changes/extensions.</td>
+      <td>Preferred date format (<code>DD/MM/YYYY</code> vs. others on <code>/settings</code>).</td>
+    </tr>
+    <tr>
+      <td>Staff count per role (Owner, Managers, Receptionists, Housekeepers, Accountants) &amp; device/internet setup.</td>
+      <td>Desired printed report columns beyond the daily register sheet.</td>
+    </tr>
+    <tr>
+      <td>How they handle advances, check-out bills, and taxes (marked <em>Confirm with the hotel and a CA or lawyer</em>).</td>
+      <td>Extra customization wishes for future Phase 3+ releases.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why should you listen and ask questions before opening your laptop demo?</li>
+          <li>Which stay clock mode does our software support right now, and which two common modes does it reject?</li>
+          <li>Name four essential facts you must learn on Visit 1 before promising any rollout timeline.</li>
+          <li>What should you write down instead of guessing whenever an Owner describes GST or register rules?</li>
+          <li>Why is separating <em>Essential</em> from <em>Optional</em> questions helpful during a busy reception shift?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>2. Discovery Questionnaire (10 Groups)</h1>
+<p>Every question below includes: simple English phrasing, why you ask it, what to record, affected software module, Mandatory (<strong>M</strong>) or Optional (<strong>O</strong>), and a follow-up prompt. Short Telugu-in-English-letters phrasings are marked <em>&ldquo;suggested phrasing; adjust to local speech&rdquo;</em>. Never state tax or legal rules—record what the hotel currently does and mark <em>confirm with a CA or lawyer</em>.</p>
+
+<h2>2.1 Groups 1–5: Profile, Rooms, Bookings, Check-In/Out &amp; Billing</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Group &amp; Exact Question</th>
+      <th>Why Ask &amp; What to Record</th>
+      <th>Module &amp; M/O</th>
+      <th>Follow-Up Question</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>G1 Basic Info:</strong> How many properties do you run, what is your timezone/city, and what are your official property name/code?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Mee hotel ki enni branches unnayi? Official peru, city mariyu code emiti?&rdquo;</td>
+      <td>Sets immutable onboarding fields (name, code, timezone, currency) <strong>[VERIFIED: <code>0001</code>, <code>0003</code>]</strong>. Record branch count, city, timezone, INR currency.</td>
+      <td>Onboarding / <code>/settings</code> (<strong>M</strong>)</td>
+      <td>Do all staff work at one building, or do managers shift between branches?</td>
+    </tr>
+    <tr>
+      <td><strong>G2 Rooms &amp; Prices:</strong> What categories of rooms do you sell, how many rooms are in each, and what is your 24-hour rate before tax?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Meeru enni rakala rooms istharu? Prathi type lo enni rooms unnayi, okka roju rate entha?&rdquo;</td>
+      <td>Maps directly to <code>room_types</code> and <code>rooms</code> (paise integers) <strong>[VERIFIED: <code>0004</code>]</strong>. Record codes, room numbers, capacities, base &amp; extra guest rates.</td>
+      <td><code>/rooms/types</code> &amp; <code>/rooms</code> (<strong>M</strong>)</td>
+      <td>Do rates change on weekends/seasons, or stay fixed unless a manager discounts?</td>
+    </tr>
+    <tr>
+      <td><strong>G3 Reservations:</strong> How do guests book ahead (phone, WhatsApp, walk-in, websites), and do you assign a room number at booking or arrival?</td>
+      <td>Checks fit with <code>booking_source</code> (<code>phone</code>|<code>walk_in</code>) and room-level booking in <code>0005</code>. Record channels, percentage split, advance lead days.</td>
+      <td><code>/reservations/new</code> (<strong>M</strong>)</td>
+      <td>How often do two receptionists accidentally promise the same room for one date?</td>
+    </tr>
+    <tr>
+      <td><strong>G4 Check-In &amp; Out:</strong> How do you count one day (24h from check-in or fixed checkout), do you allow hourly stays, and how long to clean between stays?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Check-in nunchi 24 hours lekkapedathara leka fixed check-out time untunda? Room clean cheyadaniki entha gap kavali?&rdquo;</td>
+      <td>Validates <code>rolling_24h</code> fit vs. unbuilt <code>fixed_checkout</code> and sets <code>turnaround_minutes</code> (0–240) &amp; <code>release_room_on_early_checkout</code> <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong>.</td>
+      <td><code>/settings</code> &amp; Check-In/Out (<strong>M</strong>)</td>
+      <td>What happens if Guest A checks out 4 hours early or stays 2 hours past due-out?</td>
+    </tr>
+    <tr>
+      <td><strong>G4b Guest IDs:</strong> Which guest ID details do you write down for primary and companion adults?</td>
+      <td>Our system stores only ID type + last 4 chars (no full IDs/photos) <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong>. Record current register process; mark legal acceptance <em>confirm with a CA or lawyer</em>.</td>
+      <td><code>/reservations/register</code> (<strong>M</strong>)</td>
+      <td>Do you take ID details for every adult in the room or only Guest A?</td>
+    </tr>
+    <tr>
+      <td><strong>G5 Billing &amp; Payments:</strong> How do you collect advances, split bills, and handle taxes/GST invoices today?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Advance payment ela teesukuntaru? Bill mariyu tax receipt lu ela istharu?&rdquo;</td>
+      <td>Billing, advances, GST, and invoices belong to Phase 3 (<code>NOT IMPLEMENTED YET</code>). Collect current steps &amp; prefixes; mark tax handling <em>confirm with a CA</em>.</td>
+      <td>Phase 3 Billing / <code>/settings</code> prefixes (<strong>M</strong>)</td>
+      <td>Are guests required to pay an advance at booking time, or mainly at check-in?</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.2 Groups 6–10: Housekeeping, Staff, Reports, Tech &amp; Wishes</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Group &amp; Exact Question</th>
+      <th>Why Ask &amp; What to Record</th>
+      <th>Module &amp; M/O</th>
+      <th>Follow-Up Question</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>G6 Housekeeping:</strong> How do cleaners tell reception a room is ready, and how do you mark repair/maintenance rooms?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Room clean ayyaka reception ki ela cheptharu? Repair unna rooms ela mark chestharu?&rdquo;</td>
+      <td>Maps to 5-step cleaning cycle and <code>out_of_service</code>/<code>out_of_order</code> blocks on <code>/rooms</code> <strong>[VERIFIED: <code>0004</code>]</strong>. Record handover flow &amp; frequency of repairs.</td>
+      <td><code>/rooms</code> (<strong>M</strong>)</td>
+      <td>Does a supervisor inspect rooms before sale, or do cleaners mark them ready directly?</td>
+    </tr>
+    <tr>
+      <td><strong>G7 Staff &amp; Access:</strong> How many people work in each role, and what must receptionists/cleaners NOT see or edit?</td>
+      <td>Maps staff count to our 6 fixed roles and verifies privacy rules (e.g., <code>accounting</code> sees zero IDs) <strong>[VERIFIED: <code>lib/staff/permissions.ts</code>]</strong>. Record counts &amp; email comfort.</td>
+      <td><code>/staff</code> &amp; Roles (<strong>M</strong>)</td>
+      <td>Do all staff have personal email addresses for invite links? (Optional: shared shift handover habits.)</td>
+    </tr>
+    <tr>
+      <td><strong>G8 Reports:</strong> What daily sheets or monthly summaries do Owner and Accountant review every week?</td>
+      <td>Identifies gaps beyond <code>/reservations/register</code>, <code>/audit-logs</code>, and <code>/reservations</code>. Record requested columns/formats; <em>confirm with a CA or lawyer</em> for statutory filings.</td>
+      <td>Register / Phase 3+ Reports (<strong>O</strong>)</td>
+      <td>Do you check occupancy trends by room type or mainly daily collections?</td>
+    </tr>
+    <tr>
+      <td><strong>G9 Technology &amp; Internet:</strong> What devices (old PC, Android phones) and internet backup exist at the desk?</td>
+      <td>Confirms UI/printer compatibility (no local server today; app requires internet to Supabase) <strong>[VERIFIED: architecture]</strong>. Record OS/browser, mobile data fallback, A4 printer availability.</td>
+      <td>Deployment &amp; Print (<strong>M</strong>)</td>
+      <td>What happens if broadband drops for 30 minutes during check-in rush?</td>
+    </tr>
+    <tr>
+      <td><strong>G10 Problems &amp; Wishes:</strong> Besides your top difficulty, what takes too much manual work or causes revenue leakage?<br><em>Telugu (suggested phrasing; adjust to local speech):</em> &ldquo;Roju panilo meeku ekkuva ibbandi pette vishayam emiti? Software lo em kavali anukuntunnaru?&rdquo;</td>
+      <td>Surfaces true priorities (e.g., extensions, room moves, or bills) so you know which gaps block adoption. Record top 3 pains verbatim.</td>
+      <td>Scope &amp; Roadmap (<strong>M</strong>)</td>
+      <td>If we solve only two problems in Month 1, which two save you the most stress?</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why must Group 5 (Billing &amp; Payments) record tax practices as <em>&ldquo;confirm with a CA&rdquo;</em> instead of promising tax rules on the spot?</li>
+          <li>How does Group 4 decide whether <code>turnaround_minutes</code> and <code>release_room_on_early_checkout</code> match Sample Hotel?</li>
+          <li>Why is asking about personal email addresses in Group 7 critical before onboarding staff?</li>
+          <li>Which question in Group 9 checks whether our cloud-hosted Supabase architecture works reliably at the desk?</li>
+          <li>What happens if a hotel relies mainly on hourly 4-hour stays rather than 24-hour stays?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>3. Hotel Visit Workflow in 14 Steps</h1>
+
+<h2>3.1 The 14-Step Visit Workflow</h2>
+<ol>
+  <li><strong>Prepare before leaving:</strong> Print Chapter 4 (Requirements Form), pack two pens, confirm appointment time, and ensure any demo browser uses <strong>sample data only</strong> (Sample Hotel, Guest A).</li>
+  <li><strong>Observe the reception desk for 3 minutes:</strong> Notice registers, sticky notes, phone call habits, room key hooks, and printer setup before starting questions.</li>
+  <li><strong>Introduce yourself clearly:</strong> State your role as a developer studying hotel operations to see whether our system fits their workflow—never over-promise.</li>
+  <li><strong>Ask the opening question first:</strong> Always start every meeting with: <em>&ldquo;What is the biggest difficulty in running the hotel day to day?&rdquo;</em> Let the Owner answer uninterrupted.</li>
+  <li><strong>Collect Basic Profile &amp; Properties (Form Sec. 1):</strong> Confirm property count, city, timezone, currency, and immutable property code.</li>
+  <li><strong>Walk through Rooms &amp; Pricing (Sec. 2–3):</strong> Record exact room types, room numbers, capacities, base rates before tax, and extra-person fees.</li>
+  <li><strong>Trace Booking &amp; Availability flow (Sec. 4):</strong> Ask how phone vs. walk-in bookings work, how double-booking happens today, and whether stays are <code>rolling_24h</code> or fixed check-out.</li>
+  <li><strong>Watch Check-In, IDs &amp; Check-Out (Sec. 5):</strong> Ask Receptionist to walk through a sample check-in (no real guest PII!) including early arrivals, overstays, and cleaning handover.</li>
+  <li><strong>Document Payments &amp; Billing habits (Sec. 6):</strong> Record how advances, check-out totals, and taxes work today; always mark statutory items <em>confirm with the hotel and a CA or lawyer</em>.</li>
+  <li><strong>Verify Housekeeping &amp; Maintenance workflow (Sec. 7):</strong> Learn whether housekeepers use smartphones and who marks rooms inspected/out-of-order.</li>
+  <li><strong>Map Staff, Roles &amp; Reporting (Sec. 8–9):</strong> Count staff per role, check email readiness, and list what Accountant/Owner verify daily.</li>
+  <li><strong>Audit Tech, Internet &amp; Wish List (Sec. 10–12):</strong> Inspect desk PC browser, A4 printer, Wi-Fi reliability, and rank requested features.</li>
+  <li><strong>Show honest module fit only if asked:</strong> Share a 5-minute sample preview (zero real guest data) and explicitly state what is <strong>NOT IMPLEMENTED YET</strong> (Phase 3 billing/GST, 2b-2 overrides, 2c-2 extensions/cross-type moves).</li>
+  <li><strong>Close with a 60-second verbal summary:</strong> Read back your notes, list open follow-ups (Sec. 14), confirm next call date, and thank Owner and Receptionist.</li>
+</ol>
+
+<h2>3.2 Realistic Sample Visit Conversation</h2>
+<p><strong>You:</strong> &ldquo;Thank you for meeting me. Before showing anything on my laptop, may I ask: <em>What is the biggest difficulty in running the hotel day to day?</em>&rdquo;</p>
+<p><strong>Owner:</strong> &ldquo;Two things bother us most. At noon check-out rush, Reception and Housekeeping shout across the corridor about which rooms are cleaned. Also, last weekend two receptionists wrote bookings for Room 104 in two different registers.&rdquo;</p>
+<p><strong>You:</strong> &ldquo;That makes complete sense. Our software already prevents double-bookings on the same room in the database <strong>[VERIFIED: <code>0004</code>, <code>0005</code>]</strong> and tracks cleaning from dirty to available <strong>[VERIFIED: <code>0004</code>]</strong>. Tell me—how do you count one day when a guest checks in at 4 PM?&rdquo;</p>
+<p><strong>Receptionist:</strong> &ldquo;24 hours from check-in—4 PM to 4 PM next day. Even if they leave early after 2 hours, we count one full day.&rdquo;</p>
+<p><strong>You:</strong> &ldquo;That matches our rolling 24-hour stay clock <strong>[VERIFIED: <code>0005</code>]</strong>. When a guest arrives early or stays late, do you often move them to a different room type or extend by another day?&rdquo;</p>
+<p><strong>Receptionist:</strong> &ldquo;Extending by 1 day happens twice a week. Room type upgrades happen occasionally.&rdquo;</p>
+<p><strong>You:</strong> &ldquo;Thank you—I want to be 100% honest with you: switching rooms within the <em>same</em> type at check-in works today, while extending stays, switching across room types, and GST billing/invoices are not built yet (Phase 2c-2 and Phase 3) <strong>[VERIFIED: <code>0006</code>, Vol 1 Ch. 8]</strong>. Also, for GST rules and whether a printed sheet from our register screen is accepted, please confirm with your CA or lawyer.&rdquo;</p>
+<p><strong>Owner:</strong> &ldquo;Good that you told us upfront. Write down our room list and come back after you verify how extensions and bills fit our timeline.&rdquo;</p>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>What exact sentence must open every discovery meeting?</li>
+          <li>Why should you spend 3 minutes observing the reception desk before asking questions?</li>
+          <li>How do you answer if an Owner asks whether printed registers replace their paper book legally?</li>
+          <li>In the sample conversation, which feature matched the hotel immediately and which two needs had to be flagged as unbuilt?</li>
+          <li>What happens in Step 14 before you leave the hotel?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>4. Printable A4 Requirements Form (Field Visit Pack)</h1>
+<p>Carry this printed chapter on a clipboard during hotel visits. Each of the 14 sections starts on its own page so forms stay tidy while handwriting.</p>
+
+<h2>Form 1 of 14: Hotel Profile</h2>
+<table>
+  <tbody>
+    <tr><th style="width:32%">Sample / Prospect Label</th><td style="height:9mm">&nbsp;</td></tr>
+    <tr><th>Visit Date &amp; Interviewed Role(s)</th><td style="height:9mm">&nbsp;</td></tr>
+    <tr><th>Legal Entity Name (if shared)</th><td style="height:9mm">&nbsp;</td></tr>
+    <tr><th>Number of Properties</th><td>[ ] 1 property &nbsp; [ ] 2–5 properties &nbsp; [ ] 6+ properties (count: _____)</td></tr>
+    <tr><th>Property Name &amp; Short Code</th><td style="height:9mm">Name: ________________________ &nbsp; Code (immutable): ________</td></tr>
+    <tr><th>City, State &amp; Country</th><td style="height:9mm">&nbsp;</td></tr>
+    <tr><th>Timezone &amp; Currency</th><td>[ ] Asia/Kolkata (INR) &nbsp; [ ] Other TZ / Currency: ________________</td></tr>
+    <tr><th>Contact Email &amp; Desk Phone</th><td style="height:9mm">&nbsp;</td></tr>
+    <tr><th>Tax Registration / Prefixes</th><td style="height:9mm">GSTIN (format only): ________________ &nbsp; Confirm rules with a CA or lawyer.</td></tr>
+    <tr><th>Biggest Daily Difficulty (Verbatim)</th><td style="height:22mm">&nbsp;</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 2 of 14: Room Inventory Sheet</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Type Code</th>
+      <th>Room Type Name</th>
+      <th>Base Occ</th>
+      <th>Max Occ (Adults / Child)</th>
+      <th>Room Numbers / Floor Range</th>
+      <th>Total Rooms</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<p><strong>Inventory Structure Check:</strong> [ ] Numbered rooms (e.g. 101–120) &nbsp; [ ] Beds/Dormitory (not supported) &nbsp; [ ] Retired rooms to exclude: ________________________</p>
+
+<h2 class="form-page">Form 3 of 14: Pricing Rules (Before Tax)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Room Type Code</th>
+      <th>Base 24h Rate (Before Tax)</th>
+      <th>Extra Adult Rate</th>
+      <th>Extra Child Rate</th>
+      <th>Child Age / Cut-off Note</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<table>
+  <tbody>
+    <tr><th>Pricing Variability</th><td>[ ] Fixed rack rates &nbsp; [ ] Weekday/weekend differences &nbsp; [ ] Seasonal rates &nbsp; [ ] Manager overrides (who approves? ________)</td></tr>
+    <tr><th>Hourly / Short Stays</th><td>[ ] Never allowed &nbsp; [ ] Sometimes allowed (Note: our software charges full 24h days only)</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 4 of 14: Reservation Workflow</h2>
+<table>
+  <tbody>
+    <tr><th style="width:34%">Booking Channels Used</th><td>[ ] Walk-in &nbsp; [ ] Phone &nbsp; [ ] WhatsApp &nbsp; [ ] Travel Agent &nbsp; [ ] Online Sites (OTAs)</td></tr>
+    <tr><th>Room Assignment Habit</th><td>[ ] Pick exact room number at booking &nbsp; [ ] Pick room type only, assign room at arrival</td></tr>
+    <tr><th>Multi-Room Group Bookings</th><td>[ ] Rare &nbsp; [ ] Common (max rooms per booking: _____)</td></tr>
+    <tr><th>Advance Notice Window</th><td>Typical days ahead: _____ &nbsp; Max months ahead: _____</td></tr>
+    <tr><th>No-Show &amp; Cancellation Habits</th><td style="height:18mm">Cutoff hours: _____ &nbsp; Notes:</td></tr>
+    <tr><th>Double-Booking Pain Frequency</th><td>[ ] Never &nbsp; [ ] Monthly &nbsp; [ ] Weekly &nbsp; [ ] Causes disputes at arrival</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 5 of 14: Check-In &amp; Check-Out Policies</h2>
+<table>
+  <tbody>
+    <tr><th style="width:34%">Day Calculation Model</th><td>[ ] Rolling 24 hours from check-in &nbsp; [ ] Fixed check-out time (Time: _____) &nbsp; [ ] Mixed</td></tr>
+    <tr><th>Standard Check-In / Out Reference</th><td>Check-in time: _____ &nbsp; Check-out time: _____ &nbsp; Turnaround buffer (mins): _____</td></tr>
+    <tr><th>Early Check-Out Handling</th><td>[ ] Hold room until 24h due-out &nbsp; [ ] Release room right after cleaning</td></tr>
+    <tr><th>Overstay Policy</th><td style="height:15mm">[ ] Grace mins: _____ &nbsp; [ ] Full extra day &nbsp; [ ] Hourly charge (needs Phase 3)</td></tr>
+    <tr><th>Guest ID Collection Habit</th><td>[ ] Primary adult only &nbsp; [ ] Every adult &nbsp; [ ] Printed register check (<em>Confirm with the hotel and a CA or lawyer</em>)</td></tr>
+    <tr><th>Extensions &amp; Room Swaps</th><td>Extensions/week: _____ &nbsp; Same-type swaps: _____ &nbsp; Cross-type upgrades: _____</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 6 of 14: Payments &amp; Billing (Phase 3 Discovery)</h2>
+<table>
+  <tbody>
+    <tr><th style="width:34%">Payment Modes Accepted</th><td>[ ] Cash &nbsp; [ ] UPI &nbsp; [ ] Card &nbsp; [ ] Bank Transfer &nbsp; [ ] Corporate Credit</td></tr>
+    <tr><th>Advance Payment Policy</th><td>[ ] Always required &nbsp; [ ] Walk-ins / new guests only &nbsp; [ ] Regulars skip advance</td></tr>
+    <tr><th>Extra Charges Tracked</th><td>[ ] Room tariff only &nbsp; [ ] Extra bed &nbsp; [ ] Food/Tea &nbsp; [ ] Laundry &nbsp; [ ] Damage</td></tr>
+    <tr><th>Invoice / Receipt Numbering</th><td style="height:14mm">Invoice prefix: ________ &nbsp; Receipt prefix: ________ &nbsp; (<em>Confirm with the hotel and a CA or lawyer</em>)</td></tr>
+    <tr><th>GST / Tax Practice Observed</th><td style="height:24mm">How hotel bills today (do NOT advise tax rules; <em>confirm with a CA or lawyer</em>):</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 7 of 14: Housekeeping &amp; Maintenance</h2>
+<table>
+  <tbody>
+    <tr><th style="width:34%">Handover Notification Today</th><td>[ ] Intercom / Shout &nbsp; [ ] WhatsApp &nbsp; [ ] Paper slip &nbsp; [ ] Supervisor check</td></tr>
+    <tr><th>Inspection Step Needed?</th><td>[ ] Cleaned -&gt; Available directly &nbsp; [ ] Cleaned -&gt; Supervisor Inspected -&gt; Available</td></tr>
+    <tr><th>Cleaner Phone Access</th><td>[ ] Every cleaner has smartphone &nbsp; [ ] Shared floor phone &nbsp; [ ] No phones</td></tr>
+    <tr><th>Out-of-Order / Repairs</th><td style="height:22mm">How rooms are blocked and who approves release:</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 8 of 14: Staff &amp; Permissions Matrix</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Our Role</th>
+      <th>Staff Count</th>
+      <th>Own Email? (Y/N)</th>
+      <th>Shifts / Notes (Who should NOT see rates or IDs?)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Owner</td><td style="height:9mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td>Org Admin</td><td style="height:9mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td>Property Manager</td><td style="height:9mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td>Front Desk</td><td style="height:9mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td>Housekeeping</td><td style="height:9mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td>Accounting</td><td style="height:9mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 9 of 14: Reports &amp; Registers</h2>
+<table>
+  <tbody>
+    <tr><th style="width:34%">Daily Operational Sheets</th><td>[ ] Arrivals/Departures &nbsp; [ ] Guest Register &nbsp; [ ] Room Cleaning List &nbsp; [ ] Occupancy Count</td></tr>
+    <tr><th>Financial / Audit Sheets</th><td>[ ] Daily cash/UPI summary &nbsp; [ ] Pending dues &nbsp; [ ] Staff change audit &nbsp; [ ] CA monthly export</td></tr>
+    <tr><th>Compliance &amp; Register Note</th><td style="height:20mm">Confirm every report/register legal requirement with the hotel and a CA or lawyer:</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 10 of 14: Existing Technology &amp; Internet</h2>
+<table>
+  <tbody>
+    <tr><th style="width:34%">Current Tools Replaced</th><td>[ ] Paper registers only &nbsp; [ ] Excel/Sheets &nbsp; [ ] Legacy offline HMS &nbsp; [ ] Cloud HMS</td></tr>
+    <tr><th>Desk Hardware</th><td>PC count: _____ &nbsp; OS/Browser: _______________ &nbsp; RAM: _____ &nbsp; Printer: [ ] A4 [ ] Thermal [ ] None</td></tr>
+    <tr><th>Internet Reliability</th><td>[ ] Broadband + UPS &nbsp; [ ] Mobile hotspot backup &nbsp; [ ] Frequent outages (duration: _____)</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 11 of 14: Current Problems (Pain Points)</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 12 of 14: Requested Features &amp; Priority</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Requested Feature</th>
+      <th>Must Have Before Go-Live?</th>
+      <th>Owner Priority (H/M/L)</th>
+      <th>Our Status (Built / Phase 2b-2/2c-2 / Phase 3)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="height:11mm">&nbsp;</td><td>[ ] Yes &nbsp; [ ] Later</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:11mm">&nbsp;</td><td>[ ] Yes &nbsp; [ ] Later</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:11mm">&nbsp;</td><td>[ ] Yes &nbsp; [ ] Later</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:11mm">&nbsp;</td><td>[ ] Yes &nbsp; [ ] Later</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:11mm">&nbsp;</td><td>[ ] Yes &nbsp; [ ] Later</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 13 of 14: Visit Field Notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+
+<h2 class="form-page">Form 14 of 14: Follow-Ups &amp; Next Actions</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Action / Open Question</th>
+      <th>Owner (Us / Hotel / CA)</th>
+      <th>Target Date</th>
+      <th>Done</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>[ ]</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>[ ]</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>[ ]</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>[ ]</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>[ ]</td></tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does each of the 14 form sections start on its own page?</li>
+          <li>Which form section checks whether staff have personal email addresses for invite onboarding?</li>
+          <li>What must be written next to GSTIN, invoice prefixes, and daily guest register notes?</li>
+          <li>Why does Form 2 ask specifically whether retired rooms or dormitory beds exist?</li>
+          <li>Why does Form 12 ask the Owner to separate <em>Must Have Before Go-Live</em> from <em>Later</em>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>5. Module Mapping Template &amp; Filled Table</h1>
+
+<h2>5.1 Blank Mapping Template</h2>
+<p>After returning from Sample Hotel, copy every item from Form 4–12 into the table below. Only use these six labels in <strong>Support today</strong>: <code>already supported</code>, <code>needs configuration</code>, <code>needs modification</code>, <code>new feature</code>, <code>not feasible</code>, or <code>needs clarification</code>.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Owner Requirement</th>
+      <th>Our Module</th>
+      <th>Support Today</th>
+      <th>Change Needed</th>
+      <th>Priority</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+
+<h2>5.2 Code-Verified Filled Mapping Table (Snapshot at Commit <code>ca7c902</code>)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Owner Requirement</th>
+      <th>Our Module</th>
+      <th>Support Today (Code-Verified)</th>
+      <th>Change Needed</th>
+      <th>Priority</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Prevent two receptionists from double-booking a room at the same time</td>
+      <td>Reservations (<code>0004</code>, <code>0005</code>, <code>/reservations/new</code>)</td>
+      <td><strong>already supported</strong> <strong>[VERIFIED: <code>excl_room_allocations_active</code>, <code>create_reservation</code>]</strong></td>
+      <td>None (browser verification on <code>hms-dev</code> recommended).</td>
+      <td>Done</td>
+    </tr>
+    <tr>
+      <td>Rolling 24-hour stays (e.g., 3 PM check-in to 3 PM next day)</td>
+      <td>Reservations &amp; Settings (<code>0005</code>, <code>0006</code>)</td>
+      <td><strong>already supported</strong> <strong>[VERIFIED: <code>computeRolling24hWindow</code>, <code>0005</code>]</strong></td>
+      <td>None.</td>
+      <td>Done</td>
+    </tr>
+    <tr>
+      <td>Keep Housekeeper from seeing guest names, mobiles, IDs, and prices</td>
+      <td>Auth &amp; Rooms (<code>0004</code>–<code>0006</code>, <code>/rooms</code>)</td>
+      <td><strong>already supported</strong> <strong>[VERIFIED: <code>list_room_occupancy</code>, RLS on <code>guests</code>/<code>reservations</code>]</strong></td>
+      <td>None.</td>
+      <td>Done</td>
+    </tr>
+    <tr>
+      <td>Add 30-minute cleaning turnaround buffer between checkout and next booking</td>
+      <td>Hotel Settings (<code>0005</code>, <code>/settings</code>)</td>
+      <td><strong>needs configuration</strong> <strong>[VERIFIED: <code>hotel_settings.turnaround_minutes</code>]</strong></td>
+      <td>Set <code>turnaround_minutes = 30</code> on <code>/settings</code> for Sample Hotel.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Allow same-day re-booking immediately if Guest A leaves early</td>
+      <td>Hotel Settings &amp; Check-Out (<code>0006</code>, <code>/settings</code>)</td>
+      <td><strong>needs configuration</strong> <strong>[VERIFIED: <code>release_room_on_early_checkout</code>]</strong></td>
+      <td>Toggle <em>Release room allocation immediately on early check-out</em> on <code>/settings</code>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Return user to <code>/reservations/register</code> directly after signing in</td>
+      <td>Auth &amp; Edge Proxy (<code>app/auth/actions.ts</code>, <code>proxy.ts</code>)</td>
+      <td><strong>needs modification</strong> <strong>[VERIFIED: <code>app/auth/actions.ts#L145</code>]</strong></td>
+      <td>Forward all <code>sanitizeNextPath</code> paths instead of dropping to <code>/dashboard</code>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Manager price discount/override at booking or room move across room types</td>
+      <td>Reservations &amp; Check-In (<code>0005</code>, <code>0006</code>)</td>
+      <td><strong>new feature</strong> (Slice 2b-2 / 2c-2: <strong>NOT IMPLEMENTED YET</strong>) <strong>[VERIFIED: <code>0006</code> line 1768]</strong></td>
+      <td>New migrations + RPCs for rate overrides, stay extensions, cross-type moves, time fixes.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Collect advances, payments, GST slabs, and print GST tax invoices</td>
+      <td>Phase 3 Billing (<strong>NOT IMPLEMENTED YET</strong>)</td>
+      <td><strong>new feature</strong> <strong>[VERIFIED: <code>check_out_reservation</code> only records overstay mins]</strong></td>
+      <td>Build payment ledger, configurable tax engine, and invoice/receipt templates. <em>Confirm with the hotel and a CA or lawyer.</em></td>
+      <td>Critical</td>
+    </tr>
+    <tr>
+      <td>Fixed 11 AM check-out clock instead of rolling 24 hours</td>
+      <td>Hotel Settings &amp; Reservations (<code>0005</code>)</td>
+      <td><strong>new feature</strong> (schema enum exists; blocked by <code>guard_hotel_settings_stay_policy</code>) <strong>[VERIFIED]</strong></td>
+      <td>Implement <code>fixed_checkout</code> range calculation in <code>create_reservation</code> &amp; <code>check_in_reservation</code>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Run completely offline inside the hotel with zero internet connection</td>
+      <td>Architecture (<code>lib/supabase/server.ts</code>)</td>
+      <td><strong>not feasible</strong> (in current cloud SaaS design) <strong>[VERIFIED: Next.js + hosted Supabase]</strong></td>
+      <td>Explain cloud requirement upfront; recommend mobile hotspot backup on Form 10.</td>
+      <td>N/A</td>
+    </tr>
+    <tr>
+      <td>Store full Aadhaar/Passport photo scans inside the HMS</td>
+      <td>Guest Identity (<code>0005</code>, <code>0006</code>)</td>
+      <td><strong>not feasible</strong> (by design privacy boundary: only <code>id_type</code> + <code>id_last4</code>) <strong>[VERIFIED]</strong></td>
+      <td>Keep physical/approved external verification separate; <em>confirm with the hotel and a CA or lawyer</em>.</td>
+      <td>N/A</td>
+    </tr>
+    <tr>
+      <td>Whether printed sheets from <code>/reservations/register</code> satisfy local rules</td>
+      <td>Daily Register (<code>/reservations/register</code>)</td>
+      <td><strong>needs clarification</strong> <strong>[VERIFIED: footer disclaimer in <code>guest-register-view.tsx</code>]</strong></td>
+      <td>Hotel must <em>confirm with the hotel and a CA or lawyer</em> before retiring bound paper books.</td>
+      <td>Critical</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>What is the difference between <em>needs configuration</em> and <em>needs modification</em> in our mapping table?</li>
+          <li>Why is <em>fixed 11 AM check-out</em> classified as <em>new feature</em> even though <code>fixed_checkout</code> appears in <code>0005</code>?</li>
+          <li>Why are storing full ID photos and running completely offline marked <em>not feasible</em> today?</li>
+          <li>Which row in the filled table is a verified code bug requiring a small fix in <code>app/auth/actions.ts</code>?</li>
+          <li>Why is printed register acceptance classified as <em>needs clarification</em>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>6. Turning Owner Answers Into a Short Requirements Doc</h1>
+
+<h2>6.1 The 10-Section Requirements Structure</h2>
+<p>Before writing code or configuring a hotel workspace, turn your handwritten Form 4 notes into a 2-page Requirements Document using the 10 headings below. Short, concrete sentences prevent misunderstandings later:</p>
+<ol>
+  <li><strong>Business:</strong> Why the hotel wants software and the measurable goal (e.g., end double-bookings).</li>
+  <li><strong>Functional:</strong> Specific user workflows needed (rooms, reservations, check-in/out, billing).</li>
+  <li><strong>Non-Functional:</strong> Device support (old PC + Android phone), page speed, timezone accuracy, B&amp;W A4 print.</li>
+  <li><strong>Roles:</strong> Exact count of staff mapped to our 6 roles.</li>
+  <li><strong>Business Rules:</strong> Rolling 24h vs. fixed checkout, turnaround minutes, early-checkout rule, capacity caps.</li>
+  <li><strong>Data:</strong> Money in integer paise, UTC storage, last-4 IDs only, retired room preservation.</li>
+  <li><strong>Security:</strong> Invite-only onboarding, server/RLS enforcement, no ID access for <code>accounting</code>, zero booking access for <code>housekeeping</code>.</li>
+  <li><strong>Integrations:</strong> External tools (email SMTP, printers, or &ldquo;None in Pilot 1&rdquo;).</li>
+  <li><strong>Acceptance Criteria:</strong> Pass/fail tests the Owner will verify before go-live.</li>
+  <li><strong>Scope Limits:</strong> Explicitly what is out of scope in Phase 1 / Phase 2c-1 (no hourly stays, no Phase 3 billing yet).</li>
+</ol>
+
+<h2>6.2 Worked Example: Sample Hotel (20 Rooms)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Section</th>
+      <th>Worked Example for Sample Hotel</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Business</strong></td>
+      <td>Sample Hotel (20 rooms, single property) wants to stop double-bookings between shift receptionists and replace corridor shouting with live cleaning status tracking.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Functional</strong></td>
+      <td>Configure 2 room types (<code>STD</code> 14 rooms, <code>DLX</code> 6 rooms), manage <code>dirty -&gt; cleaning -&gt; cleaned -&gt; inspected -&gt; available</code>, book phone/walk-in stays, check in/out with companion names, and print daily A4 guest register <strong>[VERIFIED: supported in commit <code>ca7c902</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Non-Functional</strong></td>
+      <td>Must run smoothly on 1 reception desktop browser (broadband + mobile hotspot backup), 2 housekeepers' budget Android phones, and 1 A4 printer; times shown in 12-hour <code>Asia/Kolkata</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Roles</strong></td>
+      <td>1 <code>owner</code>, 1 <code>property_manager</code>, 2 <code>front_desk</code>, 2 <code>housekeeping</code>, 1 external <code>accounting</code> user (all have personal emails) <strong>[VERIFIED: <code>lib/staff/permissions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>5. Business Rules</strong></td>
+      <td><code>rolling_24h</code> stay policy; <code>turnaround_minutes = 30</code>; <code>release_room_on_early_checkout = true</code>; specific room assigned at booking; rates before tax only until Phase 3 <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>6. Data</strong></td>
+      <td>Store room tariffs as integer paise; record primary + companion adults and <strong>ID type + last 4 chars only</strong> (never full numbers or ID photos) <strong>[VERIFIED: <code>0006</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>7. Security</strong></td>
+      <td>Every staff member uses their own confirmed account via <code>/invite/[token]</code>; <code>housekeeping</code> never sees guest/booking rows; <code>accounting</code> sees zero IDs; <code>/reservations/register</code> restricted to front desk + managers <strong>[VERIFIED: <code>lib/reservations/permissions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>8. Integrations</strong></td>
+      <td>None in Pilot 1 (no OTA channel manager or automated email marketing; browser Print Dialog outputs A4 register sheets).</td>
+    </tr>
+    <tr>
+      <td><strong>9. Acceptance Criteria</strong></td>
+      <td>1) Two receptionists booking Room 101 simultaneously produce 1 booking and 1 conflict alert. 2) Check-out turns room <code>dirty</code> immediately on Housekeeper phone. 3) Accountant sees rates on <code>/reservations/[id]</code> with zero IDs.</td>
+    </tr>
+    <tr>
+      <td><strong>10. Scope Limits</strong></td>
+      <td>Excluded until later slices/Phase 3: advances, cash/UPI receipts, GST tax calculation &amp; invoices, stay extensions, cross-type room upgrades, and fixed check-out clocks. For GST and paper register rules: <em>Confirm with the hotel and a CA or lawyer.</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why must Section 10 (<em>Scope Limits</em>) list what the software will NOT do in Pilot 1?</li>
+          <li>How do Acceptance Criteria differ from vague wishes like &ldquo;fast and easy&rdquo;?</li>
+          <li>Which two Sample Hotel settings in Section 5 directly configure <code>hotel_settings</code>?</li>
+          <li>Why does Section 4 verify whether all 7 staff have personal emails?</li>
+          <li>What non-functional constraint on reception hardware dictates <code>min-h-11</code> UI buttons and B&amp;W A4 printing?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>7. Privacy and Responsible Data Collection</h1>
+
+<h2>7.1 Strict Field Privacy Rules During Visits</h2>
+<p>Hotel reception desks hold real guest identities, mobile numbers, bank details, and passwords. As a student developer visiting before any contract or production security audit is signed, follow these non-negotiable rules on every visit:</p>
+<ul>
+  <li><strong>Never collect passwords or payment credentials:</strong> Never ask an Owner or Receptionist for their email password, UPI PIN, bank login, card terminal password, or Supabase dashboard password. If they invite you or test the app, they create and keep their own password.</li>
+  <li><strong>Never photograph or copy real guest IDs or registers:</strong> Do not take photos of physical guest registers, guest Aadhaar cards, passports, or old software screens showing real people. Write down <em>column names only</em> (e.g., &ldquo;register has Date, Name, Mobile, ID Type&rdquo;)—never real rows.</li>
+  <li><strong>Ask permission before viewing any record:</strong> Before glancing at an open ledger, Excel sheet, or desk PC screen, explicitly ask the Owner or Manager for permission and ask them to open a blank template or hide guest columns.</li>
+  <li><strong>Never show real guest data in demos:</strong> Any sample booking, screenshot, or training walkthrough must use fictional placeholders like <code>Sample Hotel</code>, <code>Guest A</code>, <code>9000000001</code>, and <code>0001</code>.</li>
+  <li><strong>Legal &amp; retention boundaries:</strong> Never advise on data retention periods, police reporting, or tax filing requirements—always write: <em>Confirm with the hotel and a CA or lawyer.</em></li>
+</ul>
+
+<h2>7.2 Safe Data-Migration Preparation Checklist</h2>
+<p>When a hotel transitions from paper registers or Excel to our HMS, only room structure and upcoming verified reservations should ever be entered cleanly—never copy raw unverified dumps or full ID numbers:</p>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Preparation Check Before Entering Data</th>
+      <th>Why &amp; Code/Schema Tie-In</th>
+      <th>Done</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>Confirm production Supabase project is separate from <code>hms-test</code> and <code>hms-dev</code>.</td>
+      <td>Prevents mixing developer test rows with live customer data <strong>[VERIFIED: <code>AGENTS.md</code>]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Confirm every staff user owns a private email and understands invite links are single-use.</td>
+      <td><code>accept_invitation</code> requires confirmed email matching the invite (<code>0001</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Verify room numbers and codes cleanly once (remember <code>properties.code</code>, <code>timezone</code>, <code>currency_code</code>, and <code>room_types.code</code> are immutable).</td>
+      <td>Protected by triggers in <code>0003</code> and <code>0004</code>; retired room numbers cannot be reused <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Strip all full government ID numbers and ID scan files—keep <strong>ID type + last 4 only</strong>.</td>
+      <td>Matches schema CHECKs in <code>0005</code>/<code>0006</code> (<code>^[A-Z0-9]{4}$</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Keep existing paper/legacy archive strictly under the hotel's control; do not store backups on your personal laptop.</td>
+      <td>Protects guest privacy and prevents accidental data leaks on shared/student devices.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td><em>Confirm with the hotel and a CA or lawyer</em> what historical guest, tax, and register records must remain retained offline.</td>
+      <td>Software <code>audit_logs</code> keeps guest contact fields indefinitely today (Ch. 9 gap) <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>What should you write in your notebook when inspecting an existing guest register instead of copying rows?</li>
+          <li>Why must you never store real hotel database exports or guest lists on your personal student laptop?</li>
+          <li>If Sample Hotel hands over a spreadsheet containing 12-digit Aadhaar numbers, why will our database reject importing them directly?</li>
+          <li>Which four fields become locked in the database right after onboarding or room-type creation?</li>
+          <li>Why must you ask permission before looking at any hotel screen or ledger, even when sitting beside the Receptionist?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>8. After the Visit: From Visit to Go-Live</h1>
+
+<h2>8.1 End-to-End Flow From Visit to Go-Live</h2>
+<pre>
+[1. Field Visit] -&gt; [2. Module Map &amp; Req Doc] -&gt; [3. Owner Sign-Off &amp; CA Check]
+       |                                                       |
+       v                                                       v
+  (Form 4 Notes)                                 [4. Dev / Build Missing Slices]
+                                                               |
+                                                               v
+[7. Live Parallel Run] &lt;- [6. Role Training] &lt;- [5. Property &amp; Staff Onboarding]
+(Keep paper backup 1 wk)  (Using Vol 2 tests)   (Settings, types, rooms, invites)
+</pre>
+
+<h2>8.2 Six Documents to Prepare After Any Hotel Visit</h2>
+<ol>
+  <li><strong>Filled Discovery Form (Ch. 4):</strong> Typed up cleanly within 24 hours with zero real guest PII.</li>
+  <li><strong>Module Mapping Table (Ch. 5):</strong> Every requirement marked <code>already supported</code>, <code>needs configuration</code>, <code>needs modification</code>, <code>new feature</code>, <code>not feasible</code>, or <code>needs clarification</code>.</li>
+  <li><strong>Short Requirements Document (Ch. 6):</strong> Signed or emailed to the Owner confirming exact scope limits and acceptance criteria.</li>
+  <li><strong>CA / Legal Confirmation List:</strong> Open questions on taxes, GST slabs, invoice wording, and daily register acceptance (<em>Confirm with the hotel and a CA or lawyer</em>).</li>
+  <li><strong>Onboarding Report (example below):</strong> Records exact org slug, immutable property code, room counts, initial settings, and invited staff seats.</li>
+  <li><strong>Hotel-Specific Implementation Checklist:</strong> Step-by-step go-live checklist signed off before turning off legacy notebooks (run parallel for at least 7 days first).</li>
+</ol>
+
+<h2>8.3 Example Onboarding Report — Sample Hotel (20 Rooms)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Field</th>
+      <th>Sample Hotel Record (Prepared for Go-Live)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Organization &amp; Slug</strong></td><td>Sample Hotel Group (<code>sample-hotel-group</code>) — immutable after onboarding <strong>[VERIFIED: <code>0001</code>]</strong></td></tr>
+    <tr><td><strong>Property, Code, TZ &amp; Currency</strong></td><td>Sample Hotel Main (<code>SH01</code>), <code>Asia/Kolkata</code>, <code>INR</code> — code/TZ/currency locked after creation <strong>[VERIFIED: <code>0003</code>]</strong></td></tr>
+    <tr><td><strong><code>hotel_settings</code> Configured</strong></td><td><code>stay_policy = rolling_24h</code>, <code>turnaround_minutes = 30</code>, <code>release_room_on_early_checkout = true</code>, <code>date_format = DD/MM/YYYY</code>, prefixes <code>SHINV</code> / <code>SHRCP</code> <strong>[VERIFIED: <code>0003</code>, <code>0005</code>, <code>0006</code>]</strong></td></tr>
+    <tr><td><strong>Room Types Created</strong></td><td><code>STD</code> (14 rooms, base 2 / max 3, 24h rate &#8377;1,800 before tax); <code>DLX</code> (6 rooms, base 2 / max 4, 24h rate &#8377;2,800 before tax) <strong>[VERIFIED: <code>0004</code>]</strong></td></tr>
+    <tr><td><strong>Rooms Loaded</strong></td><td>Rooms <code>101</code>–<code>114</code> (<code>STD</code>), <code>201</code>–<code>206</code> (<code>DLX</code>); initial cleaning status verified physically before day 1</td></tr>
+    <tr><td><strong>Staff Accounts Invited</strong></td><td>1 <code>owner</code>, 1 <code>property_manager</code>, 2 <code>front_desk</code>, 2 <code>housekeeping</code>, 1 <code>accounting</code> (all emails confirmed)</td></tr>
+    <tr><td><strong>Known Gaps Agreed</strong></td><td>Invoices/advances/GST handled externally until Phase 3; stay extensions &amp; cross-type moves noted for Slice 2c-2; register legality confirmed by hotel's CA/lawyer</td></tr>
+  </tbody>
+</table>
+
+<h2>8.4 Hotel-Specific Implementation Checklist</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Go-Live Step</th>
+      <th>Verification Proof Required</th>
+      <th>Done</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Complete Pilot-Readiness Checklist (Vol 1 Ch. 8)</td><td>Deployed HTTPS app, prod Supabase DB, backups, custom SMTP, monitoring, known bugs fixed.</td><td>[ ]</td></tr>
+    <tr><td>2</td><td>Create org, property, and <code>hotel_settings</code></td><td>Verified <code>code</code>, <code>timezone</code>, <code>turnaround_minutes</code>, and prefixes match Ch. 6 Req Doc.</td><td>[ ]</td></tr>
+    <tr><td>3</td><td>Create room types and bulk-add numbered rooms</td><td>Counts and rupee rates verified by Owner; zero placeholder rooms left.</td><td>[ ]</td></tr>
+    <tr><td>4</td><td>Send <code>/staff</code> invite links and verify confirmations</td><td>All 6 role boundaries tested using Vol 2 Test T13 with staff present.</td><td>[ ]</td></tr>
+    <tr><td>5</td><td>Enter upcoming confirmed bookings cleanly</td><td>No overlapping rooms; verify against <code>/reservations/availability</code>.</td><td>[ ]</td></tr>
+    <tr><td>6</td><td>Train Reception &amp; Housekeeping + test A4 Print</td><td>Each shift completes walk-in, check-in, check-out, cleaning cycle, and register print.</td><td>[ ]</td></tr>
+    <tr><td>7</td><td>Run 7-day parallel check alongside existing books</td><td>Zero missing bookings, zero double-bookings, Owner approves cutover.</td><td>[ ]</td></tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why should a hotel keep its paper or existing process running alongside the software during Week 1 (parallel run)?</li>
+          <li>Why must property <code>code</code>, <code>timezone</code>, and <code>currency_code</code> be double-checked before clicking Submit on <code>/onboarding</code>?</li>
+          <li>Which six documents sit between the initial discovery visit and go-live?</li>
+          <li>In the Sample Hotel Onboarding Report, why are GST invoices and stay extensions listed under <em>Known Gaps Agreed</em>?</li>
+          <li>What test from Volume 2 confirms that role boundaries work for Sample Hotel's actual invited staff?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+<h1>9. Four Role-Play Scenarios &amp; Answer Key</h1>
+<p>Practice these four realistic cases on paper before visiting real hotels. Read each Owner's staged answers, answer all 7 study prompts on blank paper, and then check Section 9.5 (Answer Key).</p>
+
+<h2>9.1 Scenario 1: The 15-Room Lodge</h2>
+<ul>
+  <li><strong>Stage 1 (Opening):</strong> Owner says: &ldquo;We have 15 non-AC and AC rooms near the bus stand. Bookings happen on walk-in only, 24 hours from check-in. Biggest trouble is guests staying 2 extra hours without reception noticing, and cleaners not knowing which room just checked out.&rdquo;</li>
+  <li><strong>Stage 2 (Staff &amp; Tech):</strong> &ldquo;Only I (Owner), 1 day Receptionist, 1 night Receptionist (sharing one reception email? Wait—we can give them separate Gmail accounts), and 2 cleaners who own budget Android phones. Broadband + mobile hotspot.&rdquo;</li>
+  <li><strong>Stage 3 (Billing &amp; Rules):</strong> &ldquo;We take cash/UPI at check-in, write a paper receipt, and keep a bound guest register.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> (a) Which modules fit today? (b) How would you configure <code>/settings</code> and <code>/rooms/types</code>? (c) Which features are missing? (d) Which business rules apply? (e) What security setup is needed? (f) Which 2 questions did you forget to ask? (g) What implementation order would you propose?</p>
+
+<h2>9.2 Scenario 2: Paper Registers + Old Offline Software</h2>
+<ul>
+  <li><strong>Stage 1:</strong> Owner says: &ldquo;We run 35 rooms on an 8-year-old desktop billing package that crashes once a week, PLUS a handwritten arrival diary because the software lets two clerks accidentally sell the same room.&rdquo;</li>
+  <li><strong>Stage 2:</strong> &ldquo;Check-out is fixed 11 AM. Guests frequently request extra 1-day extensions and room upgrades from Standard to Suite mid-stay. We also take GST billing from the old software.&rdquo;</li>
+  <li><strong>Stage 3:</strong> &ldquo;Two accountants check monthly bills and want guest phone numbers hidden from housekeepers.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> Answer (a) through (g) above for this 35-room hotel.</p>
+
+<h2>9.3 Scenario 3: A Hotel Running on Excel</h2>
+<ul>
+  <li><strong>Stage 1:</strong> Owner of a 22-room town hotel says: &ldquo;Everything is in one big Excel workbook with 12 tabs. Last month someone accidentally deleted 3 days of booking rows, and another time someone changed room prices in the formula cell.&rdquo;</li>
+  <li><strong>Stage 2:</strong> &ldquo;Rolling 24-hour stays, mostly phone + walk-in, 30-minute cleaning gap, we want to see who changed any booking or setting.&rdquo;</li>
+  <li><strong>Stage 3:</strong> &ldquo;Our Excel sheet currently saves full 12-digit ID numbers and scans in a shared desktop folder.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> Answer (a) through (g) above for this Excel-based hotel.</p>
+
+<h2>9.4 Scenario 4: A Hotel With Many Receptionists (4 Shifts + 2 Branches)</h2>
+<ul>
+  <li><strong>Stage 1:</strong> Org Admin runs 2 properties (25 rooms each) across two towns with 6 rotating receptionists, 2 property managers, 4 housekeepers, and 1 central accountant.</li>
+  <li><strong>Stage 2:</strong> &ldquo;Receptionists fight over who double-booked Room 202 during shift change, and one receptionist gave an unapproved discount last week. Also, night-shift staff sometimes click Check-In at the wrong time or cancel confirmed bookings without giving a real reason.&rdquo;</li>
+  <li><strong>Stage 3:</strong> &ldquo;We want Branch A receptionists blocked from viewing Branch B bookings, and Org Admin must never accidentally delete the Owner.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> Answer (a) through (g) above for this 2-branch group.</p>
+
+<h2>9.5 Answer Key (All 4 Scenarios)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Scenario</th>
+      <th>(a–c) Modules, Config &amp; Missing Features</th>
+      <th>(d–g) Rules, Security, Forgot Questions &amp; Order</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>S1: 15-Room Lodge</strong></td>
+      <td><strong>Modules:</strong> Phase 1 + 2a + 2b-1 + 2c-1 (<code>/rooms</code>, <code>/reservations</code>, <code>/reservations/register</code>). <strong>Config:</strong> <code>rolling_24h</code>, <code>turnaround_minutes</code> (e.g. 15–30), 2 room types, 15 rooms. <strong>Missing:</strong> Cash/UPI ledger &amp; receipts (Phase 3), hourly stays, overstay fee charging <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> 24h rolling day, overdue stay blocks room &amp; triggers red badge, check-out sets room <code>dirty</code>. <strong>Security:</strong> Give each receptionist &amp; cleaner their own confirmed email; cleaners get <code>housekeeping</code> (no PII). <strong>Forgot:</strong> (1) How early-checkout rooms resell; (2) CA/lawyer check on guest register &amp; tax threshold. <strong>Order:</strong> Pilot after Phase 3 billing if receipts are mandatory, or parallel ops-only test now.</td>
+    </tr>
+    <tr>
+      <td><strong>S2: Paper + Old Software</strong></td>
+      <td><strong>Modules:</strong> Only 2a room cleaning &amp; <code>/reservations/availability</code> fit today without workflow change. <strong>Config:</strong> Cannot configure 11 AM fixed checkout (blocked in <code>0005</code>). <strong>Missing (Critical):</strong> <code>fixed_checkout</code> mode, Slice 2c-2 extensions &amp; cross-type upgrades, Phase 3 GST invoices <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> Hotel relies on fixed checkout + GST billing + cross-type moves—not ready for direct cutover! <strong>Security:</strong> <code>accounting</code> reads rates without IDs; <code>housekeeping</code> isolated. <strong>Forgot:</strong> (1) Backup/export format from old app; (2) Confirm GST rules &amp; register with hotel + CA/lawyer. <strong>Order:</strong> Wait for Slice 2c-2 + <code>fixed_checkout</code> + Phase 3 before migrating.</td>
+    </tr>
+    <tr>
+      <td><strong>S3: Excel Hotel</strong></td>
+      <td><strong>Modules:</strong> Excellent fit for Phase 1 + 2a + 2b-1 + 2c-1 (audit log, immutable snapshots, no deletion). <strong>Config:</strong> <code>rolling_24h</code>, <code>turnaround_minutes = 30</code>, 22 rooms, <code>/audit-logs</code>. <strong>Missing:</strong> Phase 3 billing/receipts &amp; 2b-2 price overrides <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> Snapshots prevent changing prices on booked stays; nothing is deleted; audit log records every change. <strong>Security:</strong> Stop storing 12-digit IDs/scans—our DB stores only <code>id_type</code> + last 4 (<code>0005</code>); confirm retention with CA/lawyer. <strong>Forgot:</strong> (1) Internet outage backup at desk; (2) Exact count &amp; roles of all Excel users. <strong>Order:</strong> Fix <code>next</code> redirect bug + finish Phase 3 billing, then migrate active future bookings cleanly.</td>
+    </tr>
+    <tr>
+      <td><strong>S4: Multi-Branch &amp; Many Receptionists</strong></td>
+      <td><strong>Modules:</strong> Multi-property org model (<code>staff_memberships</code>), <code>excl_room_allocations_active</code>, <code>cancel_reservation</code> reason rule, <code>org_admin</code> &lt; <code>owner</code> hierarchy. <strong>Config:</strong> 2 properties under 1 org; assign each receptionist &amp; manager only their property. <strong>Missing:</strong> Time corrections (2c-2), rate discounts/overrides (2b-2), billing (Phase 3) <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> Concurrent booking hits <code>23P01</code>; cancel demands non-empty reason; only managers see override boxes; night-shift check-in uses server <code>now()</code> (no manual time entry). <strong>Security:</strong> Property-scoped RLS isolates Branch A from Branch B; <code>org_admin</code> blocked from editing <code>owner</code> (<code>0001</code>). <strong>Forgot:</strong> (1) Who approves night-shift overrides if no manager is on site; (2) Accountant org-wide vs. single-branch access. <strong>Order:</strong> Fix auth redirect + build 2b-2/2c-2 + Phase 3, then roll out Branch A first.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why is Scenario 2 (<em>fixed 11 AM checkout + frequent cross-type upgrades + GST invoices</em>) NOT ready for immediate go-live today?</li>
+          <li>How does our system fix Scenario 3's Excel problem of staff accidentally deleting bookings or changing booked prices?</li>
+          <li>In Scenario 4, which database mechanisms isolate Branch A receptionists from Branch B and protect the Owner from Org Admin?</li>
+          <li>Why should Scenario 1 never allow two receptionists to share one email login?</li>
+          <li>Across all four scenarios, what phrase must guide every tax, invoice, and register legal question?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

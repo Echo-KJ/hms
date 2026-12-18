@@ -383,8 +383,11 @@ export function NewReservationForm({
     );
   }, [selectedRoomDetails, days]);
 
-  const normalizedSearchPreview = mobileQuery.trim()
-    ? normalizeIndianMobile(mobileQuery).normalized
+  const normalizedMobileInfo = mobileQuery.trim()
+    ? normalizeIndianMobile(mobileQuery)
+    : null;
+  const normalizedSearchPreview = normalizedMobileInfo?.isValid
+    ? normalizedMobileInfo.normalized
     : "";
 
   return (
@@ -632,7 +635,7 @@ export function NewReservationForm({
                 htmlFor="guestMobile"
                 className="block text-xs font-medium text-slate-700"
               >
-                Mobile * (10-digit Indian numbers normalize to +91)
+                Mobile * (10-digit starting 6–9, or +country code)
               </label>
               <input
                 id="guestMobile"

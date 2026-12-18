@@ -1,0 +1,60 @@
+<h1>3. Hotel Visit Workflow in 14 Steps</h1>
+
+<h2>3.1 The 14-Step Visit Workflow</h2>
+<ol>
+  <li><strong>Prepare before leaving:</strong> Print Chapter 4 (Requirements Form), pack two pens, confirm appointment time, and ensure any demo browser uses <strong>sample data only</strong> (Sample Hotel, Guest A).</li>
+  <li><strong>Observe the reception desk for 3 minutes:</strong> Notice registers, sticky notes, phone call habits, room key hooks, and printer setup before starting questions.</li>
+  <li><strong>Introduce yourself clearly:</strong> State your role as a developer studying hotel operations to see whether our system fits their workflow—never over-promise.</li>
+  <li><strong>Ask the opening question first:</strong> Always start every meeting with: <em>&ldquo;What is the biggest difficulty in running the hotel day to day?&rdquo;</em> Let the Owner answer uninterrupted.</li>
+  <li><strong>Collect Basic Profile &amp; Properties (Form Sec. 1):</strong> Confirm property count, city, timezone, currency, and immutable property code.</li>
+  <li><strong>Walk through Rooms &amp; Pricing (Sec. 2–3):</strong> Record exact room types, room numbers, capacities, base rates before tax, and extra-person fees.</li>
+  <li><strong>Trace Booking &amp; Availability flow (Sec. 4):</strong> Ask how phone vs. walk-in bookings work, how double-booking happens today, and whether stays are <code>rolling_24h</code> or fixed check-out.</li>
+  <li><strong>Watch Check-In, IDs &amp; Check-Out (Sec. 5):</strong> Ask Receptionist to walk through a sample check-in (no real guest PII!) including early arrivals, overstays, and cleaning handover.</li>
+  <li><strong>Document Payments &amp; Billing habits (Sec. 6):</strong> Record how advances, check-out totals, and taxes work today; always mark statutory items <em>confirm with the hotel and a CA or lawyer</em>.</li>
+  <li><strong>Verify Housekeeping &amp; Maintenance workflow (Sec. 7):</strong> Learn whether housekeepers use smartphones and who marks rooms inspected/out-of-order.</li>
+  <li><strong>Map Staff, Roles &amp; Reporting (Sec. 8–9):</strong> Count staff per role, check email readiness, and list what Accountant/Owner verify daily.</li>
+  <li><strong>Audit Tech, Internet &amp; Wish List (Sec. 10–12):</strong> Inspect desk PC browser, A4 printer, Wi-Fi reliability, and rank requested features.</li>
+  <li><strong>Show honest module fit only if asked:</strong> Share a 5-minute sample preview (zero real guest data) and explicitly state what is <strong>NOT IMPLEMENTED YET</strong> (Phase 3 billing/GST, 2b-2 overrides, 2c-2 extensions/cross-type moves).</li>
+  <li><strong>Close with a 60-second verbal summary:</strong> Read back your notes, list open follow-ups (Sec. 14), confirm next call date, and thank Owner and Receptionist.</li>
+</ol>
+
+<h2>3.2 Realistic Sample Visit Conversation</h2>
+<p><strong>You:</strong> &ldquo;Thank you for meeting me. Before showing anything on my laptop, may I ask: <em>What is the biggest difficulty in running the hotel day to day?</em>&rdquo;</p>
+<p><strong>Owner:</strong> &ldquo;Two things bother us most. At noon check-out rush, Reception and Housekeeping shout across the corridor about which rooms are cleaned. Also, last weekend two receptionists wrote bookings for Room 104 in two different registers.&rdquo;</p>
+<p><strong>You:</strong> &ldquo;That makes complete sense. Our software already prevents double-bookings on the same room in the database <strong>[VERIFIED: <code>0004</code>, <code>0005</code>]</strong> and tracks cleaning from dirty to available <strong>[VERIFIED: <code>0004</code>]</strong>. Tell me—how do you count one day when a guest checks in at 4 PM?&rdquo;</p>
+<p><strong>Receptionist:</strong> &ldquo;24 hours from check-in—4 PM to 4 PM next day. Even if they leave early after 2 hours, we count one full day.&rdquo;</p>
+<p><strong>You:</strong> &ldquo;That matches our rolling 24-hour stay clock <strong>[VERIFIED: <code>0005</code>]</strong>. When a guest arrives early or stays late, do you often move them to a different room type or extend by another day?&rdquo;</p>
+<p><strong>Receptionist:</strong> &ldquo;Extending by 1 day happens twice a week. Room type upgrades happen occasionally.&rdquo;</p>
+<p><strong>You:</strong> &ldquo;Thank you—I want to be 100% honest with you: switching rooms within the <em>same</em> type at check-in works today, while extending stays, switching across room types, and GST billing/invoices are not built yet (Phase 2c-2 and Phase 3) <strong>[VERIFIED: <code>0006</code>, Vol 1 Ch. 8]</strong>. Also, for GST rules and whether a printed sheet from our register screen is accepted, please confirm with your CA or lawyer.&rdquo;</p>
+<p><strong>Owner:</strong> &ldquo;Good that you told us upfront. Write down our room list and come back after you verify how extensions and bills fit our timeline.&rdquo;</p>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>What exact sentence must open every discovery meeting?</li>
+          <li>Why should you spend 3 minutes observing the reception desk before asking questions?</li>
+          <li>How do you answer if an Owner asks whether printed registers replace their paper book legally?</li>
+          <li>In the sample conversation, which feature matched the hotel immediately and which two needs had to be flagged as unbuilt?</li>
+          <li>What happens in Step 14 before you leave the hotel?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

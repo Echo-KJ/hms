@@ -26,7 +26,7 @@ const GUEST_1 = "00000000-0000-4000-8000-000000000010";
 const RES_1 = "00000000-0000-4000-8000-000000000020";
 
 describe("Phase 2b-1 Reservation & Guest Zod Schemas", () => {
-  it("normalizes empty guest fields to null and validates mobile digits", () => {
+  it("normalizes empty guest fields to null and enforces Indian +91 / international mobile rules", () => {
     const ok = guestSchema.safeParse({
       fullName: "  Ananya Nair ",
       mobile: " +91 98765-43210 ",
@@ -38,21 +38,68 @@ describe("Phase 2b-1 Reservation & Guest Zod Schemas", () => {
     expect(ok.success).toBe(true);
     if (ok.success) {
       expect(ok.data.fullName).toBe("Ananya Nair");
+      expect(ok.data.mobile).toBe("+919876543210");
       expect(ok.data.email).toBeNull();
       expect(ok.data.city).toBeNull();
       expect(ok.data.companyName).toBeNull();
       expect(ok.data.notes).toBe("Late arrival");
     }
 
-    const tooFewDigits = guestSchema.safeParse({
-      fullName: "Test",
-      mobile: "+91 -- ()",
-      email: null,
-      city: null,
-      companyName: null,
-      notes: null,
-    });
-    expect(tooFewDigits.success).toBe(false);
+    const EXPECTED_MOBILE_ERR =
+      "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9, or an international number starting with +";
+
+    // Valid forms with spaces, dashes, leading 0, 91, +91, and +44
+    for (const [input, expected] of [
+      ["6876543210", "+916876543210"],
+      ["78765-43210", "+917876543210"],
+      ["0 88765-43210", "+918876543210"],
+      ["91 98765 43210", "+919876543210"],
+      ["+91 98765-43210", "+919876543210"],
+      ["+44 7700-900077", "+447700900077"],
+      ["+44123456", "+44123456"],
+    ]) {
+      const res = guestSchema.safeParse({
+        fullName: "Guest A",
+        mobile: input,
+        email: null,
+        city: null,
+        companyName: null,
+        notes: null,
+      });
+      expect(res.success, `expected ${input} to succeed`).toBe(true);
+      if (res.success) expect(res.data.mobile).toBe(expected);
+    }
+
+    // Rejected forms: 9 digits, 11 digits, starts with 5, wrong-length +91, intl without +, short +44, letters
+    for (const badInput of [
+      "987654321",
+      "98765432101",
+      "05876543210",
+      "5876543210",
+      "+91 58765-43210",
+      "91 5876543210",
+      "+91 987654321",
+      "+91 98765432101",
+      "44 7700 900077",
+      "+44 12345",
+      "98765abc10",
+      "+44 7700 abcdef",
+      "abcdefghij",
+      "+91 -- ()",
+    ]) {
+      const bad = guestSchema.safeParse({
+        fullName: "Guest A",
+        mobile: badInput,
+        email: null,
+        city: null,
+        companyName: null,
+        notes: null,
+      });
+      expect(bad.success, `expected ${badInput} to fail`).toBe(false);
+      if (!bad.success) {
+        expect(bad.error.issues[0]?.message).toBe(EXPECTED_MOBILE_ERR);
+      }
+    }
   });
 
   it("restricts guest identities to allowed idType and strictly 4 alphanumeric characters", () => {

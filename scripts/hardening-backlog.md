@@ -26,3 +26,13 @@ These tables still have table-wide `INSERT` privileges for `authenticated`, even
 - **`room_types` (`INSERT`/`UPDATE`)**, **`rooms` (`INSERT`/`UPDATE`)**, **`room_allocations` (`INSERT`/`UPDATE`)**, **`guests` (`INSERT`/`UPDATE`)**, **`guest_identities` (`INSERT`/`UPDATE`)**, **`reservations` (`UPDATE` only)**: already scoped via column-level grants.
 - **`stay_guests`**, **`reservation_rooms`**, **`reservation_history`**, **`room_status_logs`**, **`audit_logs`**: zero `INSERT`/`UPDATE`/`DELETE` privileges for `authenticated` (`SELECT` only via RLS).
 - **`anon` and `PUBLIC`**: zero write privileges across all `public.*` tables.
+
+## Additional Schema & UX Hardening Backlog
+
+1. **Stricter database check on Indian `+91` mobile numbers (`public.guests.mobile`)**
+   - Current state: `chk_guests_mobile_format` enforces `mobile ~ '^\+?[0-9]{8,15}$'`, while app-level `guestSchema` and `parseAndNormalizeGuestMobile` validate Indian `+91[6-9]XXXXXXXXX` rules and normalize before saving.
+   - Later hardening migration: add/tighten the database `CHECK` constraint so `+91` rows must match `^\+91[6-9][0-9]{9}$` (`NOT (mobile LIKE '+91%' AND mobile !~ '^\+91[6-9][0-9]{9}$')`).
+
+2. **Replace browser history entry after successful reservation creation**
+   - Current state: `NewReservationForm` navigates with `router.push(\`/reservations/${id}\`)` on success, leaving `/reservations/new` in browser history.
+   - UX improvement: switch to `router.replace(\`/reservations/${id}\`)` after a successful reservation (or walk-in + check-in) so pressing the browser Back button does not return to a filled booking form.

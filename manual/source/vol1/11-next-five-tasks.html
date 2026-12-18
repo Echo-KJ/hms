@@ -1,0 +1,77 @@
+<h1>11. Next Five Tasks in Order</h1>
+
+<h2>11.1 Recommended Engineering Sequence</h2>
+<p>Based on what is verified, what has known bugs, and what is blocking a real hotel pilot (Chapter 8 and Chapter 9), complete the next five tasks in this exact order <strong>[VERIFIED]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Order</th>
+      <th>Task</th>
+      <th>Why This Order Makes Sense</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1</strong></td>
+      <td><strong>Apply <code>0006</code> on <code>hms-dev</code>, browser-verify Slice 2c-1, and re-run <code>mutation-checks-2c1.mjs</code></strong></td>
+      <td>Slice 2c-1 UI and screens exist in commit <code>ca7c902</code>, but live browser flows on <code>hms-dev</code> are still <code>[NOT VERIFIED]</code>, and checks 6–10 in <code>scripts/mutation-checks-2c1.mjs</code> were not re-run after adding the regex safeguard. Verify what is already written before adding new code.</td>
+    </tr>
+    <tr>
+      <td><strong>2</strong></td>
+      <td><strong>Fix auth redirect bug (<code>next</code> path), pin <code>NEXT_PUBLIC_APP_URL</code>, and ship DB grant hardening migration (<code>0007</code>)</strong></td>
+      <td>Fixing <code>app/auth/actions.ts</code> (lines 81 &amp; 145) and <code>proxy.ts</code> (lines 77–78) so all valid <code>sanitizeNextPath</code> routes resume cleanly removes daily receptionist friction; adding host validation / <code>NEXT_PUBLIC_APP_URL</code> and closing the 3 broad <code>INSERT</code> grants in <code>scripts/hardening-backlog.md</code> (plus evaluating privacy-safe audit logging on <code>guests</code>) hardens security before building financial tables.</td>
+    </tr>
+    <tr>
+      <td><strong>3</strong></td>
+      <td><strong>Implement Slice 2b-2 &amp; Slice 2c-2 (Rate Overrides, Extensions, Cross-Type Moves, Time Fixes)</strong></td>
+      <td>Real receptionists at Sample Hotel regularly extend stays, fix an accidental check-in click time, move Guest A to a higher/different room type, or apply a manager-approved room discount with reason. Completing 2b-2 and 2c-2 gives Phase 3 billing clean, accurate operational inputs without hacks.</td>
+    </tr>
+    <tr>
+      <td><strong>4</strong></td>
+      <td><strong>Build Phase 3 (Advances, Payments Ledger, Configurable Tax/GST Slabs, Invoices &amp; Receipts)</strong></td>
+      <td>A hotel cannot run live operations on software without tracking advance payments, balances, overstay charges, receipts, and invoices. Keep all amounts in integer paise with idempotent DB transactions (<code>AGENTS.md</code>), configurable tax rules per property, and <em>confirm all tax/invoice fields with the hotel and a CA or lawyer</em>.</td>
+    </tr>
+    <tr>
+      <td><strong>5</strong></td>
+      <td><strong>Add Playwright E2E Suite, Self-Host Fonts &amp; Complete Pilot-Readiness Checklist</strong></td>
+      <td>Replacing Google Fonts with local fonts fixes offline builds (<code>app/layout.tsx</code>), adding Playwright E2E tests catches browser regressions across mobile/desktop, and setting up production Supabase backups, custom SMTP, rate limiting, and error monitoring makes a real Sample Hotel pilot safe.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>11.2 How Each Task Connects Back to Volume 2 and Volume 3</h2>
+<ul>
+  <li><strong>Task 1</strong> directly matches the hands-on walkthrough tests you will practice in <strong>Volume 2 (Training Workbook)</strong>.</li>
+  <li><strong>Task 3 and Task 4</strong> depend on real policy answers gathered during hotel discovery visits using <strong>Volume 3 (Hotel Discovery Kit)</strong>—such as how Sample Hotel rounds extra hours or collects advances.</li>
+</ul>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why should Slice 2c-1 be browser-tested on <code>hms-dev</code> before writing any new features?</li>
+          <li>Which three security/bug items belong in Task 2 before financial tables are built?</li>
+          <li>Why should Slice 2b-2 (rate overrides) and Slice 2c-2 (extensions/room moves) be ready alongside or before final Phase 3 invoicing?</li>
+          <li>What external review must happen before launching Phase 3 invoices or relying on printed guest registers?</li>
+          <li>What build issue does replacing <code>next/font/google</code> with local fonts solve?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

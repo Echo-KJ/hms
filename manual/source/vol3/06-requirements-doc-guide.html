@@ -1,0 +1,99 @@
+<h1>6. Turning Owner Answers Into a Short Requirements Doc</h1>
+
+<h2>6.1 The 10-Section Requirements Structure</h2>
+<p>Before writing code or configuring a hotel workspace, turn your handwritten Form 4 notes into a 2-page Requirements Document using the 10 headings below. Short, concrete sentences prevent misunderstandings later:</p>
+<ol>
+  <li><strong>Business:</strong> Why the hotel wants software and the measurable goal (e.g., end double-bookings).</li>
+  <li><strong>Functional:</strong> Specific user workflows needed (rooms, reservations, check-in/out, billing).</li>
+  <li><strong>Non-Functional:</strong> Device support (old PC + Android phone), page speed, timezone accuracy, B&amp;W A4 print.</li>
+  <li><strong>Roles:</strong> Exact count of staff mapped to our 6 roles.</li>
+  <li><strong>Business Rules:</strong> Rolling 24h vs. fixed checkout, turnaround minutes, early-checkout rule, capacity caps.</li>
+  <li><strong>Data:</strong> Money in integer paise, UTC storage, last-4 IDs only, retired room preservation.</li>
+  <li><strong>Security:</strong> Invite-only onboarding, server/RLS enforcement, no ID access for <code>accounting</code>, zero booking access for <code>housekeeping</code>.</li>
+  <li><strong>Integrations:</strong> External tools (email SMTP, printers, or &ldquo;None in Pilot 1&rdquo;).</li>
+  <li><strong>Acceptance Criteria:</strong> Pass/fail tests the Owner will verify before go-live.</li>
+  <li><strong>Scope Limits:</strong> Explicitly what is out of scope in Phase 1 / Phase 2c-1 (no hourly stays, no Phase 3 billing yet).</li>
+</ol>
+
+<h2>6.2 Worked Example: Sample Hotel (20 Rooms)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Section</th>
+      <th>Worked Example for Sample Hotel</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Business</strong></td>
+      <td>Sample Hotel (20 rooms, single property) wants to stop double-bookings between shift receptionists and replace corridor shouting with live cleaning status tracking.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Functional</strong></td>
+      <td>Configure 2 room types (<code>STD</code> 14 rooms, <code>DLX</code> 6 rooms), manage <code>dirty -&gt; cleaning -&gt; cleaned -&gt; inspected -&gt; available</code>, book phone/walk-in stays, check in/out with companion names, and print daily A4 guest register <strong>[VERIFIED: supported in commit <code>ca7c902</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Non-Functional</strong></td>
+      <td>Must run smoothly on 1 reception desktop browser (broadband + mobile hotspot backup), 2 housekeepers' budget Android phones, and 1 A4 printer; times shown in 12-hour <code>Asia/Kolkata</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Roles</strong></td>
+      <td>1 <code>owner</code>, 1 <code>property_manager</code>, 2 <code>front_desk</code>, 2 <code>housekeeping</code>, 1 external <code>accounting</code> user (all have personal emails) <strong>[VERIFIED: <code>lib/staff/permissions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>5. Business Rules</strong></td>
+      <td><code>rolling_24h</code> stay policy; <code>turnaround_minutes = 30</code>; <code>release_room_on_early_checkout = true</code>; specific room assigned at booking; rates before tax only until Phase 3 <strong>[VERIFIED: <code>0005</code>, <code>0006</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>6. Data</strong></td>
+      <td>Store room tariffs as integer paise; record primary + companion adults and <strong>ID type + last 4 chars only</strong> (never full numbers or ID photos) <strong>[VERIFIED: <code>0006</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>7. Security</strong></td>
+      <td>Every staff member uses their own confirmed account via <code>/invite/[token]</code>; <code>housekeeping</code> never sees guest/booking rows; <code>accounting</code> sees zero IDs; <code>/reservations/register</code> restricted to front desk + managers <strong>[VERIFIED: <code>lib/reservations/permissions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>8. Integrations</strong></td>
+      <td>None in Pilot 1 (no OTA channel manager or automated email marketing; browser Print Dialog outputs A4 register sheets).</td>
+    </tr>
+    <tr>
+      <td><strong>9. Acceptance Criteria</strong></td>
+      <td>1) Two receptionists booking Room 101 simultaneously produce 1 booking and 1 conflict alert. 2) Check-out turns room <code>dirty</code> immediately on Housekeeper phone. 3) Accountant sees rates on <code>/reservations/[id]</code> with zero IDs.</td>
+    </tr>
+    <tr>
+      <td><strong>10. Scope Limits</strong></td>
+      <td>Excluded until later slices/Phase 3: advances, cash/UPI receipts, GST tax calculation &amp; invoices, stay extensions, cross-type room upgrades, and fixed check-out clocks. For GST and paper register rules: <em>Confirm with the hotel and a CA or lawyer.</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why must Section 10 (<em>Scope Limits</em>) list what the software will NOT do in Pilot 1?</li>
+          <li>How do Acceptance Criteria differ from vague wishes like &ldquo;fast and easy&rdquo;?</li>
+          <li>Which two Sample Hotel settings in Section 5 directly configure <code>hotel_settings</code>?</li>
+          <li>Why does Section 4 verify whether all 7 staff have personal emails?</li>
+          <li>What non-functional constraint on reception hardware dictates <code>min-h-11</code> UI buttons and B&amp;W A4 printing?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

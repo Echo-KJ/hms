@@ -1,0 +1,151 @@
+<h1>5. Module Mapping Template &amp; Filled Table</h1>
+
+<h2>5.1 Blank Mapping Template</h2>
+<p>After returning from Sample Hotel, copy every item from Form 4–12 into the table below. Only use these six labels in <strong>Support today</strong>: <code>already supported</code>, <code>needs configuration</code>, <code>needs modification</code>, <code>new feature</code>, <code>not feasible</code>, or <code>needs clarification</code>.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Owner Requirement</th>
+      <th>Our Module</th>
+      <th>Support Today</th>
+      <th>Change Needed</th>
+      <th>Priority</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+    <tr><td style="height:10mm">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  </tbody>
+</table>
+
+<h2>5.2 Code-Verified Filled Mapping Table (Snapshot at Commit <code>ca7c902</code>)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Owner Requirement</th>
+      <th>Our Module</th>
+      <th>Support Today (Code-Verified)</th>
+      <th>Change Needed</th>
+      <th>Priority</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Prevent two receptionists from double-booking a room at the same time</td>
+      <td>Reservations (<code>0004</code>, <code>0005</code>, <code>/reservations/new</code>)</td>
+      <td><strong>already supported</strong> <strong>[VERIFIED: <code>excl_room_allocations_active</code>, <code>create_reservation</code>]</strong></td>
+      <td>None (browser verification on <code>hms-dev</code> recommended).</td>
+      <td>Done</td>
+    </tr>
+    <tr>
+      <td>Rolling 24-hour stays (e.g., 3 PM check-in to 3 PM next day)</td>
+      <td>Reservations &amp; Settings (<code>0005</code>, <code>0006</code>)</td>
+      <td><strong>already supported</strong> <strong>[VERIFIED: <code>computeRolling24hWindow</code>, <code>0005</code>]</strong></td>
+      <td>None.</td>
+      <td>Done</td>
+    </tr>
+    <tr>
+      <td>Keep Housekeeper from seeing guest names, mobiles, IDs, and prices</td>
+      <td>Auth &amp; Rooms (<code>0004</code>–<code>0006</code>, <code>/rooms</code>)</td>
+      <td><strong>already supported</strong> <strong>[VERIFIED: <code>list_room_occupancy</code>, RLS on <code>guests</code>/<code>reservations</code>]</strong></td>
+      <td>None.</td>
+      <td>Done</td>
+    </tr>
+    <tr>
+      <td>Add 30-minute cleaning turnaround buffer between checkout and next booking</td>
+      <td>Hotel Settings (<code>0005</code>, <code>/settings</code>)</td>
+      <td><strong>needs configuration</strong> <strong>[VERIFIED: <code>hotel_settings.turnaround_minutes</code>]</strong></td>
+      <td>Set <code>turnaround_minutes = 30</code> on <code>/settings</code> for Sample Hotel.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Allow same-day re-booking immediately if Guest A leaves early</td>
+      <td>Hotel Settings &amp; Check-Out (<code>0006</code>, <code>/settings</code>)</td>
+      <td><strong>needs configuration</strong> <strong>[VERIFIED: <code>release_room_on_early_checkout</code>]</strong></td>
+      <td>Toggle <em>Release room allocation immediately on early check-out</em> on <code>/settings</code>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Return user to <code>/reservations/register</code> directly after signing in</td>
+      <td>Auth &amp; Edge Proxy (<code>app/auth/actions.ts</code>, <code>proxy.ts</code>)</td>
+      <td><strong>needs modification</strong> <strong>[VERIFIED: <code>app/auth/actions.ts#L145</code>]</strong></td>
+      <td>Forward all <code>sanitizeNextPath</code> paths instead of dropping to <code>/dashboard</code>.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Manager price discount/override at booking or room move across room types</td>
+      <td>Reservations &amp; Check-In (<code>0005</code>, <code>0006</code>)</td>
+      <td><strong>new feature</strong> (Slice 2b-2 / 2c-2: <strong>NOT IMPLEMENTED YET</strong>) <strong>[VERIFIED: <code>0006</code> line 1768]</strong></td>
+      <td>New migrations + RPCs for rate overrides, stay extensions, cross-type moves, time fixes.</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td>Collect advances, payments, GST slabs, and print GST tax invoices</td>
+      <td>Phase 3 Billing (<strong>NOT IMPLEMENTED YET</strong>)</td>
+      <td><strong>new feature</strong> <strong>[VERIFIED: <code>check_out_reservation</code> only records overstay mins]</strong></td>
+      <td>Build payment ledger, configurable tax engine, and invoice/receipt templates. <em>Confirm with the hotel and a CA or lawyer.</em></td>
+      <td>Critical</td>
+    </tr>
+    <tr>
+      <td>Fixed 11 AM check-out clock instead of rolling 24 hours</td>
+      <td>Hotel Settings &amp; Reservations (<code>0005</code>)</td>
+      <td><strong>new feature</strong> (schema enum exists; blocked by <code>guard_hotel_settings_stay_policy</code>) <strong>[VERIFIED]</strong></td>
+      <td>Implement <code>fixed_checkout</code> range calculation in <code>create_reservation</code> &amp; <code>check_in_reservation</code>.</td>
+      <td>Medium</td>
+    </tr>
+    <tr>
+      <td>Run completely offline inside the hotel with zero internet connection</td>
+      <td>Architecture (<code>lib/supabase/server.ts</code>)</td>
+      <td><strong>not feasible</strong> (in current cloud SaaS design) <strong>[VERIFIED: Next.js + hosted Supabase]</strong></td>
+      <td>Explain cloud requirement upfront; recommend mobile hotspot backup on Form 10.</td>
+      <td>N/A</td>
+    </tr>
+    <tr>
+      <td>Store full Aadhaar/Passport photo scans inside the HMS</td>
+      <td>Guest Identity (<code>0005</code>, <code>0006</code>)</td>
+      <td><strong>not feasible</strong> (by design privacy boundary: only <code>id_type</code> + <code>id_last4</code>) <strong>[VERIFIED]</strong></td>
+      <td>Keep physical/approved external verification separate; <em>confirm with the hotel and a CA or lawyer</em>.</td>
+      <td>N/A</td>
+    </tr>
+    <tr>
+      <td>Whether printed sheets from <code>/reservations/register</code> satisfy local rules</td>
+      <td>Daily Register (<code>/reservations/register</code>)</td>
+      <td><strong>needs clarification</strong> <strong>[VERIFIED: footer disclaimer in <code>guest-register-view.tsx</code>]</strong></td>
+      <td>Hotel must <em>confirm with the hotel and a CA or lawyer</em> before retiring bound paper books.</td>
+      <td>Critical</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>What is the difference between <em>needs configuration</em> and <em>needs modification</em> in our mapping table?</li>
+          <li>Why is <em>fixed 11 AM check-out</em> classified as <em>new feature</em> even though <code>fixed_checkout</code> appears in <code>0005</code>?</li>
+          <li>Why are storing full ID photos and running completely offline marked <em>not feasible</em> today?</li>
+          <li>Which row in the filled table is a verified code bug requiring a small fix in <code>app/auth/actions.ts</code>?</li>
+          <li>Why is printed register acceptance classified as <em>needs clarification</em>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

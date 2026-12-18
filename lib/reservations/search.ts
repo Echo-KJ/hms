@@ -6,41 +6,112 @@ export function escapeLikeWildcards(input: string): string {
   return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
+export const GUEST_MOBILE_ERROR_MESSAGE =
+  "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9, or an international number starting with +";
+
 /**
- * Strips whitespace/punctuation and normalizes 10-digit Indian mobile numbers (and 91/+91 variants)
- * into `+91XXXXXXXXXX`. Non-10-digit international formats are returned cleanly trimmed.
+ * Strips spaces, dashes, and an optional leading 0 (for local numbers).
+ * - Accepts 10 Indian digits starting with 6-9 (or 91 + 10 digits, or +91 + 10 digits) -> +91XXXXXXXXXX
+ * - Accepts other countries ONLY with a leading + and 8 to 15 digits (never +91 with wrong length)
+ * - Rejects letters, invalid characters, and wrong lengths by returning null.
+ */
+export function parseAndNormalizeGuestMobile(input: string): {
+  normalized: string;
+  isIndian: boolean;
+  lookupDigits: string;
+} | null {
+  const compacted = input.trim().replace(/[\s-]+/g, "");
+  if (!compacted || !/^\+?[0-9]+$/.test(compacted)) {
+    return null;
+  }
+
+  if (compacted.startsWith("+")) {
+    if (compacted.startsWith("+91")) {
+      const national = compacted.slice(3);
+      if (!/^[6-9][0-9]{9}$/.test(national)) {
+        return null;
+      }
+      return {
+        normalized: `+91${national}`,
+        isIndian: true,
+        lookupDigits: national,
+      };
+    }
+
+    const intlDigits = compacted.slice(1);
+    if (!/^[1-9][0-9]{7,14}$/.test(intlDigits)) {
+      return null;
+    }
+    return {
+      normalized: `+${intlDigits}`,
+      isIndian: false,
+      lookupDigits: intlDigits,
+    };
+  }
+
+  const strippedZero = compacted.startsWith("0")
+    ? compacted.slice(1)
+    : compacted;
+
+  if (/^[6-9][0-9]{9}$/.test(strippedZero)) {
+    return {
+      normalized: `+91${strippedZero}`,
+      isIndian: true,
+      lookupDigits: strippedZero,
+    };
+  }
+
+  const match91 = /^91([6-9][0-9]{9})$/.exec(strippedZero);
+  if (match91) {
+    const national = match91[1];
+    return {
+      normalized: `+91${national}`,
+      isIndian: true,
+      lookupDigits: national,
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Normalizes a full guest mobile input using `parseAndNormalizeGuestMobile` and
+ * builds search variants + safe digit extraction for parameterized lookup.
  */
 export function normalizeIndianMobile(input: string): {
   normalized: string;
+  isValid: boolean;
   lookupVariants: string[];
   digitsOnly: string;
 } {
   const trimmed = input.trim();
-  const digitsOnly = trimmed.replace(/\D/g, "");
+  const parsed = parseAndNormalizeGuestMobile(trimmed);
 
-  let tenDigits: string | null = null;
-  if (digitsOnly.length === 10) {
-    tenDigits = digitsOnly;
-  } else if (digitsOnly.length === 11 && digitsOnly.startsWith("0")) {
-    tenDigits = digitsOnly.slice(1);
-  } else if (digitsOnly.length === 12 && digitsOnly.startsWith("91")) {
-    tenDigits = digitsOnly.slice(2);
-  }
-
-  if (tenDigits && tenDigits.length === 10) {
-    const plus91 = `+91${tenDigits}`;
+  if (parsed) {
+    if (parsed.isIndian) {
+      const ten = parsed.lookupDigits;
+      return {
+        normalized: parsed.normalized,
+        isValid: true,
+        lookupVariants: Array.from(
+          new Set([parsed.normalized, ten, `91${ten}`, `0${ten}`])
+        ),
+        digitsOnly: ten,
+      };
+    }
     return {
-      normalized: plus91,
-      lookupVariants: Array.from(
-        new Set([plus91, tenDigits, `91${tenDigits}`, `0${tenDigits}`])
-      ),
-      digitsOnly,
+      normalized: parsed.normalized,
+      isValid: true,
+      lookupVariants: [parsed.normalized],
+      digitsOnly: parsed.lookupDigits,
     };
   }
 
   const collapsed = trimmed.replace(/\s+/g, " ");
+  const digitsOnly = trimmed.replace(/\D/g, "");
   return {
     normalized: collapsed,
+    isValid: false,
     lookupVariants: collapsed ? [collapsed] : [],
     digitsOnly,
   };

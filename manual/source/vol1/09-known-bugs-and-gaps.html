@@ -1,0 +1,106 @@
+<h1>9. Known Bugs, Risks and Gaps</h1>
+
+<h2>9.1 Confirmed Code Bug: Sign-In Drops Most Requested Pages</h2>
+<p>When an unauthenticated user tries to open a protected page such as <code>/reservations/register</code>, <code>/rooms</code>, or <code>/settings</code>, <code>proxy.ts</code> redirects them to <code>/auth/sign-in?next=%2F...</code>. Furthermore, <code>sanitizeNextPath</code> in <code>lib/auth/next-path.ts</code> explicitly permits all safe app routes (<code>/staff</code>, <code>/settings</code>, <code>/audit-logs</code>, <code>/rooms</code>, <code>/rooms/types</code>, <code>/reservations</code>, <code>/reservations/new</code>, <code>/reservations/availability</code>, <code>/reservations/register</code>, and UUID detail paths) <strong>[VERIFIED: <code>proxy.ts</code>, <code>lib/auth/next-path.ts</code>]</strong>.</p>
+<p><strong>The bug:</strong> Inside <code>signInAction</code> (<code>app/auth/actions.ts</code> line 145) and <code>signUpAction</code> (line 81), the redirect line says <code>redirect(nextPath === "/staff" ? "/staff" : "/dashboard")</code>. Similarly, <code>proxy.ts</code> lines 77–78 only preserve <code>/invite/*</code> for already-signed-in visitors on auth pages. Any valid <code>nextPath</code> other than <code>/invite/*</code> or <code>/staff</code> is silently dropped back to <code>/dashboard</code> <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>proxy.ts</code>]</strong>.</p>
+
+<h2>9.2 Header-Trust Risk: <code>getRequestOrigin()</code> When <code>NEXT_PUBLIC_APP_URL</code> Is Unset</h2>
+<p>Inside <code>lib/auth/origin.ts</code> (lines 3–16), <code>getRequestOrigin()</code> builds callback links for <code>signUpAction</code> and <code>forgotPasswordAction</code>. When <code>process.env.NEXT_PUBLIC_APP_URL</code> is not set, it falls back to trusting request headers (<code>origin</code>, <code>x-forwarded-host</code>, or <code>host</code>) without comparing them against an allowlist <strong>[VERIFIED: <code>lib/auth/origin.ts</code>, <code>app/auth/actions.ts</code>]</strong>.</p>
+<p><strong>Risk:</strong> Behind a misconfigured reverse proxy, an attacker could supply spoofed <code>Origin</code> or <code>X-Forwarded-Host</code> headers to alter the generated confirmation/reset URL (though Supabase Auth rejects redirect targets absent from its own Redirect URL allowlist). Production deployments must set <code>NEXT_PUBLIC_APP_URL</code> explicitly and validate fallback hosts <strong>[VERIFIED: <code>lib/auth/origin.ts</code>]</strong>.</p>
+
+<h2>9.3 Security Hardening Gap: Broad Table-Wide <code>INSERT</code> Grants</h2>
+<p>As audited on <code>hms-test</code> and documented in <code>scripts/hardening-backlog.md</code>, three Phase 1 tables still have table-wide <code>INSERT</code> granted to <code>authenticated</code> <strong>[VERIFIED: <code>scripts/hardening-backlog.md</code>, <code>0001</code>–<code>0003</code>]</strong>:</p>
+<ul>
+  <li><code>public.hotel_settings</code> exposes <code>updated_by</code>, <code>updated_at</code>, and <code>extra_settings</code> on client <code>INSERT</code> (triggers overwrite <code>updated_by</code> on <code>UPDATE</code>, not <code>INSERT</code>).</li>
+  <li><code>public.properties</code> exposes <code>id</code>, <code>created_at</code>, <code>updated_at</code>, and <code>is_active</code> on client <code>INSERT</code>.</li>
+  <li><code>public.staff_invitations</code> exposes <code>id</code>, <code>created_at</code>, and <code>accepted_at</code> on client <code>INSERT</code> (mitigated today by <code>0002</code> RLS checking <code>accepted_at IS NULL</code> and <code>0003</code> trigger pinning <code>created_at</code>).</li>
+</ul>
+
+<h2>9.4 Privacy Risk: Guest Names and Mobiles Copied Into <code>audit_logs</code></h2>
+<p>Migration <code>0005_phase2b1_reservations.sql</code> deliberately replaced generic audit logging on <code>guest_identities</code> (and <code>0006</code> did the same on <code>stay_guests</code>) with privacy-safe triggers so <code>id_last4</code> never enters <code>audit_logs</code> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</p>
+<p>However, <code>trg_audit_guests</code> on <code>public.guests</code> (<code>0005</code> lines 661–663) still uses the shared <code>audit_table_changes()</code> function, which copies full <code>to_jsonb(OLD)</code> and <code>to_jsonb(NEW)</code> snapshots—including <code>full_name</code>, <code>mobile</code>, <code>email</code>, <code>city</code>, and <code>company_name</code>—into immutable <code>audit_logs.metadata</code> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0001_phase1_foundation.sql</code>]</strong>. Because <code>audit_logs</code> cannot be edited or deleted, removing or anonymizing stale guest contact details later would conflict with the append-only trigger unless a privacy-safe audit trigger or archival strategy is adopted. Before live rollout, agree on guest data retention and confirm privacy obligations with the hotel and a CA or lawyer.</p>
+
+<h2>9.5 Operations Gap: Test Data Piling Up in <code>hms-test</code></h2>
+<p>Each run of the four RLS suites creates fresh timestamped organizations, properties, auth users, rooms, guests, and bookings. Because tables use <code>ON DELETE RESTRICT</code> and <code>foundation.rls.test.ts</code> only deletes <code>createdInviteIds</code> in <code>afterAll</code> (while <code>phase2b1</code> cancels/releases test locks without deleting parent rows), test data accumulates on <code>hms-test</code> over time <strong>[VERIFIED: <code>tests/rls/foundation.rls.test.ts</code>, <code>tests/rls/phase2b1_reservations.rls.test.ts</code>]</strong>. Over dozens of runs, stale rows consume free-tier database storage and require periodic cleanup or project reset.</p>
+
+<h2>9.6 Build Risk: External Google Fonts Network Dependency</h2>
+<p><code>app/layout.tsx</code> imports <code>Geist</code> and <code>Geist_Mono</code> via <code>next/font/google</code> <strong>[VERIFIED: <code>app/layout.tsx</code>]</strong>. During offline or network-sandboxed environments, <code>next build</code> fails trying to download fonts from <code>fonts.googleapis.com</code> <strong>[REPORTED 2026-12-16]</strong>. Self-hosting font files (via <code>next/font/local</code>) or keeping build environments online avoids CI/build failures.</p>
+
+<h2>9.7 Summary Risk Matrix</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Issue</th>
+      <th>Severity</th>
+      <th>Where Observed</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>next</code> redirect parameter dropped on sign-in/sign-up</td>
+      <td>Medium (UX bug)</td>
+      <td><code>app/auth/actions.ts</code>, <code>proxy.ts</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td><code>getRequestOrigin()</code> header fallback without host allowlist</td>
+      <td>Medium (Security)</td>
+      <td><code>lib/auth/origin.ts</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Table-wide <code>INSERT</code> on 3 Phase 1 tables</td>
+      <td>Medium (Defense-in-depth)</td>
+      <td><code>scripts/hardening-backlog.md</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Guest contact PII copied into immutable <code>audit_logs</code></td>
+      <td>Medium (Privacy/Retention)</td>
+      <td><code>0005_phase2b1_reservations.sql</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>No Playwright E2E tests &amp; 2c-1 unverified on <code>hms-dev</code></td>
+      <td>High (Release risk)</td>
+      <td><code>package.json</code>, Ch. 8 <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Test records accumulating in <code>hms-test</code></td>
+      <td>Low (Ops hygiene)</td>
+      <td><code>tests/rls/*.rls.test.ts</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+    <tr>
+      <td>Google Fonts network fetch required at build time</td>
+      <td>Low (Build portability)</td>
+      <td><code>app/layout.tsx</code> <strong>[VERIFIED]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does signing in from <code>/auth/sign-in?next=%2Frooms</code> currently land on <code>/dashboard</code> instead of <code>/rooms</code>?</li>
+          <li>Which environment variable makes <code>getRequestOrigin()</code> ignore untrusted HTTP host headers?</li>
+          <li>Which three tables still allow table-wide <code>INSERT</code> for <code>authenticated</code> users?</li>
+          <li>Why is storing <code>guests.mobile</code> in <code>audit_logs</code> harder to clean up than storing it only in <code>guests</code>?</li>
+          <li>Why did offline <code>next build</code> fail on <code>app/layout.tsx</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

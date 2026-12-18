@@ -1,0 +1,118 @@
+<h1>4. FAQ, Common Staff Mistakes and Troubleshooting</h1>
+
+<h2>4.1 Frequently Asked Questions (FAQ)</h2>
+<ul>
+  <li><strong>Q: Why can't we book by the hour or set check-out to 11 AM fixed time?</strong><br>A: Today only <code>rolling_24h</code> is enabled (each booked day equals exactly 24 hours from arrival/check-in). The database schema defines <code>fixed_checkout</code> for future use, but a trigger blocks selecting it until Slice 2c-2 is built <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>]</strong>.</li>
+  <li><strong>Q: Why did my property's <code>currency_code</code> and <code>timezone</code> become read-only on <code>/settings</code>?</strong><br>A: Once onboarding finishes, migration <code>0003</code> locks <code>code</code>, <code>timezone</code>, and <code>currency_code</code> at the database level so existing bookings and audit logs never shift meaning silently <strong>[VERIFIED: <code>0003_phase1_settings_hardening.sql</code>, <code>settings-forms.tsx</code>]</strong>.</li>
+  <li><strong>Q: Why can't we reuse an old room number after retiring a room?</strong><br>A: The unique index <code>uq_rooms_property_number</code> covers all rows in <code>rooms</code> (both active and retired) so historical stay links and status logs stay unambiguous. Reactivate the retired room instead of creating a duplicate <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>lib/rooms/errors.ts</code>]</strong>.</li>
+  <li><strong>Q: Can two family members or repeat guests share one mobile number?</strong><br>A: Yes. <code>guests.mobile</code> uses a normal search index, not a unique index; searching by mobile lists all matching profiles so reception picks the exact guest <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>new-reservation-form.tsx</code>]</strong>.</li>
+  <li><strong>Q: Where do we record GST rates or advance payments?</strong><br>A: Nowhere yet—GST slabs, tax invoices, advances, and payment receipts are Phase 3 and are <strong>NOT IMPLEMENTED YET</strong>. <em>Confirm with the hotel and a CA or lawyer</em> before designing local tax workflows <strong>[VERIFIED: <code>AGENTS.md</code>, Ch. 8]</strong>.</li>
+</ul>
+
+<h2>4.2 Common Staff Mistakes to Prevent During Training</h2>
+<ol>
+  <li><strong>Typing full Aadhaar/Passport numbers:</strong> Inputs enforce <code>maxLength=4</code>, and staff must type <strong>only the last 4 alphanumeric characters</strong> (never type full ID numbers into notes either) <strong>[VERIFIED: <code>check-in-panel.tsx</code>, <code>0005</code>]</strong>.</li>
+  <li><strong>Double-clicking Walk-In after Step 2 fails:</strong> If <em>Reserve and check in now</em> fails Step 2 (check-in) after saving Step 1, staff must click the amber banner link to <code>/reservations/[id]#check-in</code> rather than starting over as a second booking <strong>[VERIFIED: <code>new-reservation-form.tsx</code>]</strong>.</li>
+  <li><strong>Trying to edit a guest list after check-out:</strong> <code>update_stay_guests</code> locks once status reaches <code>checked_out</code>; verify companions and spelling typos <em>before</em> clicking <em>Confirm check-out</em> <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</li>
+  <li><strong>Deactivating the last active Owner or Property:</strong> Blocked by database triggers (<code>trg_guard_last_active_owner</code> and <code>guard_properties_update</code>); always assign/activate a replacement first <strong>[VERIFIED: <code>0001</code>, <code>0003</code>]</strong>.</li>
+  <li><strong>Using another person's invite link on a signed-in browser:</strong> Invitations require the signed-in email to match the invited email; staff must click <em>Use a different account</em> or <em>Sign in with a different email</em> on <code>/invite/[token]</code> <strong>[VERIFIED: <code>app/invite/[token]/page.tsx</code>, <code>0001</code>]</strong>.</li>
+</ol>
+
+<h2>4.3 Troubleshooting Table</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Symptom / Error Shown</th>
+      <th>Likely Cause</th>
+      <th>What to Check</th>
+      <th>Who Fixes It</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><em>&ldquo;Someone already changed this room, please reload.&rdquo;</em></td>
+      <td>Two staff opened <code>/rooms</code> and one already advanced the room's cleaning state.</td>
+      <td>Check the room's <em>History</em> drawer on <code>/rooms</code>.</td>
+      <td>Staff member (reload page) <strong>[VERIFIED: <code>lib/rooms/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Someone else changed this record since you loaded the page.&rdquo;</em></td>
+      <td>Optimistic concurrency conflict on <code>/settings</code> (<code>updated_at</code> changed).</td>
+      <td>Check <em>Last updated by</em> label at top of <code>/settings</code>.</td>
+      <td>Manager/Owner (reload <code>/settings</code>) <strong>[VERIFIED: <code>app/settings/actions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;That room was just booked by someone else. Pick another.&rdquo;</em></td>
+      <td>Another receptionist or maintenance block took the room (`23P01` exclusion).</td>
+      <td>Check refreshed available rooms list or <code>/reservations/availability</code>.</td>
+      <td>Receptionist (pick another free room) <strong>[VERIFIED: <code>lib/reservations/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;This booking may already be saved...&rdquo;</em></td>
+      <td>Reused mount idempotency key after editing payload (`23505`).</td>
+      <td>Check <code>/reservations</code> search for the guest name/mobile before retrying.</td>
+      <td>Receptionist (reload <code>/reservations/new</code>) <strong>[VERIFIED: <code>lib/reservations/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Stay window collides with reservation XXXXX...&rdquo;</em></td>
+      <td>Early check-in shifted <code>now() + days*24h</code> into the next booking on the same room.</td>
+      <td>Inspect <code>RES XXXXX</code> arrival time on <code>/reservations</code> or grid.</td>
+      <td>Reception swaps room, or Manager uses <em>Keep planned check-out</em> + reason <strong>[VERIFIED: <code>check-in-panel.tsx</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Room is still occupied by overdue reservation XXXXX...&rdquo;</em></td>
+      <td>Previous guest's <code>due_out_at</code> passed without check-out.</td>
+      <td>Open overdue stay <code>XXXXX</code> on <code>/reservations</code>.</td>
+      <td>Receptionist (check out overdue stay first) <strong>[VERIFIED: <code>0006</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;A pending invitation for this email already exists.&rdquo;</em></td>
+      <td>Unexpired pending invite already exists in <code>staff_invitations</code> (`23505`).</td>
+      <td>Look in Pending Invitations table on <code>/staff</code> (expired ones auto-clean).</td>
+      <td>Owner / Prop Mgr (revoke existing invite first) <strong>[VERIFIED: <code>app/staff/actions.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;This link expired or was already used&rdquo;</em> on auth login</td>
+      <td>Email confirmation link expired or was scanned twice (`otp_expired`/`access_denied`).</td>
+      <td>Check banner on <code>/auth/sign-in</code>.</td>
+      <td>Staff member clicks <em>Resend confirmation</em> <strong>[VERIFIED: <code>lib/auth/errors.ts</code>]</strong>.</td>
+    </tr>
+    <tr>
+      <td><em>&ldquo;Assigned property is inactive&rdquo;</em> card</td>
+      <td>User's only assigned property was deactivated by Owner/Org Admin.</td>
+      <td>Ask Owner/Org Admin to check <code>/settings</code> property status.</td>
+      <td>Owner / Org Admin reactivates property <strong>[VERIFIED: <code>app/settings/page.tsx</code>]</strong>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does retiring a room prevent creating a brand-new room with the exact same room number?</li>
+          <li>If two managers save <code>/settings</code> at the same time, what mechanism prevents silent overwrites?</li>
+          <li>What should Reception do before trying again if they see <em>&ldquo;This booking may already be saved&rdquo;</em>?</li>
+          <li>Who can unlock a guest check-out when an overdue stay blocks a new walk-in?</li>
+          <li>What should a new staff member do if their email confirmation link shows <code>otp_expired</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

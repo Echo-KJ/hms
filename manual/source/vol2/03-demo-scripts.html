@@ -1,0 +1,89 @@
+<h1>3. Demo Scripts &amp; Staff Conversations</h1>
+
+<h2>3.1 Plain-Words Explanation of the Product</h2>
+<p><strong>What to say in 30 seconds:</strong> &ldquo;This is a simple, role-protected hotel operations web app. It replaces scattered notebooks for room status, maintenance blocks, phone and walk-in bookings, check-in, check-out, companion guest lists, and daily guest register sheets. Every booking uses a 24-hour rolling clock, stops two receptionists from double-booking the same room, and separates housekeeping cleaners from commercial and ID records. Billing, advances, and GST invoices are planned for the next phase and are not built yet.&rdquo; <strong>[VERIFIED: repo scope `ca7c902`]</strong></p>
+
+<h2>3.2 Role-Tailored Demo Scripts</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Demo &amp; Duration</th>
+      <th>Screens to Show <code>[NOT VERIFIED IN BROWSER]</code></th>
+      <th>Core Talking Points (Plain English)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Owner Demo (5 mins)</strong></td>
+      <td><code>/dashboard</code> -&gt; <code>/staff</code> -&gt; <code>/settings</code> -&gt; <code>/audit-logs</code> -&gt; <code>/rooms/types</code></td>
+      <td>Show role control (<code>owner</code> vs. <code>front_desk</code> vs. <code>housekeeping</code>), invite-only staff onboarding with copyable single-use links, per-property settings (timezone, rolling-24h turnaround buffer, early-checkout rule), and the immutable audit log showing exactly who changed settings or rooms. <strong>[VERIFIED: <code>app/staff/page.tsx</code>, <code>app/settings/page.tsx</code>, <code>app/audit-logs/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Receptionist Demo (15 mins)</strong></td>
+      <td><code>/reservations/availability</code> -&gt; <code>/reservations/new</code> -&gt; <code>/reservations/[id]</code> -&gt; <code>/reservations/register</code></td>
+      <td>Start on the 7/14-day grid; tap a Free cell to prefill <code>/reservations/new</code>; search Guest A by 10-digit mobile; show exact rolling 24h checkout time and before-tax rupee preview; walk through walk-in <em>Reserve and check in now</em>, companion guests, same-type room swap, Check-out turning the room <code>dirty</code>, and <em>Print A4 landscape</em> on <code>/reservations/register</code>. <strong>[VERIFIED: <code>app/reservations/*</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Housekeeping Demo (5 mins)</strong></td>
+      <td><code>/dashboard</code> -&gt; <code>/rooms</code></td>
+      <td>Show how simple the screen is for Housekeeper: only <code>/rooms</code> appears, with large mobile tap buttons (<code>dirty -&gt; cleaning -&gt; cleaned</code>) and non-PII occupancy badges (<code>Vacant</code>, <code>Occupied</code>, <code>Due out today</code>, <code>Overdue</code>). Point out that guest names, phone numbers, IDs, and room prices are completely hidden. <strong>[VERIFIED: <code>app/rooms/page.tsx</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Full Daily Walkthrough (Morning -&gt; Night)</strong></td>
+      <td><code>/reservations</code> -&gt; <code>/rooms</code> -&gt; <code>/reservations/new</code> -&gt; <code>/reservations/register</code></td>
+      <td>1. Morning: review <em>Today's Arrivals</em> &amp; <em>Overdue</em> badges on <code>/reservations</code>. 2. Check out departing guests (rooms auto-switch to <code>dirty</code>). 3. Housekeeper cleans rooms to <code>cleaned</code>; Reception inspects to <code>available</code>. 4. Afternoon: check in reserved/walk-in guests. 5. Evening: print or review <code>/reservations/register</code>. <strong>[VERIFIED: <code>reservations-board.tsx</code>, <code>rooms-board.tsx</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.3 Explaining Security &amp; Honest Limits</h2>
+<ul>
+  <li><strong>Explaining security in plain English:</strong> &ldquo;Every screen and every database table checks your staff membership on the server before showing a single row. Even if someone guesses a URL, PostgreSQL itself blocks <code>housekeeping</code> from reading guest lists, blocks <code>accounting</code> from reading guest IDs, and blocks two receptionists from double-selling a room at the exact same second. We never store full Aadhaar/passport numbers or ID photos—only the ID type and last 4 characters.&rdquo; <strong>[VERIFIED: <code>0001</code>–<code>0006</code>]</strong></li>
+  <li><strong>Explaining what is NOT supported yet (always state upfront):</strong> &ldquo;Today this software does <strong>not</strong> collect advance payments, track cash/UPI receipts, calculate GST slabs, print tax invoices, extend an active stay, move a guest to a different room type, or let managers edit check-in/out timestamps after a click. Those belong to Slice 2b-2, Slice 2c-2, and Phase 3.&rdquo; <strong>[VERIFIED: <code>0005</code>, <code>0006</code>, Ch. 8]</strong></li>
+</ul>
+
+<h2>3.4 Sample Conversations</h2>
+<h3>Sample Conversation 1 — With the Owner</h3>
+<p><strong>Owner:</strong> &ldquo;Can my front desk clerk delete a booking if nobody stayed, or change my room rates?&rdquo;<br>
+<strong>You:</strong> &ldquo;No. Nothing in reservations or audit history can ever be deleted—bookings can only be marked Cancelled with a written reason or No-Show after arrival time, and those actions stay recorded permanently. Only Owner, Org Admin, or Property Manager can edit room type rates, and every change creates an audit entry.&rdquo; <strong>[VERIFIED: <code>0004</code>, <code>0005</code>, <code>AGENTS.md</code>]</strong></p>
+<p><strong>Owner:</strong> &ldquo;Can we print invoices and skip our paper guest register?&rdquo;<br>
+<strong>You:</strong> &ldquo;Invoices and payments are Phase 3 and are not built yet, so keep your existing billing workflow for now. For GST rules, invoice layouts, and whether a printed sheet from <code>/reservations/register</code> is legally accepted, confirm with the hotel and a CA or lawyer.&rdquo;</p>
+
+<h3>Sample Conversation 2 — With the Receptionist</h3>
+<p><strong>Receptionist:</strong> &ldquo;What if Guest A arrives 3 hours early and their room is still dirty?&rdquo;<br>
+<strong>You:</strong> &ldquo;On the check-in panel, swap them into any free, <code>available</code> room of the same room type in one click <code>[NOT VERIFIED IN BROWSER]</code>. Because arrival is within 12 hours of booking time, you do not need a manager override unless the room itself is still dirty or the primary guest has no ID last-4. Remember: type only the last 4 digits/characters of the ID—never the full number.&rdquo; <strong>[VERIFIED: <code>check-in-panel.tsx</code>, <code>0006</code>]</strong></p>
+
+<h3>Sample Conversation 3 — With Housekeeping Staff</h3>
+<p><strong>Housekeeper:</strong> &ldquo;Do I need to remember guest names or check-out billing when cleaning rooms?&rdquo;<br>
+<strong>You:</strong> &ldquo;No. Your phone only opens the Room Board (<code>/rooms</code>). When Reception checks out a room, it automatically turns <code>dirty</code> on your screen. You tap <em>Start Cleaning</em> when entering and <em>Mark Cleaned</em> when finished, and you can see badges like <code>Vacant</code> or <code>Occupied</code> without ever seeing guest names or private details.&rdquo; <strong>[VERIFIED: <code>app/rooms/page.tsx</code>, <code>0006</code>]</strong></p>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>In the 5-minute Owner demo, which four admin screens prove accountability and access boundaries?</li>
+          <li>When demonstrating <code>/rooms</code> to a Housekeeper, what badges can they see and what data stays hidden?</li>
+          <li>Which five missing features must you state honestly before any pilot demo?</li>
+          <li>How should you answer if an Owner asks whether printed sheets from <code>/reservations/register</code> replace a bound police/guest register?</li>
+          <li>What single rule must a Receptionist remember every time they type into an ID field?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

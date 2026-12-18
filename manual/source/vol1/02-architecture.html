@@ -1,0 +1,169 @@
+<h1>2. Architecture</h1>
+
+<h2>2.1 Repository Folder Map</h2>
+<p>Every folder inside <code>/home/kj/projects/hotel-hms</code> has one clear job <strong>[VERIFIED: directory listing]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Folder / File</th>
+      <th>Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>app/</code></td>
+      <td>Next.js App Router pages (<code>page.tsx</code>), API/callback route (<code>auth/callback/route.ts</code>), Server Actions (<code>actions.ts</code>), and route CSS (<code>globals.css</code>, <code>reservations/register/register-print.css</code>). <strong>[VERIFIED: <code>app/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>components/</code></td>
+      <td>Interactive React Client Components (<code>"use client"</code>) grouped by feature (<code>auth</code>, <code>invite</code>, <code>onboarding</code>, <code>staff</code>, <code>settings</code>, <code>audit</code>, <code>rooms</code>, <code>reservations</code>). <strong>[VERIFIED: <code>components/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>lib/</code></td>
+      <td>Shared business logic, Zod schemas (<code>lib/validation/</code>), permission rules (<code>staff</code>, <code>rooms</code>, <code>reservations</code>), Supabase client factories (<code>lib/supabase/</code>), cookie/tenant resolution (<code>lib/auth/</code>), pricing, dates, and error mapping. <strong>[VERIFIED: <code>lib/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>supabase/migrations/</code></td>
+      <td>Ordered SQL migration files <code>0001</code> through <code>0006</code> defining tables, indexes, CHECK constraints, triggers, RLS policies, grants, and RPC functions. <strong>[VERIFIED: <code>supabase/migrations/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>tests/unit/</code> &amp; <code>tests/rls/</code></td>
+      <td>Mocked Vitest unit suites (21 files) and live-DB Row-Level Security &amp; concurrency suites (4 files) plus <code>tests/setup-env.ts</code>. <strong>[VERIFIED: <code>tests/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>scripts/</code></td>
+      <td>Mutation-check runners (<code>mutation-checks.mjs</code>, <code>mutation-checks-2c1.mjs</code>) and DB privilege backlog (<code>hardening-backlog.md</code>). <strong>[VERIFIED: <code>scripts/</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>proxy.ts</code> &amp; <code>next.config.ts</code></td>
+      <td>Request gateway refreshing Supabase sessions, protecting routes on GET/HEAD, and setting invite security headers. <strong>[VERIFIED: <code>proxy.ts</code>, <code>next.config.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.2 Request Flow From Browser to Database</h2>
+<p>Unlike older websites where the browser calls the database directly with raw queries, this app runs sensitive checks inside Next.js Server Components and Server Actions first, then relies on PostgreSQL Row-Level Security as the final lock <strong>[VERIFIED: <code>lib/supabase/server.ts</code>, <code>app/reservations/actions.ts</code>]</strong>:</p>
+<pre>
++------------------+       HTTP Request (Cookies + FormData)       +--------------------+
+|  User Browser    | --------------------------------------------&gt; |  Next.js proxy.ts  |
+| (Client Comp.)   |                                               | Refreshes session; |
++------------------+                                               | redirects unauth   |
+         ^                                                         | GET to /auth/sign-in
+         |                                                         +--------------------+
+         | Rendered HTML / ActionResult JSON                                 |
+         |                                                                   v
++------------------+     Typed RPC / SQL over HTTPS     +-------------------------------+
+|  Supabase DB     | &lt;--------------------------------- | Server Component / Action     |
+| (PostgreSQL)     |   anon key + user JWT cookie       | 1. auth.getUser()             |
+| 1. Grants        |                                    | 2. getTenantContext()         |
+| 2. RLS Policies  |                                    | 3. Role permission helper     |
+| 3. Triggers      |                                    | 4. Zod schema validation      |
+| 4. CHECKs / Gist |                                    +-------------------------------+
++------------------+
+</pre>
+<p>Notice one subtle rule inside <code>lib/supabase/server.ts</code>: every server Supabase client starts with <code>await io()</code> before calling <code>cookies()</code>, preventing Next.js 16 Cache Components from treating time-dependent SDK code as prerenderable <strong>[VERIFIED: <code>lib/supabase/server.ts</code>]</strong>.</p>
+
+<h2>2.3 Authentication Flow</h2>
+<p>Supabase Auth issues signed session cookies. Here is how identity is established and refreshed without storing passwords in application tables <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>app/auth/callback/route.ts</code>, <code>proxy.ts</code>]</strong>:</p>
+<pre>
+1. Sign Up / Sign In (/auth/sign-up or /auth/sign-in)
+   -&gt; auth.signUp() or auth.signInWithPassword()
+   -&gt; On signup, DB trigger on_auth_user_created inserts a row into profiles
+   -&gt; Confirmation / reset links redirect to GET /auth/callback?code=...
+2. Email Callback (app/auth/callback/route.ts)
+   -&gt; Exchanges ?code= (exchangeCodeForSession) or ?token_hash= (verifyOtp)
+   -&gt; Calls auth.getUser() -&gt; checks memberships -&gt; sets httpOnly cookies
+   -&gt; Routes to /onboarding (if no org) or /dashboard (or /invite/&lt;token&gt;)
+3. Every Request Afterward (proxy.ts)
+   -&gt; Calls supabase.auth.getUser() to validate and refresh cookies
+   -&gt; On GET/HEAD without user: redirects /dashboard, /rooms, etc. to /auth/sign-in
+   -&gt; On POST (Server Action): passes through so action returns clean JSON/redirect
+</pre>
+<p>PostgreSQL RPCs (<code>create_org_with_owner</code> and <code>accept_invitation</code>) also re-check <code>auth.users.email_confirmed_at IS NOT NULL</code> inside the database so unconfirmed accounts cannot create organizations or accept invites even if someone bypasses the UI <strong>[VERIFIED: <code>0001_phase1_foundation.sql</code>]</strong>.</p>
+
+<h2>2.4 Three-Layer Authorization Model</h2>
+<p>Never trust just the browser UI or a cookie. Sample Hotel data is protected by three independent security layers <strong>[VERIFIED: <code>proxy.ts</code>, <code>lib/auth/tenant-context.ts</code>, <code>supabase/migrations/0001_phase1_foundation.sql</code>–<code>0006_phase2c1_checkin_checkout.sql</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Layer</th>
+      <th>Where It Lives</th>
+      <th>What It Enforces</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Layer 1: Edge Proxy</strong></td>
+      <td><code>proxy.ts</code></td>
+      <td>Refreshes JWT cookies on every request; blocks anonymous <code>GET</code>/<code>HEAD</code> requests to <code>/dashboard</code>, <code>/onboarding</code>, <code>/staff</code>, <code>/settings</code>, <code>/audit-logs</code>, <code>/rooms</code>, and <code>/reservations</code>; applies <code>no-referrer</code>, <code>no-store</code>, and <code>noindex</code> headers to <code>/invite/*</code>. <strong>[VERIFIED: <code>proxy.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Layer 2: Server &amp; Cookies</strong></td>
+      <td><code>lib/auth/tenant-context.ts</code>, <code>lib/auth/membership.ts</code>, <code>app/*/actions.ts</code>, <code>lib/validation/*.ts</code></td>
+      <td>Active org and property IDs come from <code>httpOnly</code> cookies (<code>hms_active_org_id</code>, <code>hms_active_property_id</code>), and <code>resolveActiveMembership</code> verifies them against active <code>staff_memberships</code> rows on <strong>every request</strong>—<code>profiles.org_id</code> is never trusted for access. Every Server Action calls <code>auth.getUser()</code> and Zod validation before touching Supabase. <strong>[VERIFIED: <code>lib/auth/cookies.ts</code>, <code>lib/auth/membership.ts</code>, <code>tests/unit/actions-unauth.test.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Layer 3: PostgreSQL RLS &amp; Grants</strong></td>
+      <td><code>supabase/migrations/0001</code>–<code>0006</code></td>
+      <td>Row-Level Security policies filter every <code>SELECT</code>/<code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> using <code>auth.uid()</code> and helper functions (<code>is_org_member</code>, <code>is_property_manager</code>, <code>get_property_access_role</code>). Column-level grants restrict which columns <code>authenticated</code> may modify, triggers lock immutable columns and write audit rows, and <code>anon</code> has zero table privileges. <strong>[VERIFIED: <code>0001</code>–<code>0006</code>, <code>tests/rls/*.rls.test.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>2.5 Environments: <code>hms-test</code> vs. <code>hms-dev</code></h2>
+<p>The codebase intentionally separates automated test credentials from local development app credentials <strong>[VERIFIED: <code>vitest.config.mts</code>, <code>vitest.rls.config.mts</code>, <code>tests/setup-env.ts</code>, env key names]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Environment</th>
+      <th>File Loaded</th>
+      <th>Variable Names Present</th>
+      <th>Safety Rule</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>hms-dev</code> (Next.js app)</td>
+      <td><code>.env.local</code></td>
+      <td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code></td>
+      <td>No <code>SUPABASE_SERVICE_ROLE_KEY</code> and no <code>SUPABASE_DB_URL</code>; client and Next.js server only hold the public anon key. Migrations are applied manually by the owner. <strong>[VERIFIED: <code>.env.local</code> keys, <code>lib/supabase/env.ts</code>, <code>AGENTS.md</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>hms-test</code> (Vitest &amp; scripts)</td>
+      <td><code>.env.test.local</code></td>
+      <td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>SUPABASE_DB_URL</code></td>
+      <td>Loaded via <code>tests/setup-env.ts</code>. Mutation scripts enforce that <code>SUPABASE_DB_URL</code> belongs to <code>.env.test.local</code> and matches <code>NEXT_PUBLIC_SUPABASE_URL</code>, refusing to run against <code>hms-dev</code>. <strong>[VERIFIED: <code>tests/unit/mutation-guard.test.ts</code>, <code>scripts/mutation-checks.mjs</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does <code>lib/auth/membership.ts</code> refuse to trust <code>profiles.org_id</code> or unverified cookies on their own?</li>
+          <li>Why does <code>proxy.ts</code> allow <code>POST</code> requests through instead of returning a 307 redirect when a user is signed out?</li>
+          <li>Which three headers are applied to every <code>/invite/*</code> response in both <code>proxy.ts</code> and <code>next.config.ts</code>?</li>
+          <li>Which environment file holds <code>SUPABASE_SERVICE_ROLE_KEY</code>, and why is that key absent from <code>.env.local</code>?</li>
+          <li>What does <code>await io()</code> inside <code>lib/supabase/server.ts</code> prevent in Next.js 16?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

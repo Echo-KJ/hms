@@ -1,0 +1,98 @@
+<h1>9. Four Role-Play Scenarios &amp; Answer Key</h1>
+<p>Practice these four realistic cases on paper before visiting real hotels. Read each Owner's staged answers, answer all 7 study prompts on blank paper, and then check Section 9.5 (Answer Key).</p>
+
+<h2>9.1 Scenario 1: The 15-Room Lodge</h2>
+<ul>
+  <li><strong>Stage 1 (Opening):</strong> Owner says: &ldquo;We have 15 non-AC and AC rooms near the bus stand. Bookings happen on walk-in only, 24 hours from check-in. Biggest trouble is guests staying 2 extra hours without reception noticing, and cleaners not knowing which room just checked out.&rdquo;</li>
+  <li><strong>Stage 2 (Staff &amp; Tech):</strong> &ldquo;Only I (Owner), 1 day Receptionist, 1 night Receptionist (sharing one reception email? Wait—we can give them separate Gmail accounts), and 2 cleaners who own budget Android phones. Broadband + mobile hotspot.&rdquo;</li>
+  <li><strong>Stage 3 (Billing &amp; Rules):</strong> &ldquo;We take cash/UPI at check-in, write a paper receipt, and keep a bound guest register.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> (a) Which modules fit today? (b) How would you configure <code>/settings</code> and <code>/rooms/types</code>? (c) Which features are missing? (d) Which business rules apply? (e) What security setup is needed? (f) Which 2 questions did you forget to ask? (g) What implementation order would you propose?</p>
+
+<h2>9.2 Scenario 2: Paper Registers + Old Offline Software</h2>
+<ul>
+  <li><strong>Stage 1:</strong> Owner says: &ldquo;We run 35 rooms on an 8-year-old desktop billing package that crashes once a week, PLUS a handwritten arrival diary because the software lets two clerks accidentally sell the same room.&rdquo;</li>
+  <li><strong>Stage 2:</strong> &ldquo;Check-out is fixed 11 AM. Guests frequently request extra 1-day extensions and room upgrades from Standard to Suite mid-stay. We also take GST billing from the old software.&rdquo;</li>
+  <li><strong>Stage 3:</strong> &ldquo;Two accountants check monthly bills and want guest phone numbers hidden from housekeepers.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> Answer (a) through (g) above for this 35-room hotel.</p>
+
+<h2>9.3 Scenario 3: A Hotel Running on Excel</h2>
+<ul>
+  <li><strong>Stage 1:</strong> Owner of a 22-room town hotel says: &ldquo;Everything is in one big Excel workbook with 12 tabs. Last month someone accidentally deleted 3 days of booking rows, and another time someone changed room prices in the formula cell.&rdquo;</li>
+  <li><strong>Stage 2:</strong> &ldquo;Rolling 24-hour stays, mostly phone + walk-in, 30-minute cleaning gap, we want to see who changed any booking or setting.&rdquo;</li>
+  <li><strong>Stage 3:</strong> &ldquo;Our Excel sheet currently saves full 12-digit ID numbers and scans in a shared desktop folder.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> Answer (a) through (g) above for this Excel-based hotel.</p>
+
+<h2>9.4 Scenario 4: A Hotel With Many Receptionists (4 Shifts + 2 Branches)</h2>
+<ul>
+  <li><strong>Stage 1:</strong> Org Admin runs 2 properties (25 rooms each) across two towns with 6 rotating receptionists, 2 property managers, 4 housekeepers, and 1 central accountant.</li>
+  <li><strong>Stage 2:</strong> &ldquo;Receptionists fight over who double-booked Room 202 during shift change, and one receptionist gave an unapproved discount last week. Also, night-shift staff sometimes click Check-In at the wrong time or cancel confirmed bookings without giving a real reason.&rdquo;</li>
+  <li><strong>Stage 3:</strong> &ldquo;We want Branch A receptionists blocked from viewing Branch B bookings, and Org Admin must never accidentally delete the Owner.&rdquo;</li>
+</ul>
+<p><strong>Questions to answer:</strong> Answer (a) through (g) above for this 2-branch group.</p>
+
+<h2>9.5 Answer Key (All 4 Scenarios)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Scenario</th>
+      <th>(a–c) Modules, Config &amp; Missing Features</th>
+      <th>(d–g) Rules, Security, Forgot Questions &amp; Order</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>S1: 15-Room Lodge</strong></td>
+      <td><strong>Modules:</strong> Phase 1 + 2a + 2b-1 + 2c-1 (<code>/rooms</code>, <code>/reservations</code>, <code>/reservations/register</code>). <strong>Config:</strong> <code>rolling_24h</code>, <code>turnaround_minutes</code> (e.g. 15–30), 2 room types, 15 rooms. <strong>Missing:</strong> Cash/UPI ledger &amp; receipts (Phase 3), hourly stays, overstay fee charging <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> 24h rolling day, overdue stay blocks room &amp; triggers red badge, check-out sets room <code>dirty</code>. <strong>Security:</strong> Give each receptionist &amp; cleaner their own confirmed email; cleaners get <code>housekeeping</code> (no PII). <strong>Forgot:</strong> (1) How early-checkout rooms resell; (2) CA/lawyer check on guest register &amp; tax threshold. <strong>Order:</strong> Pilot after Phase 3 billing if receipts are mandatory, or parallel ops-only test now.</td>
+    </tr>
+    <tr>
+      <td><strong>S2: Paper + Old Software</strong></td>
+      <td><strong>Modules:</strong> Only 2a room cleaning &amp; <code>/reservations/availability</code> fit today without workflow change. <strong>Config:</strong> Cannot configure 11 AM fixed checkout (blocked in <code>0005</code>). <strong>Missing (Critical):</strong> <code>fixed_checkout</code> mode, Slice 2c-2 extensions &amp; cross-type upgrades, Phase 3 GST invoices <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> Hotel relies on fixed checkout + GST billing + cross-type moves—not ready for direct cutover! <strong>Security:</strong> <code>accounting</code> reads rates without IDs; <code>housekeeping</code> isolated. <strong>Forgot:</strong> (1) Backup/export format from old app; (2) Confirm GST rules &amp; register with hotel + CA/lawyer. <strong>Order:</strong> Wait for Slice 2c-2 + <code>fixed_checkout</code> + Phase 3 before migrating.</td>
+    </tr>
+    <tr>
+      <td><strong>S3: Excel Hotel</strong></td>
+      <td><strong>Modules:</strong> Excellent fit for Phase 1 + 2a + 2b-1 + 2c-1 (audit log, immutable snapshots, no deletion). <strong>Config:</strong> <code>rolling_24h</code>, <code>turnaround_minutes = 30</code>, 22 rooms, <code>/audit-logs</code>. <strong>Missing:</strong> Phase 3 billing/receipts &amp; 2b-2 price overrides <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> Snapshots prevent changing prices on booked stays; nothing is deleted; audit log records every change. <strong>Security:</strong> Stop storing 12-digit IDs/scans—our DB stores only <code>id_type</code> + last 4 (<code>0005</code>); confirm retention with CA/lawyer. <strong>Forgot:</strong> (1) Internet outage backup at desk; (2) Exact count &amp; roles of all Excel users. <strong>Order:</strong> Fix <code>next</code> redirect bug + finish Phase 3 billing, then migrate active future bookings cleanly.</td>
+    </tr>
+    <tr>
+      <td><strong>S4: Multi-Branch &amp; Many Receptionists</strong></td>
+      <td><strong>Modules:</strong> Multi-property org model (<code>staff_memberships</code>), <code>excl_room_allocations_active</code>, <code>cancel_reservation</code> reason rule, <code>org_admin</code> &lt; <code>owner</code> hierarchy. <strong>Config:</strong> 2 properties under 1 org; assign each receptionist &amp; manager only their property. <strong>Missing:</strong> Time corrections (2c-2), rate discounts/overrides (2b-2), billing (Phase 3) <strong>[VERIFIED]</strong>.</td>
+      <td><strong>Rules:</strong> Concurrent booking hits <code>23P01</code>; cancel demands non-empty reason; only managers see override boxes; night-shift check-in uses server <code>now()</code> (no manual time entry). <strong>Security:</strong> Property-scoped RLS isolates Branch A from Branch B; <code>org_admin</code> blocked from editing <code>owner</code> (<code>0001</code>). <strong>Forgot:</strong> (1) Who approves night-shift overrides if no manager is on site; (2) Accountant org-wide vs. single-branch access. <strong>Order:</strong> Fix auth redirect + build 2b-2/2c-2 + Phase 3, then roll out Branch A first.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why is Scenario 2 (<em>fixed 11 AM checkout + frequent cross-type upgrades + GST invoices</em>) NOT ready for immediate go-live today?</li>
+          <li>How does our system fix Scenario 3's Excel problem of staff accidentally deleting bookings or changing booked prices?</li>
+          <li>In Scenario 4, which database mechanisms isolate Branch A receptionists from Branch B and protect the Owner from Org Admin?</li>
+          <li>Why should Scenario 1 never allow two receptionists to share one email login?</li>
+          <li>Across all four scenarios, what phrase must guide every tax, invoice, and register legal question?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

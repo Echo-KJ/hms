@@ -1,0 +1,99 @@
+<h1>10. Glossary (40 Terms)</h1>
+<p>Plain-language definitions of 40 technical and hotel terms, each tied to one real file or mechanism in this repository <strong>[VERIFIED: referenced codebase paths]</strong>.</p>
+
+<h2>10.1 Software &amp; Database Terms (1–20)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Term</th>
+      <th>Plain-Language Meaning &amp; Project Example</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td><strong>Anon Key</strong></td><td>Public Supabase API key safe for browsers (only accesses what RLS allows). Used in <code>lib/supabase/env.ts</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>2</td><td><strong>App Router</strong></td><td>Next.js routing folder where each subfolder's <code>page.tsx</code> becomes a web page, such as <code>app/staff/page.tsx</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>3</td><td><strong>Audit Log</strong></td><td>Append-only record of who changed what and when. Stored in <code>audit_logs</code> (<code>0001</code>) and viewed at <code>/audit-logs</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>4</td><td><strong><code>CHECK</code> Constraint</strong></td><td>Database rule rejecting bad numbers/text even if app code forgets. Example: <code>chk_guests_mobile_format</code> in <code>0005</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>5</td><td><strong>Composite Foreign Key</strong></td><td>Multi-column link ensuring child rows match both <code>org_id</code> and <code>property_id</code> of parent rows (<code>0005</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>6</td><td><strong>Concurrency Race</strong></td><td>Two users hitting the server simultaneously; tested with <code>Promise.all</code> in <code>phase2c1_checkin_checkout.rls.test.ts</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>7</td><td><strong>Edge Proxy (<code>proxy.ts</code>)</strong></td><td>Request filter running before pages render to refresh auth cookies and redirect unauthenticated GETs (<code>proxy.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>8</td><td><strong>Exclusion Constraint</strong></td><td>PostgreSQL GIST constraint (<code>excl_room_allocations_active</code> in <code>0004</code>) preventing overlapping active time ranges on one room <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>9</td><td><strong>Foreign Key</strong></td><td>Database link forbidding orphan records; here paired with <code>ON DELETE RESTRICT</code> so parent history cannot be wiped (<code>0001</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>10</td><td><strong><code>httpOnly</code> Cookie</strong></td><td>Browser cookie hidden from JavaScript to prevent script theft; stores active org/property in <code>lib/auth/cookies.ts</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>11</td><td><strong>Idempotency Key</strong></td><td>Unique request ID per form mount so double-clicks replay safely without creating duplicate stays (<code>createReservationAction</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>12</td><td><strong>Immutability Trigger</strong></td><td>Trigger blocking changes to fixed columns like <code>org_id</code>, audit rows, or snapshot rates (<code>0001</code>, <code>0005</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>13</td><td><strong>Keyset Pagination</strong></td><td>Next/Previous paging using the last seen <code>(created_at, id)</code> cursor instead of slow page offsets (<code>lib/audit/query.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>14</td><td><strong>Multi-Tenant</strong></td><td>One deployment serving multiple isolated organizations keyed by <code>org_id</code> (<code>lib/auth/membership.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>15</td><td><strong>Optimistic Concurrency</strong></td><td>Sending back the loaded <code>updated_at</code> or <code>_expected_status</code> so stale tabs fail safely instead of overwriting newer edits (<code>app/settings/actions.ts</code>, <code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>16</td><td><strong>Redaction</strong></td><td>Replacing secret values (like <code>token_hash</code>) before showing logs; implemented in <code>redactAuditMetadata</code> (<code>lib/audit/query.ts</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>17</td><td><strong>RLS (Row-Level Security)</strong></td><td>Database-level row filtering checking <code>auth.uid()</code> on every table query (<code>supabase/migrations/0001</code>–<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>18</td><td><strong><code>SECURITY DEFINER</code></strong></td><td>SQL function privilege mode running as the creator role so an RPC can safely update restricted tables after checking caller role (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>19</td><td><strong>Service-Role Key</strong></td><td>Full-admin Supabase key bypassing RLS; kept strictly out of <code>.env.local</code> and allowed only in <code>.env.test.local</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>20</td><td><strong>Session Flag (<code>hms.*</code>)</strong></td><td>Transaction-local Postgres setting (<code>set_config('hms.allow_checkout_dirty', 'on', true)</code>) letting triggers allow writes only inside trusted RPCs (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+  </tbody>
+</table>
+
+<h2>10.2 Hotel &amp; Business Domain Terms (21–40)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Term</th>
+      <th>Plain-Language Meaning &amp; Project Example</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>21</td><td><strong>Adult / Child Count</strong></td><td>Guest occupancy per room checked against <code>room_types</code> capacity caps (<code>max_adults</code>, <code>max_children</code>, <code>max_occupancy</code>) (<code>0004</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>22</td><td><strong>Amenities</strong></td><td>Room features stored as up to 30 short JSON strings in <code>room_types.amenities</code> (<code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>23</td><td><strong>Availability Grid</strong></td><td>Room-by-date matrix showing Free, Reserved, and Blocked slots for 7 or 14 days at <code>/reservations/availability</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>24</td><td><strong>Before-Tax Rate</strong></td><td>Room charge excluding GST/taxes; labeled <em>before tax</em> in <code>lib/reservations/pricing.ts</code> because tax billing is Phase 3 <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>25</td><td><strong>Cancellation Cutoff</strong></td><td>Informational hotel policy hours stored in <code>hotel_settings.cancellation_cutoff_hours</code> (<code>0001</code>, <code>/settings</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>26</td><td><strong>Check-In</strong></td><td>Transitioning a <code>reserved</code> booking to <code>checked_in</code> at server <code>now()</code> with primary ID and stay guests (<code>check_in_reservation</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>27</td><td><strong>Check-Out</strong></td><td>Ending a <code>checked_in</code> stay at server <code>now()</code>, recording <code>overstay_minutes</code> and moving rooms to <code>dirty</code> (<code>check_out_reservation</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>28</td><td><strong>Cleaning Cycle</strong></td><td>Five physical room states: <code>dirty -&gt; cleaning -&gt; cleaned -&gt; inspected -&gt; available</code> (<code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>29</td><td><strong>Daily Guest Register</strong></td><td>Printable A4 sheet listing checked-in/out guests, IDs (last 4), rooms, and times at <code>/reservations/register</code>. <em>Confirm with the hotel and a CA or lawyer</em> before relying on it legally <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>30</td><td><strong>Due-Out Time</strong></td><td>Target check-out timestamp computed at real check-in as <code>checked_in_at + days * 24h</code> (or kept at planned departure via override) (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>31</td><td><strong>Early Checkout Release</strong></td><td>Property toggle (<code>release_room_on_early_checkout</code> in <code>0006</code>) deciding whether leaving early frees the remaining stay window immediately <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>32</td><td><strong>Extra Person Charge</strong></td><td>Per-24h rupee/paise rate added for adults/children above <code>base_occupancy</code> in <code>computeRoomChargePaise</code> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>33</td><td><strong>GSTIN &amp; Invoice Prefix</strong></td><td>Tax registration text format-checked only (<code>/settings</code>) and document prefixes for future Phase 3 invoices. <em>Confirm with the hotel and a CA or lawyer</em> <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>34</td><td><strong>Guest Identity (Last 4)</strong></td><td>Only ID category (<code>aadhaar</code>, <code>passport</code>, etc.) and final 4 characters stored in <code>guest_identities</code>/<code>stay_guests</code>; full numbers and photos are never stored (<code>0005</code>, <code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>35</td><td><strong>No-Show</strong></td><td>Marking an unarrived booking as <code>no_show</code> once <code>arrival_at</code> passes, freeing its room allocation (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>36</td><td><strong>Out of Order / Service (OOO/OOS)</strong></td><td>Active maintenance <code>room_allocations</code> of <code>kind = 'block'</code> preventing sale without changing physical cleaning status (<code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>37</td><td><strong>Overdue Stay</strong></td><td>A <code>checked_in</code> booking past <code>due_out_at</code> that still blocks new check-ins and walk-ins on that room (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>38</td><td><strong>Overstay Minutes</strong></td><td>Minutes elapsed after <code>due_out_at</code> recorded on check-out (charging is deferred to Phase 3) (<code>0006</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>39</td><td><strong>Paise (Integer Money)</strong></td><td>1 Rupee = 100 Paise; stored as exact integers (e.g., <code>250000</code> paise) to avoid decimal rounding errors (<code>AGENTS.md</code>, <code>0004</code>) <strong>[VERIFIED]</strong>.</td></tr>
+    <tr><td>40</td><td><strong>Rate Snapshot &amp; Rolling 24h</strong></td><td>Locking catalog rates on <code>reservation_rooms</code> at booking time while measuring each booked day as an exact 24-hour block (<code>0005</code>) <strong>[VERIFIED]</strong>.</td></tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does the system store money in integer paise instead of decimal rupees?</li>
+          <li>What is the difference between a room being <code>dirty</code> versus having an active <code>out_of_order</code> allocation?</li>
+          <li>Why does a <code>stay</code> snapshot copy rates into <code>reservation_rooms</code> instead of reading <code>room_types.base_rate_paise</code> later?</li>
+          <li>What does <code>httpOnly</code> protect against on tenant selection cookies?</li>
+          <li>How does <code>overdue</code> affect availability differently from a normal future booking?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

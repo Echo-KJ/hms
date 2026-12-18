@@ -78,7 +78,7 @@ export async function signUpAction(
         tenant.activeOrg.id,
         tenant.activeProperty?.id ?? null
       );
-      redirect(nextPath === "/staff" ? "/staff" : "/dashboard");
+      redirect(nextPath ?? "/dashboard");
     }
     await clearActiveTenantCookies();
     redirect("/onboarding");
@@ -142,7 +142,7 @@ export async function signInAction(
     tenant.activeOrg.id,
     tenant.activeProperty?.id ?? null
   );
-  redirect(nextPath === "/staff" ? "/staff" : "/dashboard");
+  redirect(nextPath ?? "/dashboard");
 }
 
 export async function forgotPasswordAction(

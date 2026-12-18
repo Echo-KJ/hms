@@ -1,0 +1,292 @@
+<h1>3. Navigation Tree per Role</h1>
+
+<h2>3.1 Public and Authentication Routes</h2>
+<p>Every path below exists in <code>app/</code> <strong>[VERIFIED: directory listing, <code>proxy.ts</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/</code></td>
+      <td>Anyone</td>
+      <td>Checks <code>getTenantContext()</code>: redirects unauthenticated callers to <code>/auth/sign-in</code>, signed-in users without active membership to <code>/onboarding</code>, and ready staff to <code>/dashboard</code>. <strong>[VERIFIED: <code>app/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/sign-in</code></td>
+      <td>Signed-out visitors (signed-in GET redirects via <code>proxy.ts</code>)</td>
+      <td>Email/password form calling <code>signInAction</code> (<code>supabase.auth.signInWithPassword</code>). Displays callback error hints and resend option when expired/denied. Links to <code>/auth/sign-up</code> and <code>/auth/forgot-password</code>. <strong>[VERIFIED: <code>app/auth/sign-in/page.tsx</code>, <code>app/auth/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/sign-up</code></td>
+      <td>Signed-out visitors</td>
+      <td>Name/email/password form calling <code>signUpAction</code> (<code>supabase.auth.signUp</code> with callback redirect). DB trigger <code>on_auth_user_created</code> creates the row in <code>profiles</code>. <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/forgot-password</code></td>
+      <td>Signed-out visitors</td>
+      <td>Email form calling <code>forgotPasswordAction</code> (<code>resetPasswordForEmail</code> targeting <code>/auth/callback?next=/auth/reset-password</code>). <strong>[VERIFIED: <code>app/auth/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/reset-password</code></td>
+      <td>Signed-in recovery session</td>
+      <td>New password + confirm form calling <code>resetPasswordAction</code> (<code>supabase.auth.updateUser</code>); returns error if session is missing. <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>tests/unit/actions-unauth.test.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/auth/callback</code></td>
+      <td>Redirect target from auth emails</td>
+      <td>HTTP <code>GET</code> route handler exchanging <code>code</code> or verifying <code>token_hash</code>, resolving tenant cookies, and routing to <code>/auth/reset-password</code>, <code>/invite/&lt;token&gt;</code>, <code>/onboarding</code>, or <code>/dashboard</code>. <strong>[VERIFIED: <code>app/auth/callback/route.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/invite/[token]</code></td>
+      <td>Anyone holding the 43-char token</td>
+      <td>Validates token format (<code>INVITE_TOKEN_REGEX</code>). If unauthenticated, links to sign-in/sign-up preserving <code>?next=/invite/...</code>. If confirmed, renders <code>AcceptInviteCard</code> whose button calls <code>acceptInvitationAction</code> -&gt; RPC <code>accept_invitation</code>. Sends <code>Referrer-Policy: no-referrer</code>, <code>Cache-Control: no-store</code>, <code>X-Robots-Tag: noindex</code>. <strong>[VERIFIED: <code>app/invite/[token]/page.tsx</code>, <code>app/invite/[token]/actions.ts</code>, <code>proxy.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.2 Organization Setup &amp; Home Workspace</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Allowed Roles</th>
+      <th>Buttons, Actions, Tables &amp; Behaviour</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/onboarding</code></td>
+      <td>Any authenticated user (<code>proxy.ts</code> protects GET)</td>
+      <td>Displays org name, slug, property name, code, fixed IANA timezone dropdown, currency. Submit calls <code>createOrganizationAction</code> -&gt; RPC <code>create_org_with_owner</code>, sets <code>httpOnly</code> tenant cookies, redirects to <code>/dashboard</code>. Requires confirmed email. Also has Back to dashboard (if ready) and Sign out (<code>signOutAction</code>). <strong>[VERIFIED: <code>app/onboarding/page.tsx</code>, <code>app/onboarding/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/dashboard</code></td>
+      <td>All 6 active roles</td>
+      <td>Shows active org, active property (or inactive-property warning), and verified <code>staff_memberships</code> role. Role-filtered nav buttons link to permitted modules (never shows <code>/staff</code>, <code>/settings</code>, or <code>/audit-logs</code> to <code>front_desk</code>/<code>housekeeping</code>/<code>accounting</code>; never shows <code>/reservations</code> or <code>/rooms/types</code> to <code>housekeeping</code>). If multi-org/multi-property, tenant switcher form calls <code>switchTenantAction</code>. Sign out button calls <code>signOutAction</code>. <strong>[VERIFIED: <code>app/dashboard/page.tsx</code>, <code>app/dashboard/actions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.3 Administration Routes (Owner, Org Admin, Property Manager)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/staff</code></td>
+      <td><code>canViewStaffPage</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code>. Others see <em>Access restricted</em>.</td>
+      <td>Lists scoped <code>staff_memberships</code> and pending <code>staff_invitations</code> (never selects <code>token_hash</code>). Forms/buttons: <strong>Create invitation</strong> (<code>createInvitationAction</code> -&gt; <code>staff_invitations</code> insert, returns copyable raw link once; handles duplicate pending invite <code>23505</code>), <strong>Change role</strong> (<code>updateMemberRoleAction</code> -&gt; updates <code>role</code>; self disabled), <strong>Deactivate/Reactivate</strong> (<code>toggleMemberActiveAction</code> -&gt; updates <code>is_active</code>; self disabled), <strong>Revoke invite</strong> (<code>revokeInvitationAction</code> -&gt; deletes unaccepted row). <strong>[VERIFIED: <code>app/staff/page.tsx</code>, <code>app/staff/actions.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/settings</code></td>
+      <td><code>canViewSettingsPage</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code>. Others see <em>Access restricted</em>.</td>
+      <td>Shows <code>properties</code> profile (with read-only <code>code</code>, <code>timezone</code>, <code>currency_code</code>), <code>hotel_settings</code> (legal name, GSTIN format check, check-in/out times, cutoff, prefixes, date format, <code>stay_policy</code> with <code>fixed_checkout</code> disabled, <code>turnaround_minutes</code>, <code>release_room_on_early_checkout</code>), and last-updated timestamp/actor. Actions: <code>updateHotelSettingsAction</code> (optimistic <code>updated_at</code> check, empty -&gt; <code>NULL</code>), <code>updatePropertyProfileAction</code>, and <strong>Activate/Deactivate property</strong> (<code>togglePropertyActiveAction</code>, visible to <code>owner</code>/<code>org_admin</code> only). <strong>[VERIFIED: <code>app/settings/page.tsx</code>, <code>app/settings/actions.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/audit-logs</code></td>
+      <td><code>canViewAuditLogsPage</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code> (manager sees own property only). Others see <em>Access restricted</em>.</td>
+      <td>Queries <code>audit_logs</code> (plus actor list from visible rows and org <code>properties</code> for org-wide roles) with property-timezone date filter, actor/action/property filters, microsecond-safe keyset cursor Next/Previous pagination, and escaped redacted metadata display (strips secrets like <code>token_hash</code>). Read-only. <strong>[VERIFIED: <code>app/audit-logs/page.tsx</code>, <code>lib/audit/query.ts</code>, <code>lib/staff/permissions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.4 Rooms &amp; Inventory Routes</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/rooms</code></td>
+      <td>All 6 roles (if active property exists)</td>
+      <td>Queries <code>room_types</code>, <code>rooms</code>, <code>room_allocations</code> (<code>kind = 'block'</code> only), <code>hotel_settings</code>, and RPC <code>list_room_occupancy</code> (occupancy badges without guest PII). Buttons: status transition buttons call <code>transitionRoomStatusAction</code> -&gt; RPC <code>transition_room_status</code> (cycle limited per role); <strong>History</strong> opens drawer calling <code>fetchRoomStatusHistoryAction</code> (<code>room_status_logs</code>). Manager roles (<code>canManageRoomInventory</code>) also see <strong>Add room</strong> (<code>createRoomAction</code>), <strong>Bulk add</strong> (<code>bulkCreateRoomsAction</code> -&gt; RPC <code>bulk_create_rooms</code>), <strong>Edit/Retire room</strong> (<code>updateRoomAction</code>, <code>toggleRoomActiveAction</code>), <strong>Create block</strong> (<code>createRoomBlockAction</code>), and <strong>Release block</strong> (<code>releaseRoomBlockAction</code>). <code>accounting</code> is read-only. <strong>[VERIFIED: <code>app/rooms/page.tsx</code>, <code>app/rooms/actions.ts</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/rooms/types</code></td>
+      <td><code>canViewRoomTypesPage</code>: all except <code>housekeeping</code> (sees <em>Access restricted</em>).</td>
+      <td>Lists property <code>room_types</code> with capacities, amenities, and rupee rates (stored as paise). Manager roles see <strong>Create</strong> (<code>createRoomTypeAction</code>), <strong>Edit</strong> (<code>updateRoomTypeAction</code>), and <strong>Deactivate/Activate</strong> (<code>toggleRoomTypeActiveAction</code>). <code>front_desk</code> and <code>accounting</code> are read-only. <strong>[VERIFIED: <code>app/rooms/types/page.tsx</code>, <code>app/rooms/actions.ts</code>, <code>lib/rooms/permissions.ts</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.5 Reservations, Check-In/Out &amp; Daily Register Routes</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Route Path</th>
+      <th>Who Can Open It</th>
+      <th>What It Shows &amp; Calls</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/reservations</code></td>
+      <td><code>canViewReservationsPage</code>: all except <code>housekeeping</code> (sees <em>Access restricted</em>).</td>
+      <td>Lists bookings from <code>reservations</code>, <code>guests</code>, and <code>reservation_rooms</code> with search (code, guest name, mobile via escaped parameterized queries) and view tabs (Today &amp; In-House, Arrivals, Departures, Checked In, Upcoming, All Reserved, Closed). Shows <strong>Check in</strong> link for <code>reserved</code> and <strong>Check out</strong> link for <code>checked_in</code> when <code>canCheckInOrOutReservation</code> is true (hidden for <code>accounting</code>). Header links to <code>/reservations/new</code>, <code>/reservations/register</code> (non-accounting), and <code>/reservations/availability</code>. <strong>[VERIFIED: <code>app/reservations/page.tsx</code>, <code>components/reservations/reservations-board.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/new</code></td>
+      <td><code>canViewReservationsPage</code> (creation limited to <code>canManageReservations</code>; accounting cannot create).</td>
+      <td>Reads <code>room_types</code>, <code>hotel_settings</code>, and RPC <code>list_available_rooms</code>. Supports Guest search (<code>findGuestsByMobileAction</code>), inline guest registration (<code>createGuestInlineAction</code>), live room refresh (<code>fetchAvailableRoomsAction</code>), before-tax rate preview, <strong>Confirm reservation</strong> (<code>createReservationAction</code> -&gt; RPC <code>create_reservation</code>), and Walk-in <strong>Reserve and check in now</strong> (<code>createWalkInAndCheckInAction</code> -&gt; two RPCs with separate idempotency keys). <strong>[VERIFIED: <code>app/reservations/new/page.tsx</code>, <code>app/reservations/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/[id]</code></td>
+      <td><code>canViewReservationsPage</code> (non-housekeeping; UUID verified, else 404).</td>
+      <td>Shows planned vs. actual stay window, snapshot rates, history, and guest summary. <strong>Privacy split:</strong> skips fetching <code>guest_identities</code>, <code>stay_guests</code>, and swap rooms for <code>accounting</code>. Editable roles (<code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code>) get <strong>Check-in panel</strong> (<code>checkInReservationAction</code> -&gt; <code>check_in_reservation</code>, with overrides hidden from <code>front_desk</code>), <strong>Stay guest editor</strong> (<code>updateStayGuestsAction</code>), <strong>Check-out dialog</strong> (<code>checkOutReservationAction</code>), <strong>Cancel</strong> (<code>cancelReservationAction</code>), <strong>No-show</strong> (<code>markNoShowAction</code>, only after arrival time), and <strong>Save notes</strong> (<code>updateReservationNotesAction</code>). <strong>[VERIFIED: <code>app/reservations/[id]/page.tsx</code>, <code>app/reservations/actions.ts</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/availability</code></td>
+      <td><code>canViewReservationsPage</code> (non-housekeeping).</td>
+      <td>7-day or 14-day room-by-date grid built from a single batch query on <code>rooms</code>, active <code>room_allocations</code>, and <code>reservations</code>. Empty cells link to <code>/reservations/new</code> prefilled; booked cells link to <code>/reservations/[id]</code>. <strong>[VERIFIED: <code>app/reservations/availability/page.tsx</code>]</strong></td>
+    </tr>
+    <tr>
+      <td><code>/reservations/register</code></td>
+      <td><code>canViewDailyRegister</code>: <code>owner</code>, <code>org_admin</code>, <code>property_manager</code>, <code>front_desk</code>. <code>accounting</code> and <code>housekeeping</code> see <em>Access restricted</em>.</td>
+      <td>A4 landscape print page filtering <code>checked_in</code>/<code>checked_out</code> stays overlapping the chosen date (in property timezone). Lists S.No, booking code, guest names, mobile, ID type &amp; last 4 (<code>ID missing</code> tag if absent), rooms, persons, actual check-in/out times, Print button, and notice: <em>&ldquo;Confirm with the hotel and local rules whether a printed register is accepted.&rdquo;</em> <strong>[VERIFIED: <code>app/reservations/register/page.tsx</code>, <code>components/reservations/guest-register-view.tsx</code>]</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.6 Role-by-Page Access Matrix</h2>
+<p>Legend: <strong>RW</strong> = Read &amp; Write/Act, <strong>R</strong> = Read-only, <strong>Cycle</strong> = Cleaning transitions only, <strong>No</strong> = <em>Access restricted</em> card (plus hidden menu link) <strong>[VERIFIED: <code>lib/*/permissions.ts</code>]</strong>:</p>
+<table>
+  <thead>
+    <tr>
+      <th>Route</th>
+      <th>Owner</th>
+      <th>Org Admin</th>
+      <th>Prop Mgr</th>
+      <th>Front Desk</th>
+      <th>Housekeeping</th>
+      <th>Accounting</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>/dashboard</code> &amp; <code>/onboarding</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+    </tr>
+    <tr>
+      <td><code>/staff</code></td>
+      <td>RW (all)</td>
+      <td>RW (no owner)</td>
+      <td>RW (prop only)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><code>/settings</code></td>
+      <td>RW (all)</td>
+      <td>RW (all)</td>
+      <td>RW (no status/keys)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><code>/audit-logs</code></td>
+      <td>R (org)</td>
+      <td>R (org)</td>
+      <td>R (prop only)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><code>/rooms</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>Cycle (clean+)</td>
+      <td>Cycle (dirty-&gt;cleaned)</td>
+      <td>R (incl. occupancy)</td>
+    </tr>
+    <tr>
+      <td><code>/rooms/types</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>R</td>
+      <td>No</td>
+      <td>R</td>
+    </tr>
+    <tr>
+      <td><code>/reservations</code> &amp; <code>/availability</code></td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>RW</td>
+      <td>No</td>
+      <td>R (no IDs)</td>
+    </tr>
+    <tr>
+      <td><code>/reservations/[id]</code></td>
+      <td>RW + Override</td>
+      <td>RW + Override</td>
+      <td>RW + Override</td>
+      <td>RW (no override)</td>
+      <td>No</td>
+      <td>R (no IDs/stay guests)</td>
+    </tr>
+    <tr>
+      <td><code>/reservations/register</code></td>
+      <td>R (print)</td>
+      <td>R (print)</td>
+      <td>R (print)</td>
+      <td>R (print)</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Which three routes render an <em>Access restricted</em> card for <code>front_desk</code> and hide their dashboard links?</li>
+          <li>When <code>accounting</code> visits <code>/reservations/[id]</code>, which two tables are skipped completely on the server?</li>
+          <li>Which role can open <code>/rooms</code> but sees <em>Access restricted</em> on <code>/rooms/types</code>?</li>
+          <li>What is the difference between what <code>owner</code> and <code>property_manager</code> can change on <code>/settings</code>?</li>
+          <li>Who can open <code>/reservations/register</code>, and what timezone determines its date filter?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

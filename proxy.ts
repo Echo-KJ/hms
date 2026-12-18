@@ -74,8 +74,7 @@ export async function proxy(request: NextRequest) {
   ) {
     const safeNext = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
     const targetUrl = request.nextUrl.clone();
-    targetUrl.pathname =
-      safeNext && safeNext.startsWith("/invite/") ? safeNext : "/dashboard";
+    targetUrl.pathname = safeNext ?? "/dashboard";
     targetUrl.search = "";
     const redirectResponse = NextResponse.redirect(targetUrl);
     if (targetUrl.pathname.startsWith("/invite/")) {

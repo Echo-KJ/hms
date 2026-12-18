@@ -1,0 +1,94 @@
+<h1>5. Key Flows Step by Step</h1>
+
+<h2>5.1 Sign-Up and Onboarding</h2>
+<ol>
+  <li><strong>Account creation:</strong> On <code>/auth/sign-up</code>, <code>signUpAction</code> (<code>app/auth/actions.ts</code>) validates name, email, and password with <code>signUpSchema</code>, then calls <code>supabase.auth.signUp</code> with <code>emailRedirectTo</code> pointing to <code>/auth/callback</code>. PostgreSQL trigger <code>on_auth_user_created</code> runs <code>handle_new_user()</code> to insert a matching row into <code>profiles</code> <strong>[VERIFIED: <code>app/auth/actions.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong>.</li>
+  <li><strong>Email confirmation:</strong> Clicking the inbox link hits <code>GET /auth/callback</code> (<code>app/auth/callback/route.ts</code>), which calls <code>exchangeCodeForSession</code> (or <code>verifyOtp</code>), resolves memberships via <code>fetchResolvedTenantForUser</code>, and redirects to <code>/onboarding</code> when no active membership exists <strong>[VERIFIED: <code>app/auth/callback/route.ts</code>]</strong>.</li>
+  <li><strong>Creating the first hotel:</strong> On <code>/onboarding</code>, <code>createOrganizationAction</code> (<code>app/onboarding/actions.ts</code>) validates inputs with <code>onboardingSchema</code> (using the fixed timezone list from <code>lib/validation/onboarding.ts</code>) and calls RPC <code>create_org_with_owner</code>. Inside one transaction, Postgres checks <code>email_confirmed_at IS NOT NULL</code>, inserts <code>organizations</code>, <code>properties</code>, an <code>owner</code> row in <code>staff_memberships</code> (<code>property_id IS NULL</code>), and default <code>hotel_settings</code>. Next.js stores <code>httpOnly</code> cookies via <code>setActiveTenantCookies</code> and redirects to <code>/dashboard</code> <strong>[VERIFIED: <code>app/onboarding/actions.ts</code>, <code>0001_phase1_foundation.sql</code>]</strong>.</li>
+</ol>
+
+<h2>5.2 Staff Invitation Flow</h2>
+<ol>
+  <li><strong>Generating the invite:</strong> On <code>/staff</code>, <code>createInvitationAction</code> (<code>app/staff/actions.ts</code>) verifies role scope via <code>canInviteRole</code> (for instance, <code>org_admin</code> cannot invite <code>owner</code>), generates a random 43-character URL-safe token (<code>generateRawInviteToken</code> in <code>lib/staff/tokens.ts</code>), computes its SHA-256 hex digest (<code>hashInviteToken</code>), and inserts into <code>staff_invitations</code> with a fixed 7-day expiry. If an expired pending invite blocks the unique index (<code>23505</code>), the action deletes the expired row first and retries; if an unexpired pending invite exists, it returns a plain duplicate message. The raw URL (<code>/invite/&lt;token&gt;</code>) is shown once with a Copy button and never stored or logged <strong>[VERIFIED: <code>app/staff/actions.ts</code>, <code>lib/staff/tokens.ts</code>, <code>0002_phase1_staff_hardening.sql</code>]</strong>.</li>
+  <li><strong>Accepting the invite:</strong> Opening <code>/invite/[token]</code> sends <code>Referrer-Policy: no-referrer</code>, <code>Cache-Control: no-store</code>, and <code>X-Robots-Tag: noindex</code>. Clicking Accept runs <code>acceptInvitationAction</code> -&gt; RPC <code>accept_invitation</code>, which verifies confirmed email, exact email match, non-expiry, and unused status, inserts/updates <code>staff_memberships</code> (without restoring a deactivated owner), sets tenant cookies, and redirects to <code>/dashboard</code> <strong>[VERIFIED: <code>app/invite/[token]/actions.ts</code>, <code>0001_phase1_foundation.sql</code>, <code>proxy.ts</code>]</strong>.</li>
+</ol>
+
+<h2>5.3 Creating a Reservation and Double-Booking Prevention</h2>
+<ol>
+  <li><strong>Guest lookup &amp; inline create:</strong> On <code>/reservations/new</code>, <code>findGuestsByMobileAction</code> normalizes 10-digit Indian numbers to <code>+91...</code> (<code>normalizeIndianMobile</code>) and escapes <code>%</code>/<code>_</code> wildcards safely without string interpolation. If multiple guests share a number, all matches appear. <code>createGuestInlineAction</code> creates a new guest (with empty optional fields stored as <code>NULL</code>) and optionally inserts <code>guest_identities</code> (ID type + last 4 only) <strong>[VERIFIED: <code>app/reservations/actions.ts</code>, <code>lib/reservations/search.ts</code>]</strong>.</li>
+  <li><strong>Availability &amp; pricing:</strong> Changing arrival time or days triggers <code>fetchAvailableRoomsAction</code> -&gt; RPC <code>list_available_rooms</code>. Rate previews use <code>computeRoomChargePaise</code> in <code>lib/reservations/pricing.ts</code> (integer paise, labeled <em>before tax</em>) <strong>[VERIFIED: <code>lib/reservations/pricing.ts</code>]</strong>.</li>
+  <li><strong>Concurrency &amp; idempotency:</strong> The form creates one <code>idempotencyKey</code> UUID per mount. Submitting calls <code>createReservationAction</code> -&gt; RPC <code>create_reservation</code>. Postgres computes a SHA-256 hash of the payload:
+    <ul>
+      <li><strong>Double-tap replay:</strong> Same key + same payload hash returns the existing reservation (<code>out_was_replay = true</code>). Same key + changed payload raises <code>23505</code>, mapped in <code>lib/reservations/errors.ts</code> to check the list first <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/unit/reservations-actions.test.ts</code>]</strong>.</li>
+      <li><strong>Two Receptionists racing:</strong> Both call <code>create_reservation</code> for Room 101 at overlapping times. One commits an active <code>stay</code> row into <code>room_allocations</code>; the second hits exclusion constraint <code>excl_room_allocations_active</code> (<code>23P01</code>), mapped to <em>&ldquo;That room was just booked by someone else. Pick another.&rdquo;</em> and refreshes available rooms <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/rls/phase2b1_reservations.rls.test.ts</code>]</strong>.</li>
+    </ul>
+  </li>
+</ol>
+
+<h2>5.4 Check-In With Overrides &amp; Walk-In Two-Step</h2>
+<ul>
+  <li><strong>Standard check-in:</strong> From <code>/reservations/[id]#check-in</code>, <code>CheckInPanel</code> pre-fills Guest A as the primary adult in Room 1, requires at least 1 named adult per room, allows swapping to a free and physically <code>available</code> room of the <strong>same room type</strong>, and submits <code>checkInReservationAction</code> -&gt; RPC <code>check_in_reservation</code>. Postgres sets <code>checked_in_at := now()</code>, computes <code>due_out_at := now() + days * 24h</code>, upserts <code>guest_identities</code>, replaces old planned allocations with <code>[checked_in_at, due_out_at + turnaround)</code>, inserts <code>stay_guests</code>, and writes <code>reservation_history</code> <strong>[VERIFIED: <code>components/reservations/check-in-panel.tsx</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</li>
+  <li><strong>Manager overrides &amp; collisions:</strong> Only <code>owner</code>, <code>org_admin</code>, and <code>property_manager</code> may enable <code>allowDirtyOverride</code>, <code>allowMissingIdOverride</code>, <code>allowEarlyCheckinOverride</code> (&gt;12h before arrival), or <code>keepPlannedDueOut</code> (when extending from <code>now()</code> collides with the next booking, whose code is shown in the <code>23P01</code> error), always requiring <code>overrideReason</code>. Non-managers are blocked in both <code>checkInReservationAction</code> and SQL <strong>[VERIFIED: <code>app/reservations/actions.ts</code>, <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/unit/reservations-actions.test.ts</code>]</strong>.</li>
+  <li><strong>Walk-in combo:</strong> Selecting <em>Walk-in -&gt; Reserve and check in now</em> submits <code>createWalkInAndCheckInAction</code> using two distinct idempotency keys (Step 1: <code>create_reservation</code>, Step 2: <code>check_in_reservation</code>). If Step 2 fails (e.g., dirty room or missing ID), it returns <code>partialSuccess: true</code> with a direct link to <code>/reservations/[id]#check-in</code> so the saved booking is never lost <strong>[VERIFIED: <code>app/reservations/actions.ts</code>, <code>components/reservations/new-reservation-form.tsx</code>]</strong>.</li>
+</ul>
+
+<h2>5.5 Check-Out and the Dirty Handoff</h2>
+<p>Submitting the check-out dialog calls <code>checkOutReservationAction</code> -&gt; RPC <code>check_out_reservation</code>. Inside one transaction, Postgres records <code>checked_out_at := now()</code> and <code>overstay_minutes</code> (<code>0</code> if checked out on time; billing is Phase 3), keeps or releases remaining allocation time depending on <code>hotel_settings.release_room_on_early_checkout</code>, sets internal flag <code>hms.allow_checkout_dirty = 'on'</code>, updates assigned rooms to <code>status = 'dirty'</code> from any cleaning state (which logs to <code>room_status_logs</code>), freezes <code>stay_guests</code>, and writes <code>reservation_history</code> <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code>]</strong>.</p>
+
+<h2>5.6 Cancel and No-Show</h2>
+<p>For <code>reserved</code> bookings only, <code>cancelReservationAction</code> requires a reason and runs <code>cancel_reservation</code>, while <code>markNoShowAction</code> runs <code>mark_reservation_no_show</code> (only permitted once <code>now() &gt;= arrival_at</code>). Both mark <code>room_allocations.status = 'cancelled'</code> to free the room while preserving the reservation row permanently and recording history <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>components/reservations/reservation-detail.tsx</code>]</strong>.</p>
+
+<h2>5.7 Physical Room Cleaning Cycle</h2>
+<pre>
+  +-------+   HK    +----------+   HK    +---------+
+  | dirty | ------&gt; | cleaning | ------&gt; | cleaned |
+  +-------+         +----------+         +---------+
+      ^                                       |
+      | FD / Mgr                              | FD / Mgr
+  +-----------+    FD / Mgr     +-----------+ |
+  | available | &lt;-------------- | inspected |&lt;+
+  +-----------+                 +-----------+
+  (HK = housekeeping; FD = front_desk; Mgr = owner/org_admin/property_manager)
+</pre>
+<p>Staff click transition buttons on <code>/rooms</code>, invoking <code>transitionRoomStatusAction</code> -&gt; RPC <code>transition_room_status</code> with <code>_expected_status</code>. If two staff tap concurrently, only the first matches <code>_expected_status</code>; the second receives <em>&ldquo;Someone already changed this room, please reload&rdquo;</em> <strong>[VERIFIED: <code>0004_phase2a_room_inventory.sql</code>, <code>lib/rooms/permissions.ts</code>, <code>lib/rooms/errors.ts</code>]</strong>.</p>
+
+<h2>5.8 Guest ID Privacy &amp; Audit Logging</h2>
+<ul>
+  <li><strong>No full ID numbers or photos:</strong> Only <code>id_type</code> and 4-character <code>id_last4</code> are stored in <code>guest_identities</code> and <code>stay_guests</code> <strong>[VERIFIED: <code>0005_phase2b1_reservations.sql</code>, <code>0006_phase2c1_checkin_checkout.sql</code>]</strong>.</li>
+  <li><strong>Role blindness:</strong> <code>accounting</code> and <code>housekeeping</code> receive zero rows in RLS on <code>guest_identities</code> and <code>stay_guests</code>, and <code>app/reservations/[id]/page.tsx</code> skips querying those tables when <code>accounting</code> views a booking <strong>[VERIFIED: <code>app/reservations/[id]/page.tsx</code>, <code>tests/rls/phase2b1_reservations.rls.test.ts</code>, <code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code>]</strong>.</li>
+  <li><strong>Trigger-safe auditing:</strong> Dedicated triggers <code>audit_guest_identity_changes</code> and <code>audit_stay_guest_changes</code> log only boolean change flags and <code>id_type</code>, never copying <code>id_last4</code> into <code>audit_logs</code>. UI viewing in <code>/audit-logs</code> passes metadata through <code>redactAuditMetadata</code> and validates keyset cursors strictly with <code>parseAuditCursor</code> (keeping microsecond strings instead of JS <code>Date</code> round-trips) <strong>[VERIFIED: <code>0005</code>, <code>0006</code>, <code>lib/audit/query.ts</code>, <code>tests/unit/audit-query.test.ts</code>]</strong>.</li>
+</ul>
+
+<h2>5.9 Rolling 24-Hour Stay Model &amp; Overdue-Room Rule</h2>
+<p>Planned departure is computed strictly as <code>arrival_at + (days * interval '24 hours')</code> regardless of daylight-saving timezones (verified in <code>computeRolling24hWindow</code> in <code>lib/reservations/pricing.ts</code> and trigger <code>guard_reservations_insert</code> in <code>0005</code>). Any active <code>checked_in</code> stay that has passed <code>due_out_at</code> (<code>due_out_at &lt; now()</code>) and has not checked out automatically marks the room <code>overdue</code> in <code>list_room_occupancy</code> and blocks <code>list_available_rooms</code>, <code>create_reservation</code> (within the next 12 hours), and <code>check_in_reservation</code> on that room until check-out completes <strong>[VERIFIED: <code>0006_phase2c1_checkin_checkout.sql</code>, <code>tests/rls/phase2c1_checkin_checkout.rls.test.ts</code>]</strong>.</p>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>Why does <code>NewReservationForm</code> generate its <code>idempotencyKey</code> once on mount instead of on every button click?</li>
+          <li>What happens when two receptionists click Confirm Reservation on the same room for overlapping times?</li>
+          <li>If Step 1 succeeds and Step 2 fails in <code>createWalkInAndCheckInAction</code>, how does the UI prevent a duplicate booking?</li>
+          <li>Why does an overdue <code>checked_in</code> stay block new walk-ins on that room even if its original <code>room_allocations</code> window already ended?</li>
+          <li>Why does <code>/audit-logs</code> keep <code>created_at</code> as an exact database string instead of converting it through JavaScript <code>Date</code>?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

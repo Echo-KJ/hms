@@ -1,0 +1,93 @@
+<h1>7. Privacy and Responsible Data Collection</h1>
+
+<h2>7.1 Strict Field Privacy Rules During Visits</h2>
+<p>Hotel reception desks hold real guest identities, mobile numbers, bank details, and passwords. As a student developer visiting before any contract or production security audit is signed, follow these non-negotiable rules on every visit:</p>
+<ul>
+  <li><strong>Never collect passwords or payment credentials:</strong> Never ask an Owner or Receptionist for their email password, UPI PIN, bank login, card terminal password, or Supabase dashboard password. If they invite you or test the app, they create and keep their own password.</li>
+  <li><strong>Never photograph or copy real guest IDs or registers:</strong> Do not take photos of physical guest registers, guest Aadhaar cards, passports, or old software screens showing real people. Write down <em>column names only</em> (e.g., &ldquo;register has Date, Name, Mobile, ID Type&rdquo;)—never real rows.</li>
+  <li><strong>Ask permission before viewing any record:</strong> Before glancing at an open ledger, Excel sheet, or desk PC screen, explicitly ask the Owner or Manager for permission and ask them to open a blank template or hide guest columns.</li>
+  <li><strong>Never show real guest data in demos:</strong> Any sample booking, screenshot, or training walkthrough must use fictional placeholders like <code>Sample Hotel</code>, <code>Guest A</code>, <code>9000000001</code>, and <code>0001</code>.</li>
+  <li><strong>Legal &amp; retention boundaries:</strong> Never advise on data retention periods, police reporting, or tax filing requirements—always write: <em>Confirm with the hotel and a CA or lawyer.</em></li>
+</ul>
+
+<h2>7.2 Safe Data-Migration Preparation Checklist</h2>
+<p>When a hotel transitions from paper registers or Excel to our HMS, only room structure and upcoming verified reservations should ever be entered cleanly—never copy raw unverified dumps or full ID numbers:</p>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Preparation Check Before Entering Data</th>
+      <th>Why &amp; Code/Schema Tie-In</th>
+      <th>Done</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>Confirm production Supabase project is separate from <code>hms-test</code> and <code>hms-dev</code>.</td>
+      <td>Prevents mixing developer test rows with live customer data <strong>[VERIFIED: <code>AGENTS.md</code>]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Confirm every staff user owns a private email and understands invite links are single-use.</td>
+      <td><code>accept_invitation</code> requires confirmed email matching the invite (<code>0001</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Verify room numbers and codes cleanly once (remember <code>properties.code</code>, <code>timezone</code>, <code>currency_code</code>, and <code>room_types.code</code> are immutable).</td>
+      <td>Protected by triggers in <code>0003</code> and <code>0004</code>; retired room numbers cannot be reused <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Strip all full government ID numbers and ID scan files—keep <strong>ID type + last 4 only</strong>.</td>
+      <td>Matches schema CHECKs in <code>0005</code>/<code>0006</code> (<code>^[A-Z0-9]{4}$</code>) <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Keep existing paper/legacy archive strictly under the hotel's control; do not store backups on your personal laptop.</td>
+      <td>Protects guest privacy and prevents accidental data leaks on shared/student devices.</td>
+      <td>[ ]</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td><em>Confirm with the hotel and a CA or lawyer</em> what historical guest, tax, and register records must remain retained offline.</td>
+      <td>Software <code>audit_logs</code> keeps guest contact fields indefinitely today (Ch. 9 gap) <strong>[VERIFIED]</strong>.</td>
+      <td>[ ]</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Check yourself</h2>
+<table class="check-box">
+  <tbody>
+    <tr>
+      <td>
+        <ol>
+          <li>What should you write in your notebook when inspecting an existing guest register instead of copying rows?</li>
+          <li>Why must you never store real hotel database exports or guest lists on your personal student laptop?</li>
+          <li>If Sample Hotel hands over a spreadsheet containing 12-digit Aadhaar numbers, why will our database reject importing them directly?</li>
+          <li>Which four fields become locked in the database right after onboarding or room-type creation?</li>
+          <li>Why must you ask permission before looking at any hotel screen or ledger, even when sitting beside the Receptionist?</li>
+        </ol>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>My notes</h2>
+<table class="notes-table">
+  <tbody>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+    <tr><td>&nbsp;</td></tr>
+  </tbody>
+</table>

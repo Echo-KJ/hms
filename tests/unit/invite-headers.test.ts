@@ -81,4 +81,45 @@ describe("/invite/* security headers & /staff proxy protection", () => {
     expect(signedInInviteNextRes.headers.get("Cache-Control")).toBe("no-store");
     expect(signedInInviteNextRes.headers.get("X-Robots-Tag")).toBe("noindex");
   });
+
+  it("proxy honors every sanitizeNextPath target for signed-in visitors and rejects unsafe next values", async () => {
+    const { proxy } = await import("@/proxy");
+    const validToken = "AbCdEf0123456789_-AbCdEf0123456789_-AbCdEf0";
+    const resUuid = "12345678-1234-4123-8123-1234567890ab";
+
+    for (const target of [
+      "/reservations",
+      "/reservations/register",
+      `/reservations/${resUuid}`,
+      "/rooms",
+      "/settings",
+      `/invite/${validToken}`,
+    ]) {
+      mockGetUser.mockResolvedValueOnce({
+        data: { user: { id: "u1", email: "user@hotel.in" } },
+        error: null,
+      });
+      const res = await proxy(
+        new NextRequest(
+          `http://localhost:3000/auth/sign-in?next=${encodeURIComponent(target)}`
+        )
+      );
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(`http://localhost:3000${target}`);
+    }
+
+    for (const badTarget of ["//evil.com", "https://x.com", "/dashboard?x=1"]) {
+      mockGetUser.mockResolvedValueOnce({
+        data: { user: { id: "u1", email: "user@hotel.in" } },
+        error: null,
+      });
+      const res = await proxy(
+        new NextRequest(
+          `http://localhost:3000/auth/sign-in?next=${encodeURIComponent(badTarget)}`
+        )
+      );
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe("http://localhost:3000/dashboard");
+    }
+  });
 });

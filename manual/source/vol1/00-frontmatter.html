@@ -1,0 +1,136 @@
+<h1 class="cover-title">Hotel Management System — Technical Reference Manual</h1>
+<p><strong>Volume 1: Project Map</strong></p>
+<p><strong>Sample project:</strong> Hotel Management System (Multi-Tenant SaaS Starter)</p>
+<p><strong>Audience:</strong> Student developer onboarding guide (B.Com background, plain language)</p>
+<p><strong>Generation date:</strong> 2026-12-17</p>
+<p><strong>Repository head verified:</strong> Commit <code>ca7c902</code> (clean working tree) <strong>[VERIFIED]</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Evidence Tag</th>
+      <th>What It Means in This Volume</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>[VERIFIED]</code></td>
+      <td>Checked directly in repository source files, migrations, tests, or commands executed during this audit.</td>
+    </tr>
+    <tr>
+      <td><code>[REPORTED]</code></td>
+      <td>Taken from earlier verified session outputs (dated inline), not re-run in this read-only audit.</td>
+    </tr>
+    <tr>
+      <td><code>[NOT VERIFIED]</code></td>
+      <td>Requires live browser testing on <code>hms-dev</code>, a separate deployment check, or future implementation.</td>
+    </tr>
+  </tbody>
+</table>
+<p><strong>Legal and tax disclaimer:</strong> This manual does not state any law, GST rate, tax rule, or government/police register requirement. Wherever legal or tax rules apply, confirm with the hotel and a CA or lawyer.</p>
+
+<h1>How to Use This Volume and Print It</h1>
+<h2>How to Study With This Book</h2>
+<p>Volume 1 maps the entire software system as it exists right now. You do not need to memorize every line of code. Start by reading Chapters 1 and 2 to understand what the software does and how requests move from a browser button to the PostgreSQL database. Keep Chapter 3 (Routes) and Chapter 4 (Database Tables) nearby as lookup tables when reading code, and use Chapter 6 whenever a technical word feels unfamiliar.</p>
+<p>Every chapter ends with two study tools: a <strong>Check yourself</strong> box containing five recall questions, and a <strong>My notes</strong> writing block with eight ruled lines for handwritten notes while reading on paper.</p>
+
+<h2>Recommended Print Settings</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Setting</th>
+      <th>Value to Choose</th>
+      <th>Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Paper size</td>
+      <td>A4 (Portrait)</td>
+      <td>Matches the 20 mm page margins and ASCII diagram widths in this stylesheet.</td>
+    </tr>
+    <tr>
+      <td>Double-sided</td>
+      <td>On (flip on long edge)</td>
+      <td>Saves half the paper; chapters start cleanly on a new page.</td>
+    </tr>
+    <tr>
+      <td>Color mode</td>
+      <td>Black and white / Grayscale</td>
+      <td>No dark fills are used; headers use light grey (<code>#eeeeee</code>) and thin black borders.</td>
+    </tr>
+    <tr>
+      <td>Margins</td>
+      <td>Default (Browser PDF save)</td>
+      <td>The page CSS already applies 20 mm margins on every side.</td>
+    </tr>
+    <tr>
+      <td>Headers and footers</td>
+      <td>OFF (unchecked)</td>
+      <td>Prevents browser timestamps/file paths from covering the built-in page footer.</td>
+    </tr>
+    <tr>
+      <td>Background graphics</td>
+      <td>OFF (unchecked)</td>
+      <td>Keeps printing crisp and ink-friendly; borders remain visible either way.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>How to Export PDF From Browser</h2>
+<p>Open <code>manual/source/vol1/vol1-project-map.html</code> in Firefox or Chrome/Edge, press <code>Ctrl+P</code>, pick <strong>Save as PDF</strong>, apply the settings above, and save to <code>manual/pdf/Vol1-Project-Map.pdf</code>. Full steps are saved in <code>manual/README-PRINT-FIRST.txt</code>.</p>
+
+<h1>Table of Contents</h1>
+<table>
+  <thead>
+    <tr>
+      <th>Chapter</th>
+      <th>Title &amp; Sections Covered</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Chapter 1</td>
+      <td><strong>What This Project Is</strong> — Purpose, 6 staff roles, automated vs. manual/unbuilt work, tech stack</td>
+    </tr>
+    <tr>
+      <td>Chapter 2</td>
+      <td><strong>Architecture</strong> — Folder map, request flow, authentication, 3-layer authorization, <code>hms-test</code> vs. <code>hms-dev</code></td>
+    </tr>
+    <tr>
+      <td>Chapter 3</td>
+      <td><strong>Navigation Tree per Role</strong> — Every real route, buttons, server actions/RPCs, role-by-page matrix</td>
+    </tr>
+    <tr>
+      <td>Chapter 4</td>
+      <td><strong>Database Reference</strong> — ER diagram, all 17 tables, constraints, triggers, RLS policies, all 13 RPCs</td>
+    </tr>
+    <tr>
+      <td>Chapter 5</td>
+      <td><strong>Key Flows Step by Step</strong> — Onboarding, invites, booking concurrency, check-in/out, cleaning, audit, rolling 24h</td>
+    </tr>
+    <tr>
+      <td>Chapter 6</td>
+      <td><strong>25 Technical Concepts Through This Repo</strong> — Plain definitions tied to exact files and failure modes</td>
+    </tr>
+    <tr>
+      <td>Chapter 7</td>
+      <td><strong>Tests and Quality</strong> — 21 unit files, 4 RLS files, mutation checks, verified &amp; reported outputs, gaps</td>
+    </tr>
+    <tr>
+      <td>Chapter 8</td>
+      <td><strong>Completion Report</strong> — Module status table, estimate rubric, Pilot-Readiness Checklist</td>
+    </tr>
+    <tr>
+      <td>Chapter 9</td>
+      <td><strong>Known Bugs, Risks, and Gaps</strong> — Open redirects dropped, origin header trust, broad INSERT grants, audit PII, fonts</td>
+    </tr>
+    <tr>
+      <td>Chapter 10</td>
+      <td><strong>Glossary</strong> — 40 software and hotel terms with one concrete repo example each</td>
+    </tr>
+    <tr>
+      <td>Chapter 11</td>
+      <td><strong>Next Five Tasks in Order</strong> — Practical engineering roadmap and reasons</td>
+    </tr>
+  </tbody>
+</table>

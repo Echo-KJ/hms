@@ -61,6 +61,15 @@ function summarizeVitestOutput(out) {
   return kept.slice(-18).join("\n");
 }
 
+export function assertMutationTestFailed(specName, res) {
+  const combined = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
+  if (res.status === 0 || !/\b1 failed\b/.test(combined)) {
+    throw new Error(
+      `Mutation check did not fail for ${specName} (status=${res.status}): expected a target test failure.`
+    );
+  }
+}
+
 async function runMutationCheck(pg, spec, onlyPrefixes) {
   if (
     onlyPrefixes &&
@@ -73,12 +82,8 @@ async function runMutationCheck(pg, spec, onlyPrefixes) {
   try {
     await pg.query(spec.breakSql);
     const res = runTargeted2c1Test(spec.testPattern, spec.testFile);
-    const combined = res.stdout + "\n" + res.stderr;
-    if (res.status === 0 || !/\b1 failed\b/.test(combined)) {
-      throw new Error(
-        `MUTATION CHECK DID NOT PRODUCE A TARGET TEST FAILURE for ${spec.name} (status=${res.status})!`
-      );
-    }
+    assertMutationTestFailed(spec.name, res);
+    const combined = `${res.stdout ?? ""}\n${res.stderr ?? ""}`;
     console.log(`Target test FAILED as expected (exit ${res.status}):`);
     console.log(summarizeVitestOutput(combined));
   } finally {
