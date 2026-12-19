@@ -741,7 +741,7 @@ describe("Phase 3a-2 Tax Rules, Locked Invoices & Print Logs RLS Suite", () => {
     await pg.connect();
     try {
       await expect(
-        pg.query(`UPDATE public.invoices SET grand_total_paise = 1 WHERE id = $1`, [baseInvoiceId])
+        pg.query(`UPDATE public.invoices SET guest_name = 'Tampered Name' WHERE id = $1`, [baseInvoiceId])
       ).rejects.toMatchObject({ code: "42501" });
 
       await expect(
