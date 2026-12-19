@@ -67,8 +67,21 @@ describe("Phase 2b-1 Utility, Search, Availability & Security Checks", () => {
       normalized: "+447700900077",
       isValid: true,
     });
+    expect(normalizeIndianMobile("9198765432")).toMatchObject({
+      normalized: "+919198765432",
+      isValid: true,
+    });
     expect(normalizeIndianMobile("5876543210").isValid).toBe(false);
     expect(normalizeIndianMobile("98765abc10").isValid).toBe(false);
+
+    // Partial numbers (last 4 digits) and names stay text searches with no error
+    const partialPlan = buildReservationSearchPlan("4321");
+    expect(partialPlan.mobileLikePattern).toBe("%4321%");
+    expect(partialPlan.nameLikePattern).toBe("%4321%");
+
+    const namePlan = buildReservationSearchPlan("Guest A");
+    expect(namePlan.nameLikePattern).toBe("%Guest A%");
+    expect(namePlan.mobileLikePattern).toBeNull();
   });
 
   it("formats timestamps in 12-hour property timezone and computes IST day boundaries cleanly", () => {
