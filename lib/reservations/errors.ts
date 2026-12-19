@@ -122,6 +122,10 @@ export function mapReservationDbError(
     return "Only rolling 24-hour stay policy is currently supported.";
   }
 
+  if (/exceeds front desk limit/i.test(msg)) {
+    return "This charge is above the front desk limit. A manager must add it.";
+  }
+
   if (error.code === "42501") {
     return "You do not have permission to perform this action.";
   }
